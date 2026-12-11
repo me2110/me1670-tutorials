@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QS Coilover: Spring</title>
+<meta name="claude:search" content="">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet lab handout, one action at a time.
+   IDEA: the instructor's hand on the student's mouse.
+   PICTURE: the real SolidWorks screenshot or explainer figure, with only the cursor and the current target drawn over it.
+   COLOUR and TYPE: ME1670 teaching-app tokens, graphite on paper gray; house marker colors on the screenshot. Roboto Flex.
+   LAYOUT: one column for a Canvas iframe; view toggle above the player; the full step list lives in All steps. */
+:root{--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--red:#b3261e;--org:#ff8c1a;--pur:#6A3D9A;--grn:#03893d;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pur);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.add,.cut,.mix{color:#fff;font-size:13px;font-weight:700;padding:2px 9px;margin:0 4px;white-space:nowrap}.add{background:#03893d}.cut{background:#b3261e}.mix{background:#5E6773}
+details.tipd summary{cursor:pointer;color:#1F6FD6;font-weight:600;margin-top:4px}
+svg.dragdemo{display:block;width:100%;max-width:520px;height:auto;margin:8px 0 2px;background:#fff;border:1px solid #d0d0d0}
+img.tipfig{display:block;max-width:min(100%,520px);height:auto;margin:8px 0 2px;border:1px solid #d0d0d0}
+img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 0}
+.tools h1{font-size:14px;font-weight:650;margin:0;flex:1 1 auto}
+.resume{font-size:13px;color:var(--ink2)}.resume button{border:0;background:none;color:#1F6FD6;text-decoration:underline;cursor:pointer;padding:4px;font-size:13px}
+.tools h1 span{color:var(--ink2);font-weight:600}
+.seg{display:flex;background:#E3E6EA;border-radius:8px;padding:3px}
+.seg button{border:0;background:none;padding:3px 10px;border-radius:6px;cursor:pointer;color:var(--ink2);min-height:28px;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wrap{padding:6px 6px 6px}
+</style>
+<div class="tools">
+  <h1><span id="secName">Build plan</span></h1>
+  <span class="resume" id="resume" hidden>Picked up at step <b id="resN"></b>. <button id="restart">Start over</button></span>
+  <div class="seg" role="group" aria-label="View">
+    <button id="vStep" aria-pressed="true">Step by step</button>
+    <button id="vAll" aria-pressed="false">All steps</button>
+  </div>
+</div>
+
+<style>
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.now{display:flex;gap:10px;align-items:baseline;padding:9px 14px 7px;min-height:0}
+.now .n{font-weight:700;font-stretch:72%;font-size:20px;font-variant-numeric:tabular-nums;color:var(--ink2);flex:none;min-width:44px}
+.now p{margin:0;font-size:16px;line-height:1.38}
+.notes{padding:0 14px 8px 68px;display:grid;gap:5px}
+.notes:empty{display:none}
+.tip,.chk{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}
+.tip{border-left:5px solid #DDBD1D;background:#FDF6D8}
+.chk{border-left:5px solid var(--grn);background:#eef7f1}
+.pro,.hnote{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}.pro{border-left:5px solid #1f5fbf;background:#E8F0FB}.hnote{border-left:5px solid #b3261e;background:#FBEAE8}
+.info{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4;border-left:5px solid #1F6FD6;background:#EAF2FC}
+.prog{height:3px;background:var(--fill)}
+.prog i{display:block;height:100%;background:var(--ink);width:0;transition:width .25s}
+.stage{position:relative;height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)));background:var(--fill);overflow:hidden;touch-action:manipulation;cursor:pointer}
+.fig{position:absolute;opacity:0;transition:opacity .28s ease;overflow:visible;pointer-events:none}
+.fig.on{opacity:1}
+.fig img{position:absolute;inset:0;width:100%;height:100%;outline:1px solid var(--rule);background:#fff}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hl{fill:none;stroke:var(--red);stroke-width:3;vector-effect:non-scaling-stroke}
+.hl.in{animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:scale(1)}}
+.hl{transform-box:fill-box;transform-origin:center}
+.varc{fill:none;stroke:var(--org);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varcw{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varc.g{stroke:var(--grn)}.vhead.g{fill:var(--grn)}.vdot{fill:var(--grn);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.vhead{fill:var(--org);stroke:#fff;stroke-width:2;paint-order:stroke;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.badge{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;
+ font:700 13px/20px var(--font);text-align:center;pointer-events:none}
+.badge.done{background:#8b9099;width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:14px}
+.pill{position:absolute;z-index:8;transform:translate(-50%,-50%);background:var(--pur);color:#fff;border:2px solid #fff;border-radius:99px;padding:3px 11px;
+ font-weight:600;font-size:13.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.pill.on{opacity:1}
+.sp{position:absolute;z-index:7;display:none;background:#fff;color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:16px 20px;pointer-events:none}
+.sp.on{display:block;animation:spIn .22s ease-out}
+.sp>div{border-left:5px solid #fff;padding:4px 0 4px 14px}   /* the note cards' layout, with a white stripe: same card, no color */
+.sp img.ic{vertical-align:-4px}
+@keyframes spIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.now.pop p{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.loupe{position:absolute;z-index:6;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2px var(--red),0 8px 22px rgba(0,0,0,.35);background-repeat:no-repeat;background-color:#fff;pointer-events:none;overflow:hidden;animation:lin .25s ease-out}
+@keyframes lin{from{opacity:0;transform:scale(.92)}}
+.lo{position:absolute;border:3px solid var(--red);border-radius:4px;box-shadow:0 0 0 2px #fff}.lo.r{border-radius:50%}
+.lcur{position:absolute;width:30px;height:30px}.lcur svg{width:30px;height:30px;display:block}
+.lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+.lead line{stroke:var(--red);stroke-width:2.5;stroke-dasharray:5 4}
+.cur{position:absolute;left:0;top:0;width:39px;height:39px;pointer-events:none;z-index:5;will-change:transform;transition:opacity .2s}
+.cur.off{opacity:0}
+.cur svg{width:39px;height:39px;transform-origin:3px 3px;transition:transform .09s}
+.cur.press svg{transform:scale(.82)}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--pur);pointer-events:none;animation:rip .5s ease-out forwards}
+@keyframes rip{from{transform:scale(.2);opacity:.9}to{transform:scale(1);opacity:0}}
+.panel.nc{inset:auto 22px 22px 22px;margin:0 auto;width:fit-content;max-width:calc(100% - 44px);max-height:calc(100% - 44px);background:#fff;display:none;flex-direction:column;gap:12px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:ncUp .22s ease-out}
+@keyframes ncUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel.nc.on{display:flex}
+.panel.nc>div{border-left:5px solid #1F6FD6;padding:4px 0 4px 14px;max-width:950px}
+.panel.nc .nc-hnote{border-color:#b3261e}.panel.nc .nc-pro{border-color:#1f5fbf}.panel.nc .nc-tip{border-color:#DDBD1D}.panel.nc .nc-chk{border-color:var(--grn)}
+.nc-l{margin:0 0 4px;font-weight:700;font-size:14px;color:var(--ink2)}
+.nc-l .ss{float:right;margin-left:14px;font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums}
+.now .ss{color:var(--ink3);font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+.all h3{font-size:15.5px;margin:14px 0 8px;color:var(--ink2)}
+.nc-t{font-size:15px;line-height:1.5}.nc-t img.tipfig{display:block;max-width:100%;height:auto;margin:10px 0 0;border:1px solid var(--rule)}
+.panel{position:absolute;inset:14px;overflow:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;cursor:default;display:none}
+.panel.on{display:block}
+.panel table{border-collapse:collapse;width:100%;font-size:14px}
+.panel th,.panel td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--rule)}
+.panel th{font-weight:650;color:var(--ink2)}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.bar .hint{flex:1 1 180px;color:var(--ink3);font-size:13px}
+.btn{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+/* full screen (Marty, Dec 10): the step player fills the screen; inside Canvas the iframe needs allowfullscreen */
+.card:fullscreen{background:var(--sheet);overflow:auto;display:flex;flex-direction:column;border-radius:0}
+.card:fullscreen .stage{flex:1 1 auto}
+.card:-webkit-full-screen{background:var(--sheet);overflow:auto;width:100%;height:100%}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink);min-width:110px}
+@media(max-width:640px){.bar .hint{display:none}.btn.pri{flex:1}.now p{font-size:16px}.stage{height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)))}.notes{padding-left:18px}.panel table{font-size:13px}}
+</style>
+<main class="wrap" id="stepView">
+  <section class="card" aria-label="Step player">
+    <div class="now"><span class="n" id="num"></span><p id="txt"></p></div>
+    <div class="notes" id="notes"></div>
+    <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+    <div class="stage" id="stage" role="img" aria-label="">
+      <div class="panel" id="panel"></div>
+      <div class="sp" id="sp" aria-hidden="true"></div>
+    </div>
+    <div class="bar">
+      <button class="btn" id="back" aria-label="Previous step">Back</button>
+      <button class="btn" id="again" aria-label="Replay this step">Replay</button>
+      <span class="hint">Click the picture or press Next. Arrow keys go one click, Shift+arrow one whole step, F full screen.</span>
+      <button class="btn" id="fs" aria-label="Full screen" hidden>Full screen</button>
+      <button class="btn pri" id="next">Next</button>
+    </div>
+    <p class="sr" aria-live="polite" id="live"></p>
+  </section>
+
+
+</main>
+
+<style>
+.all{padding:4px 6px 12px;display:none}
+.all.on{display:block}
+.all h2{font-size:18px;margin:18px 0 10px}
+.all figure{margin:0 0 18px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.all .pic{position:relative;max-width:100%;margin:0 auto}
+.all .pic img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+.all .pic svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.all figcaption,.all ol{margin:10px 0 0}
+.all ol{padding-left:26px}
+.all li{margin-bottom:4px}
+.all .tip,.all .chk,.all .info,.all .pro,.all .hnote{margin-top:8px}
+</style>
+<section class="all" id="allView" aria-label="All steps at once"></section>
+
+<script>
+{
+const FIG = {"sp_plan_s1": {"w": 1880, "h": 537, "t": {}, "alt": "Stage 1, add: sweep the coils. A circle swept along a blue path line while it twists 10 turns."}, "sp_plan_s2": {"w": 1880, "h": 535, "t": {}, "alt": "Stage 2, add: revolve the bottom flat, a green 140 degree arc that seats on the Spring Seat."}, "sp_plan_s3": {"w": 1880, "h": 535, "t": {}, "alt": "Stage 3, add: revolve the top flat, the same 140 degree arc at the far end."}, "sp_plan_s4": {"w": 1880, "h": 886, "t": {}, "alt": "Stage 4: three configurations that change only the path length, Uncompressed 280, Preloaded 260 and Compressed 160."}, "sp_dwg_full": {"w": 2400, "h": 1855, "t": {}, "alt": "Drawing of the coil spring, millimeters. Notes: SAE 9254, 10 active coils, lengths per table, wound right hand. Section C-C shows the wire, Ø8.5. End view: Ø64 inside diameter, flats 2X 140 degrees, flats aligned. Front view with path length A and overall length B. Table: A 280, 260, 160 and B 288.5, 268.5, 168.5 for Uncompressed, Preloaded and Compressed. Isometric view at top right."}, "scr_083512": {"w": 1920, "h": 1040, "t": {}, "alt": "Point at the SOLIDWORKS logo. The menus (File, View, Tools) slide out."}, "scr_083519": {"w": 1920, "h": 1040, "t": {}, "alt": "Point at New on the toolbar."}, "scr_083525": {"w": 1920, "h": 1040, "t": {}, "alt": "Click New."}, "scr_083528": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Part."}, "scr_083545": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the units at the bottom right of the status bar."}, "scr_083551": {"w": 1920, "h": 1040, "t": {}, "alt": "Right-click Material <not specified> in the tree."}, "scr_083602": {"w": 1920, "h": 1040, "t": {}, "alt": "Pick Alloy Steel in the list."}, "scr_083607": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Close. The tree now reads Alloy Steel."}, "scr_083633": {"w": 1920, "h": 1040, "t": {}, "alt": "File name: type Spring. Save it with your other coilover parts."}, "sp_feat1": {"w": 2152, "h": 746, "t": {}, "alt": "Result: ten gray coils swept along a blue path line. Drawing: the Ø8.5 wire and the Ø64 inside diameter highlighted."}, "scr_083700": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Front Plane in the tree."}, "scr_083712": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the blue frame of Front Plane in the graphics area. A context toolbar pops up."}, "scr_083725": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Line."}, "scr_083727": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the origin to start the path."}, "scr_083737": {"w": 1920, "h": 1040, "t": {}, "alt": "Move right along X until the line snaps Horizontal. Type 280 in the box and press Enter."}, "scr_083748": {"w": 1920, "h": 1040, "t": {}, "alt": "Fully Defined. The 280 dimension went on with the line. This line is the path, Sketch1."}, "scr_083853": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Front Plane again for the profile."}, "scr_083855": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Sketch."}, "scr_083920": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Circle."}, "scr_083941": {"w": 1920, "h": 1040, "t": {}, "alt": "Move out and click to finish the circle. Any size works."}, "scr_083944": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Smart Dimension."}, "scr_083952": {"w": 1920, "h": 1040, "t": {}, "alt": "Move left and click to place the dimension."}, "scr_084004": {"w": 1920, "h": 1040, "t": {}, "alt": "Type 8.5."}, "scr_084007": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check in the Modify box."}, "scr_084014": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Line."}, "scr_084021": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the center of the circle. The line snaps Vertical."}, "scr_084028": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the line. The Line PropertyManager opens."}, "scr_084037": {"w": 1920, "h": 1040, "t": {}, "alt": "Drag the center down. It only slides up and down the construction line."}, "scr_084038": {"w": 1920, "h": 1040, "t": {}, "alt": "Drag it back up. One position is still free, so the next dimension sets it."}, "scr_084433": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Smart Dimension."}, "scr_084438": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the origin."}, "scr_084449": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check to keep it for now."}, "scr_084641": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the dimension again."}, "scr_084643": {"w": 1920, "h": 1040, "t": {}, "alt": "Open the Leaders tab."}, "scr_084649": {"w": 1920, "h": 1040, "t": {}, "alt": "Pick Min under Arc Condition."}, "scr_084651": {"w": 1920, "h": 1040, "t": {}, "alt": "The dimension now runs to the nearest edge of the circle, not its center."}, "scr_084653": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check ."}, "scr_084703": {"w": 1920, "h": 1040, "t": {}, "alt": "Type 32."}, "scr_084707": {"w": 1920, "h": 1040, "t": {}, "alt": "Fully Defined. This circle is the profile, Sketch2."}, "scr_084718": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the Features tab."}, "scr_084723": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Swept Boss/Base."}, "scr_084730": {"w": 1920, "h": 1040, "t": {}, "alt": "Profile: click the circle."}, "scr_084735": {"w": 1920, "h": 1040, "t": {}, "alt": "Path: click the line."}, "scr_084739": {"w": 1920, "h": 1040, "t": {}, "alt": "Open Options."}, "scr_084743": {"w": 1920, "h": 1040, "t": {}, "alt": "Profile Twist: open the list."}, "scr_084748": {"w": 1920, "h": 1040, "t": {}, "alt": "Direction 1: type 3600."}, "scr_084756": {"w": 1920, "h": 1040, "t": {}, "alt": "The yellow preview twists into coils."}, "scr_084803": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check ."}, "scr_084812": {"w": 1920, "h": 1040, "t": {}, "alt": "Ten coils, Sweep1. The ends are cut square, so the spring would not sit flat yet."}, "sp_feat2": {"w": 2152, "h": 746, "t": {}, "alt": "Result: the first 140 degrees of wire at the start of the coil, in green. Drawing: the end view with 2X 140 degrees highlighted."}, "scr_084829": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Front Plane in the tree."}, "scr_084844": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Sketch."}, "scr_084854": {"w": 1920, "h": 1040, "t": {}, "alt": "Turn the view so you can see the round end at the start of the coil."}, "scr_084902": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the round edge at the start of the coil."}, "scr_084913": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check ."}, "scr_084935": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Line."}, "scr_084945": {"w": 1920, "h": 1040, "t": {}, "alt": "Move left along X and click. The centerline lies on the axis of the coil."}, "scr_084946": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the free end of the centerline."}, "scr_084947": {"w": 1920, "h": 1040, "t": {}, "alt": "Drag it. Its length does not matter, only that it lies on the axis."}, "scr_084956": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the Features tab."}, "scr_085015": {"w": 1920, "h": 1040, "t": {}, "alt": "Axis of Revolution: click the centerline."}, "scr_085027": {"w": 1920, "h": 1040, "t": {}, "alt": "Direction 1, Blind: type 140. Keep Merge result checked."}, "scr_085030": {"w": 1920, "h": 1040, "t": {}, "alt": "The bottom flat, Revolve1."}, "sp_feat3": {"w": 2152, "h": 746, "t": {}, "alt": "Result: the 140 degree flat at the far end of the coil, in green. Drawing: the end view with 2X 140 degrees highlighted."}, "scr_085040": {"w": 1920, "h": 1040, "t": {}, "alt": "The far end of the coil gets the same 140° flat."}, "scr_085047": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Front Plane in the tree."}, "scr_085050": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Sketch."}, "scr_085056": {"w": 1920, "h": 1040, "t": {}, "alt": "Click an empty spot to clear the plane selection."}, "scr_085100": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Convert Entities."}, "scr_085115": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the round edge at the far end of the coil."}, "scr_085118": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the green check ."}, "scr_085151": {"w": 1920, "h": 1040, "t": {}, "alt": "Open the Line flyout."}, "scr_085153": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the origin."}, "scr_085202": {"w": 1920, "h": 1040, "t": {}, "alt": "Move right along X, past the end of the coil, and click."}, "scr_085203": {"w": 1920, "h": 1040, "t": {}, "alt": "Drag the free end if you like. Only the direction matters."}, "scr_085208": {"w": 1920, "h": 1040, "t": {}, "alt": "Click the Features tab."}, "scr_085216": {"w": 1920, "h": 1040, "t": {}, "alt": "Axis of Revolution already reads Line2, the only centerline in the sketch."}, "scr_092937": {"w": 1920, "h": 1040, "t": {}, "alt": "The yellow preview wraps 140° of wire at the far end."}, "scr_085226": {"w": 1920, "h": 1040, "t": {}, "alt": "Press F to fit the whole spring in the window."}, "scr_085258": {"w": 1920, "h": 1040, "t": {}, "alt": "Both flats are on. The spring is done in one length, 280."}, "sp_feat4": {"w": 2152, "h": 746, "t": {}, "alt": "Result: the same spring in three lengths, Uncompressed 280, Preloaded 260 and Compressed 160. Drawing: the A and B dimensions and the length table with the A row highlighted."}, "scr_093538": {"w": 1920, "h": 1040, "t": {}, "alt": "Find the expand arrow beside Sweep1 and click it."}, "scr_093546": {"w": 1920, "h": 1040, "t": {}, "alt": "Right-click Sketch1, the path."}, "scr_093549": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Configure Feature."}, "scr_093633": {"w": 1920, "h": 1040, "t": {}, "alt": "The Modify Configurations box appears. It lists Default and an empty Sketch1 column."}, "scr_093646": {"w": 1920, "h": 1040, "t": {}, "alt": "Double-click Sketch1 in the FeatureManager tree. Its dimension shows on the model."}, "scr_093659": {"w": 1920, "h": 1040, "t": {}, "alt": "Double-click D1, the 280 mm dimension, in the graphics area."}, "scr_093711": {"w": 1920, "h": 1040, "t": {}, "alt": "D1 is now a column under Sketch1, with 280 for Default."}, "scr_093719": {"w": 1920, "h": 1040, "t": {}, "alt": "Type Preloaded and press Enter. New rows copy 280."}, "scr_093733": {"w": 1920, "h": 1040, "t": {}, "alt": "Right-click Default."}, "scr_093736": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Rename Configuration."}, "scr_093753": {"w": 1920, "h": 1040, "t": {}, "alt": "Double-click the 280 under D1 in the Compressed row."}, "scr_093802": {"w": 1920, "h": 1040, "t": {}, "alt": "In the Preloaded row, type 260 and press Enter. Uncompressed keeps 280."}, "scr_093816": {"w": 1920, "h": 1040, "t": {}, "alt": "Type Spring Lengths as the name of the table."}, "scr_093820": {"w": 1920, "h": 1040, "t": {}, "alt": "Click Save table view."}, "scr_093845": {"w": 1920, "h": 1040, "t": {}, "alt": "Find the ConfigurationManager tab at the top of the FeatureManager tree and click it."}, "scr_093852": {"w": 1920, "h": 1040, "t": {}, "alt": "Find Compressed and double-click it."}, "scr_093857": {"w": 1920, "h": 1040, "t": {}, "alt": "The Compressed spring, 160 mm path. Same ten coils, shorter pitch."}, "scr_093902": {"w": 1920, "h": 1040, "t": {}, "alt": "The Preloaded spring, 260 mm path."}, "scr_093909": {"w": 1920, "h": 1040, "t": {}, "alt": "The Uncompressed spring, 280 mm path."}, "scr_093917": {"w": 1920, "h": 1040, "t": {}, "alt": "Spring Lengths is saved under Tables. Double-click it to change the lengths later."}};
+const S0 = [{"sec": "Build plan", "f": "sp_plan_s1", "kind": "ex", "html": "", "gt": "The build plan", "g_new": true, "g": 1, "n": 1}, {"sec": "Build plan", "f": "sp_plan_s2", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 2, "gt": "The build plan"}, {"sec": "Build plan", "f": "sp_plan_s3", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 3, "gt": "The build plan"}, {"sec": "Build plan", "f": "sp_plan_s4", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 4, "gt": "The build plan"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "ex", "html": "This is the <strong>coil spring</strong>. It sits between the Spring Seat and the Preload Nut and carries the load. As a model it is one sweep for the active coils, two short revolves for the flats at each end, and a table of three lengths. Read the drawing first.", "gt": "Read the drawing", "g_new": true, "g": 2, "n": 1}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [91, 55, 500, 255]}, "html": "<strong>Notes</strong>: millimeters, SAE 9254 spring steel, 10 active coils, lengths from the table, wound right hand.", "fit": 1, "nocur": 1, "g": 2, "n": 2, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [1282, 73, 2300, 855]}, "html": "<strong>Isometric view</strong>: the finished spring, ten coils with a flat at each end.", "fit": 1, "nocur": 1, "g": 2, "n": 3, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [209, 491, 1409, 927]}, "html": "<strong>Section C-C</strong> cuts the spring down its axis, so each pass of the wire shows as a small circle.", "fit": 1, "nocur": 1, "g": 2, "n": 4, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [400, 422, 500, 465]}, "html": "<strong>Ø8.5</strong>: the wire diameter.", "fit": 1, "nocur": 1, "g": 2, "n": 5, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [2154, 1118, 2240, 1164]}, "html": "<strong>Ø64</strong>: the inside diameter of the coils.", "fit": 1, "nocur": 1, "g": 2, "n": 6, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [1609, 1131, 1745, 1176]}, "html": "<strong>2X 140°</strong>: a flat 140° arc at each end. Seen from either end, the two flats line up.", "fit": 1, "nocur": 1, "g": 2, "n": 7, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [227, 973, 1400, 1073]}, "html": "<strong>A</strong> is the path length along the axis. <strong>B</strong> is the overall length, A plus one wire diameter.", "fit": 1, "nocur": 1, "g": 2, "n": 8, "gt": "Read the drawing"}, {"sec": "Read the drawing", "f": "sp_dwg_full", "kind": "act", "act": "look", "t": {"box": [113, 1585, 1523, 1727]}, "html": "The <strong>length table</strong> gives A and B for each configuration: Uncompressed, Preloaded and Compressed.", "fit": 1, "nocur": 1, "g": 2, "n": 9, "gt": "Read the drawing"}, {"sec": "Set up the part", "f": "scr_083512", "kind": "act", "act": "hover", "t": {"box": [2, 6, 118, 30]}, "html": "Point at the <strong>SOLIDWORKS</strong> logo. The menus (File, View, Tools) slide out.", "gt": "Start a new part", "g_new": true, "g": 3, "n": 1}, {"sec": "Set up the part", "f": "scr_083519", "kind": "act", "act": "hover", "t": {"box": [198, 6, 220, 30]}, "html": "Point at <img class=\"ic\" src=\"img/swi_standard__new.png\" alt=\"\" width=\"20\" height=\"20\"><strong>New</strong> on the toolbar.", "g": 3, "n": 2, "gt": "Start a new part"}, {"sec": "Set up the part", "f": "scr_083525", "kind": "act", "act": "click", "t": {"box": [198, 6, 220, 30]}, "html": "Click <img class=\"ic\" src=\"img/swi_standard__new.png\" alt=\"\" width=\"20\" height=\"20\"><strong>New</strong>.", "g": 3, "n": 3, "gt": "Start a new part"}, {"sec": "Set up the part", "f": "scr_083528", "kind": "act", "act": "click", "t": {"box": [676, 346, 792, 506]}, "html": "Click <strong>Part</strong>.", "g": 3, "n": 4, "gt": "Start a new part"}, {"sec": "Set up the part", "f": "scr_083528", "kind": "act", "act": "click", "t": {"box": [1028, 724, 1098, 742]}, "html": "Click <strong>OK</strong>.", "g": 3, "n": 5, "gt": "Start a new part"}, {"sec": "Set up the part", "f": "scr_083545", "kind": "act", "act": "click", "t": {"box": [1806, 1015, 1862, 1033]}, "html": "Click the units at the bottom right of the status bar.", "gt": "Check the units", "g_new": true, "g": 4, "n": 1}, {"sec": "Set up the part", "f": "scr_083545", "kind": "act", "act": "click", "t": {"box": [1700, 930, 1900, 948]}, "html": "Pick <strong>MMGS (millimeter, gram, second)</strong>.", "g": 4, "n": 2, "gt": "Check the units"}, {"sec": "Set up the part", "f": "scr_083551", "kind": "act", "act": "rclick", "t": {"box": [48, 306, 180, 324]}, "html": "Right-click <strong>Material &lt;not specified&gt;</strong> in the tree.", "key": "Right-click", "kp": [300, 250], "gt": "Set the material to Alloy Steel", "g_new": true, "g": 5, "n": 1}, {"sec": "Set up the part", "f": "scr_083551", "kind": "act", "act": "click", "t": {"box": [150, 318, 366, 338]}, "html": "Click <img class=\"ic\" src=\"img/swi_standard__edit_material.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Edit Material</strong>.", "g": 5, "n": 2, "gt": "Set the material to Alloy Steel"}, {"sec": "Set up the part", "f": "scr_083602", "kind": "act", "act": "click", "t": {"box": [640, 675, 720, 691]}, "html": "Pick <strong>Alloy Steel</strong> in the list.", "info": "The drawing says SAE 9254. Alloy Steel (7700 kg/m³) is close enough for mass. Set it now, before the configurations, so all three share it.", "g": 5, "n": 3, "gt": "Set the material to Alloy Steel"}, {"sec": "Set up the part", "f": "scr_083602", "kind": "act", "act": "click", "t": {"box": [1162, 784, 1210, 802]}, "html": "Click <strong>Apply</strong>.", "g": 5, "n": 4, "gt": "Set the material to Alloy Steel"}, {"sec": "Set up the part", "f": "scr_083607", "kind": "act", "act": "click", "t": {"box": [1228, 784, 1274, 802]}, "html": "Click <strong>Close</strong>. The tree now reads Alloy Steel.", "g": 5, "n": 5, "gt": "Set the material to Alloy Steel"}, {"sec": "Set up the part", "f": "scr_083607", "kind": "act", "act": "click", "t": {"box": [286, 6, 308, 30]}, "html": "Click <img class=\"ic\" src=\"img/swi_standard__save.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Save</strong>.", "gt": "Save the part", "g_new": true, "g": 6, "n": 1}, {"sec": "Set up the part", "f": "scr_083633", "kind": "act", "act": "type", "t": {"box": [456, 734, 1550, 750]}, "html": "File name: type <strong>Spring</strong>. Save it with your other coilover parts.", "key": "Type Spring", "kp": [700, 700], "g_join": true, "g": 6, "n": 2, "gt": "Save the part"}, {"sec": "Set up the part", "f": "scr_083633", "kind": "act", "act": "click", "t": {"box": [1362, 894, 1434, 910]}, "html": "Click <strong>Save</strong>.", "g_join": true, "g": 6, "n": 3, "gt": "Save the part"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "sp_feat1", "kind": "ex", "html": "<strong>Feature 1 of 4. Sweep the coils.</strong> <span class=\"add\">+ Add</span> <img class=\"ic\" src=\"img/swi_features__sweep.png\" alt=\"\" width=\"20\" height=\"20\">Swept Boss/Base. A circle swept along a straight line while it twists makes a helix.", "g": 7, "n": 1, "gt": "Feature 1 of 4. Sweep the coils"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083700", "kind": "act", "act": "click", "t": {"box": [48, 328, 112, 346]}, "html": "Click <strong>Front Plane</strong> in the tree.", "gt": "Sketch the path line", "g_new": true, "g": 8, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083712", "kind": "act", "act": "click", "t": {"ring": [756, 500, 12]}, "html": "Click the blue frame of <strong>Front Plane</strong> in the graphics area. A context toolbar pops up.", "pro": "SolidWorks offers the commands that fit what you just clicked. Click a plane and its context toolbar offers Sketch, another way to start a sketch besides the Sketch tab.", "g": 8, "n": 2, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083712", "kind": "act", "act": "click", "t": {"ring": [955, 242, 14]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong> on that toolbar.", "g": 8, "n": 3, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083725", "kind": "act", "act": "click", "t": {"box": [120, 37, 142, 59]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__line.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Line</strong>.", "g": 8, "n": 4, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083727", "kind": "act", "act": "click", "t": {"ring": [1020, 520, 14]}, "html": "Click the <strong>origin</strong> to start the path.", "g": 8, "n": 5, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083737", "kind": "act", "act": "type", "t": {"box": [1308, 583, 1353, 601]}, "html": "Move right along X until the line snaps <strong>Horizontal</strong>. Type <strong>280</strong> in the box and press Enter.", "key": "Type 280, Enter", "kp": [1420, 520], "g": 8, "n": 6, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083748", "kind": "act", "act": "look", "t": {"box": [1500, 1014, 1592, 1031]}, "html": "<strong>Fully Defined</strong>. The 280 dimension went on with the line. This line is the path, Sketch1.", "g": 8, "n": 7, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083748", "kind": "act", "act": "click", "t": {"box": [4, 36, 52, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Exit Sketch</strong>.", "g": 8, "n": 8, "gt": "Sketch the path line"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083853", "kind": "act", "act": "click", "t": {"box": [48, 328, 112, 346]}, "html": "Click <strong>Front Plane</strong> again for the profile.", "gt": "Sketch the profile circle", "g_new": true, "g": 9, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083855", "kind": "act", "act": "click", "t": {"ring": [114, 307, 14]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong>.", "g": 9, "n": 2, "gt": "Sketch the profile circle"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083920", "kind": "act", "act": "click", "t": {"box": [160, 37, 183, 59]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__circle.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Circle</strong>.", "g": 9, "n": 3, "gt": "Sketch the profile circle"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083920", "kind": "act", "act": "click", "t": {"ring": [832, 438, 14]}, "html": "Click <strong>above the origin</strong>, a little off to the side, for the center.", "g": 9, "n": 4, "gt": "Sketch the profile circle"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083941", "kind": "act", "act": "click", "t": {"ring": [872, 438, 12]}, "html": "Move out and click to finish the circle. Any size works.", "g": 9, "n": 5, "gt": "Sketch the profile circle"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083944", "kind": "act", "act": "click", "t": {"box": [58, 36, 110, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_relations_and_menus__smart_dimension.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Smart Dimension</strong>.", "gt": "Dimension the wire 8.5", "g_new": true, "g": 10, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083944", "kind": "act", "act": "click", "t": {"ring": [872, 438, 12]}, "html": "Click the <strong>circle</strong>.", "g": 10, "n": 2, "gt": "Dimension the wire 8.5"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_083952", "kind": "act", "act": "click", "t": {"box": [646, 398, 746, 478]}, "html": "Move left and click to place the dimension.", "p": [716, 438], "g": 10, "n": 3, "gt": "Dimension the wire 8.5"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084004", "kind": "act", "act": "type", "t": {"box": [552, 456, 700, 472]}, "html": "Type <strong>8.5</strong>.", "key": "Type 8.5", "kp": [640, 520], "g": 10, "n": 4, "gt": "Dimension the wire 8.5"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084007", "kind": "act", "act": "click", "t": {"ring": [564, 416, 11]}, "html": "Click the green check in the Modify box.", "g": 10, "n": 5, "gt": "Dimension the wire 8.5"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084014", "kind": "act", "act": "click", "t": {"box": [120, 37, 142, 59]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__line.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Line</strong>.", "gt": "Tie the center above the origin", "g_new": true, "g": 11, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084014", "kind": "act", "act": "click", "t": {"ring": [834, 756, 14]}, "html": "Click the <strong>origin</strong>.", "g": 11, "n": 2, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084021", "kind": "act", "act": "click", "t": {"ring": [832, 440, 12]}, "html": "Click the <strong>center</strong> of the circle. The line snaps <strong>Vertical</strong>.", "g": 11, "n": 3, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084021", "kind": "act", "act": "type", "t": {"box": [700, 400, 960, 780]}, "html": "Press <strong>Esc</strong> twice to end the Line tool.", "key": "Esc, Esc", "kp": [1060, 600], "nocur": 1, "g": 11, "n": 4, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084028", "kind": "act", "act": "click", "t": {"ring": [834, 660, 12]}, "html": "Click the <strong>line</strong>. The Line PropertyManager opens.", "g_join": true, "g": 11, "n": 5, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084028", "kind": "act", "act": "click", "t": {"box": [36, 540, 140, 556]}, "html": "Check <strong>For construction</strong>. The line turns into a dashed centerline, a helper that is not part of the profile.", "hint": "The vertical construction line holds the center straight above the origin. That replaces a Vertical relation, and you can see it.", "g": 11, "n": 6, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084037", "kind": "act", "act": "drag", "t": {"ring": [832, 510, 12]}, "html": "Drag the center down. It only slides up and down the construction line.", "key": "Drag", "arc": [832, 440, 832, 510, 0.6], "kp": [960, 470], "g": 11, "n": 7, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084038", "kind": "act", "act": "drag", "t": {"ring": [832, 376, 12]}, "html": "Drag it back up. One position is still free, so the next dimension sets it.", "key": "Drag", "arc": [832, 510, 832, 376, 0.6], "kp": [960, 440], "g": 11, "n": 8, "gt": "Tie the center above the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084433", "kind": "act", "act": "click", "t": {"box": [58, 36, 110, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_relations_and_menus__smart_dimension.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Smart Dimension</strong>.", "gt": "Dimension the offset from the origin", "g_new": true, "g": 12, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084433", "kind": "act", "act": "click", "t": {"ring": [876, 354, 12]}, "html": "Click the <strong>circle</strong>.", "g": 12, "n": 2, "gt": "Dimension the offset from the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084438", "kind": "act", "act": "click", "t": {"ring": [826, 792, 14]}, "html": "Click the <strong>origin</strong>.", "g": 12, "n": 3, "gt": "Dimension the offset from the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084438", "kind": "act", "act": "click", "t": {"box": [900, 540, 1010, 660]}, "html": "Move right and click to place the dimension.", "p": [950, 600], "g": 12, "n": 4, "gt": "Dimension the offset from the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084449", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\"> to keep it for now.", "g": 12, "n": 5, "gt": "Dimension the offset from the origin"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084641", "kind": "act", "act": "click", "t": {"box": [934, 560, 958, 640]}, "html": "Click the dimension again.", "gt": "Measure to the near edge", "g_new": true, "g": 13, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084643", "kind": "act", "act": "click", "t": {"box": [48, 260, 92, 277]}, "html": "Open the <strong>Leaders</strong> tab.", "g": 13, "n": 2, "gt": "Measure to the near edge"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084649", "kind": "act", "act": "click", "t": {"box": [90, 803, 128, 819]}, "html": "Pick <strong>Min</strong> under <strong>Arc Condition</strong>.", "g": 13, "n": 3, "gt": "Measure to the near edge"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084651", "kind": "act", "act": "look", "t": {"box": [934, 580, 958, 670]}, "html": "The dimension now runs to the <strong>nearest edge</strong> of the circle, not its center.", "hint": "Min measures to the nearest edge. Then 32 is half the Ø64 inside diameter, so the coil ID is tied to the wire. Change the wire and the ID stays 64.", "g": 13, "n": 4, "gt": "Measure to the near edge"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084653", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 13, "n": 5, "gt": "Measure to the near edge"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084653", "kind": "act", "act": "click", "t": {"box": [934, 580, 958, 670]}, "html": "Double-click the dimension.", "key": "Double-click", "kp": [1060, 560], "gt": "Set the offset to 32", "g_new": true, "g": 14, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084703", "kind": "act", "act": "type", "t": {"box": [884, 648, 1000, 664]}, "html": "Type <strong>32</strong>.", "key": "Type 32", "kp": [1060, 720], "g": 14, "n": 2, "gt": "Set the offset to 32"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084703", "kind": "act", "act": "click", "t": {"ring": [897, 608, 11]}, "html": "Click the green check in the Modify box.", "g": 14, "n": 3, "gt": "Set the offset to 32"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084707", "kind": "act", "act": "look", "t": {"box": [1500, 1014, 1592, 1031]}, "html": "<strong>Fully Defined</strong>. This circle is the profile, Sketch2.", "g": 14, "n": 4, "gt": "Set the offset to 32"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084707", "kind": "act", "act": "click", "t": {"box": [4, 36, 52, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Exit Sketch</strong>.", "g": 14, "n": 5, "gt": "Set the offset to 32"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084718", "kind": "act", "act": "click", "t": {"box": [4, 119, 56, 136]}, "html": "Click the <strong>Features</strong> tab.", "gt": "Start the sweep", "g_new": true, "g": 15, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084723", "kind": "act", "act": "click", "t": {"box": [132, 40, 248, 58]}, "html": "Click <img class=\"ic\" src=\"img/swi_features__sweep.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Swept Boss/Base</strong>.", "g": 15, "n": 2, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084730", "kind": "act", "act": "click", "t": {"ring": [876, 354, 12]}, "html": "Profile: click the <strong>circle</strong>.", "g": 15, "n": 3, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084735", "kind": "act", "act": "click", "t": {"ring": [1100, 780, 12]}, "html": "Path: click the <strong>line</strong>.", "g": 15, "n": 4, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084739", "kind": "act", "act": "click", "t": {"box": [6, 425, 220, 441]}, "html": "Open <strong>Options</strong>.", "g": 15, "n": 5, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084743", "kind": "act", "act": "click", "t": {"box": [40, 509, 210, 525]}, "html": "Profile Twist: open the list.", "g": 15, "n": 6, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084743", "kind": "ex", "html": "Pick <strong>Specify Twist Value</strong>. Twist control stays <strong>Degrees</strong>.", "g": 15, "n": 7, "gt": "Start the sweep"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084748", "kind": "act", "act": "type", "t": {"box": [40, 568, 200, 584]}, "html": "Direction 1: type <strong>3600</strong>.", "key": "Type 3600", "kp": [330, 600], "gt": "Twist it 3600° and finish", "g_new": true, "hint": "3600° is exactly 10 turns, so both flats end up lined up. Any other value leaves them offset.", "g": 16, "n": 1}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084756", "kind": "act", "act": "look", "t": {"box": [1000, 180, 1910, 1030]}, "html": "The yellow preview twists into coils.", "g": 16, "n": 2, "gt": "Twist it 3600° and finish"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084803", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "tip": "Sweep fails or looks flat? Check that the profile does not touch the path (32 mm off) and that Profile Twist is <strong>Specify Twist Value</strong>.", "g": 16, "n": 3, "gt": "Twist it 3600° and finish"}, {"sec": "Feature 1 of 4: Sweep the Coils", "f": "scr_084812", "kind": "act", "act": "look", "t": {"box": [340, 370, 1740, 810]}, "html": "Ten coils, Sweep1. The ends are cut square, so the spring would not sit flat yet.", "g": 16, "n": 4, "gt": "Twist it 3600° and finish"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "sp_feat2", "kind": "ex", "html": "<strong>Feature 2 of 4. Revolve the bottom flat.</strong> <span class=\"add\">+ Add</span> <img class=\"ic\" src=\"img/swi_features__revolved_boss_base.png\" alt=\"\" width=\"20\" height=\"20\">Revolved Boss/Base. A 140° arc of the wire. This flat seats on the Spring Seat.", "g": 17, "n": 1, "gt": "Feature 2 of 4. Revolve the bottom flat"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084829", "kind": "act", "act": "click", "t": {"box": [48, 349, 112, 367]}, "html": "Click <strong>Front Plane</strong> in the tree.", "gt": "Convert the start edge", "g_new": true, "g": 18, "n": 1}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084844", "kind": "act", "act": "click", "t": {"ring": [131, 328, 14]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong>.", "g": 18, "n": 2, "gt": "Convert the start edge"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084854", "kind": "act", "act": "wheel", "t": {"box": [800, 420, 1500, 760]}, "html": "Turn the view so you can see the round end at the start of the coil.", "key": "Wheel drag", "arc": [1300, 700, 1000, 520, 0.3], "g": 18, "n": 3, "gt": "Convert the start edge"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084902", "kind": "act", "act": "click", "t": {"ring": [1366, 496, 22]}, "html": "Click the <strong>round edge</strong> at the start of the coil.", "g": 18, "n": 4, "gt": "Convert the start edge"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084902", "kind": "act", "act": "click", "t": {"box": [318, 36, 362, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__convert_entities.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Convert Entities</strong>.", "pro": "Convert the edge instead of drawing a new circle, so the flat always matches the sweep profile.", "g": 18, "n": 5, "gt": "Convert the start edge"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084913", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 18, "n": 6, "gt": "Convert the start edge"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084935", "kind": "act", "act": "click", "t": {"box": [120, 37, 142, 59]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__line.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Line</strong>.", "gt": "Draw the axis of revolution", "g_new": true, "g": 19, "n": 1}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084935", "kind": "act", "act": "click", "t": {"box": [36, 450, 140, 466]}, "html": "Check <strong>For construction</strong>, so the line is a centerline.", "g": 19, "n": 2, "gt": "Draw the axis of revolution"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084935", "kind": "act", "act": "click", "t": {"ring": [522, 638, 14]}, "html": "Click the <strong>origin</strong>.", "g": 19, "n": 3, "gt": "Draw the axis of revolution"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084945", "kind": "act", "act": "click", "t": {"ring": [324, 638, 12]}, "html": "Move left along X and click. The centerline lies on the axis of the coil.", "g": 19, "n": 4, "gt": "Draw the axis of revolution"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084946", "kind": "act", "act": "click", "t": {"ring": [380, 638, 12]}, "html": "Click the free end of the centerline.", "g": 19, "n": 5, "gt": "Draw the axis of revolution"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084947", "kind": "act", "act": "drag", "t": {"ring": [300, 638, 12]}, "html": "Drag it. Its length does not matter, only that it lies on the axis.", "key": "Drag", "arc": [380, 638, 300, 638, 0.8], "kp": [340, 560], "g": 19, "n": 6, "gt": "Draw the axis of revolution"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084956", "kind": "act", "act": "click", "t": {"box": [4, 119, 56, 136]}, "html": "Click the <strong>Features</strong> tab.", "gt": "Revolve the bottom flat 140°", "g_new": true, "g": 20, "n": 1}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_084956", "kind": "act", "act": "click", "t": {"box": [74, 36, 124, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_features__revolved_boss_base.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Revolved Boss/Base</strong>.", "g": 20, "n": 2, "gt": "Revolve the bottom flat 140°"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_085015", "kind": "act", "act": "click", "t": {"ring": [757, 638, 12]}, "html": "Axis of Revolution: click the <strong>centerline</strong>.", "g": 20, "n": 3, "gt": "Revolve the bottom flat 140°"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_085027", "kind": "act", "act": "type", "t": {"box": [40, 379, 195, 395]}, "html": "Direction 1, Blind: type <strong>140</strong>. Keep <strong>Merge result</strong> checked.", "key": "Type 140", "kp": [330, 420], "g": 20, "n": 4, "gt": "Revolve the bottom flat 140°"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_085027", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 20, "n": 5, "gt": "Revolve the bottom flat 140°"}, {"sec": "Feature 2 of 4: Revolve the Bottom Flat", "f": "scr_085030", "kind": "act", "act": "look", "t": {"box": [640, 540, 790, 830]}, "html": "The bottom flat, Revolve1.", "g": 20, "n": 6, "gt": "Revolve the bottom flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "sp_feat3", "kind": "ex", "html": "<strong>Feature 3 of 4. Revolve the top flat.</strong> <span class=\"add\">+ Add</span> <img class=\"ic\" src=\"img/swi_features__revolved_boss_base.png\" alt=\"\" width=\"20\" height=\"20\">Revolved Boss/Base. The same method at the far end. It seats on the Preload Nut, and the two flats line up in the end view.", "g": 21, "n": 1, "gt": "Feature 3 of 4. Revolve the top flat"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085040", "kind": "act", "act": "look", "t": {"ring": [1136, 258, 34]}, "html": "The far end of the coil gets the same 140° flat.", "gt": "Convert the far end edge", "g_new": true, "g": 22, "n": 1}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085047", "kind": "act", "act": "click", "t": {"box": [48, 349, 112, 367]}, "html": "Click <strong>Front Plane</strong> in the tree.", "g_join": true, "g": 22, "n": 2, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085050", "kind": "act", "act": "click", "t": {"ring": [119, 329, 14]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong>.", "g": 22, "n": 3, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085056", "kind": "act", "act": "click", "t": {"box": [1500, 760, 1700, 880]}, "html": "Click an empty spot to clear the plane selection.", "g": 22, "n": 4, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085100", "kind": "act", "act": "click", "t": {"box": [318, 36, 362, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__convert_entities.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Convert Entities</strong>.", "g": 22, "n": 5, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085115", "kind": "act", "act": "click", "t": {"ring": [1638, 378, 22]}, "html": "Click the <strong>round edge</strong> at the far end of the coil.", "g": 22, "n": 6, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085118", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 22, "n": 7, "gt": "Convert the far end edge"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085151", "kind": "act", "act": "click", "t": {"box": [143, 40, 156, 56]}, "html": "Open the <strong>Line</strong> flyout.", "gt": "Draw the axis of revolution", "g_new": true, "g": 23, "n": 1}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085151", "kind": "act", "act": "click", "t": {"box": [124, 88, 284, 108]}, "html": "Pick <img class=\"ic\" src=\"img/swi_sketch__centerline.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Centerline</strong>.", "g": 23, "n": 2, "gt": "Draw the axis of revolution"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085153", "kind": "act", "act": "click", "t": {"ring": [446, 548, 14]}, "html": "Click the <strong>origin</strong>.", "g": 23, "n": 3, "gt": "Draw the axis of revolution"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085202", "kind": "act", "act": "click", "t": {"ring": [1570, 548, 12]}, "html": "Move right along X, past the end of the coil, and click.", "g": 23, "n": 4, "gt": "Draw the axis of revolution"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085203", "kind": "act", "act": "drag", "t": {"ring": [1690, 548, 12]}, "html": "Drag the free end if you like. Only the direction matters.", "key": "Drag", "arc": [1570, 548, 1690, 548, 0.8], "kp": [1630, 470], "g": 23, "n": 5, "gt": "Draw the axis of revolution"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085208", "kind": "act", "act": "click", "t": {"box": [4, 119, 56, 136]}, "html": "Click the <strong>Features</strong> tab.", "gt": "Revolve the top flat 140°", "g_new": true, "g": 24, "n": 1}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085208", "kind": "act", "act": "click", "t": {"box": [74, 36, 124, 84]}, "html": "Click <img class=\"ic\" src=\"img/swi_features__revolved_boss_base.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Revolved Boss/Base</strong>.", "g": 24, "n": 2, "gt": "Revolve the top flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085216", "kind": "act", "act": "look", "t": {"box": [40, 285, 212, 301]}, "html": "Axis of Revolution already reads <strong>Line2</strong>, the only centerline in the sketch.", "g": 24, "n": 3, "gt": "Revolve the top flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085216", "kind": "act", "act": "type", "t": {"box": [40, 379, 195, 395]}, "html": "Direction 1, Blind: type <strong>140</strong>.", "key": "Type 140", "kp": [330, 420], "g": 24, "n": 4, "gt": "Revolve the top flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_092937", "kind": "act", "act": "look", "t": {"box": [1480, 370, 1660, 750]}, "html": "The yellow preview wraps 140° of wire at the far end.", "g": 24, "n": 5, "gt": "Revolve the top flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_092937", "kind": "act", "act": "click", "t": {"ring": [15, 232, 12]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 24, "n": 6, "gt": "Revolve the top flat 140°"}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085226", "kind": "act", "act": "type", "t": {"box": [700, 240, 1900, 1030]}, "html": "Press <strong>F</strong> to fit the whole spring in the window.", "key": "F", "kp": [1300, 200], "nocur": 1, "gt": "Fit and check the spring", "g_new": true, "g": 25, "n": 1}, {"sec": "Feature 3 of 4: Revolve the Top Flat", "f": "scr_085258", "kind": "act", "act": "look", "t": {"box": [320, 240, 1880, 840]}, "html": "Both flats are on. The spring is done in one length, 280.", "g": 25, "n": 2, "gt": "Fit and check the spring"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "sp_feat4", "kind": "ex", "html": "<strong>Feature 4 of 4. Make the configurations.</strong> Configure Feature. Each configuration changes only the path length. The twist stays 3600°, so the pitch changes and the coil count stays 10.", "info": "<strong>Configurations</strong> are the last stage of a parametric model. A configuration table stores named sets of values for chosen parameters, such as a dimension. Each row rebuilds the same feature tree with its own values, so one file holds every version of the part.", "g": 26, "n": 1, "gt": "Feature 4 of 4. Make the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093538", "kind": "act", "act": "click", "t": {"ring": [11, 447, 9]}, "html": "Find the expand arrow beside <strong>Sweep1</strong> and click it.", "gt": "Open Configure Feature on the path", "g_new": true, "g": 27, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093546", "kind": "act", "act": "rclick", "t": {"box": [70, 481, 118, 499]}, "html": "Right-click <strong>Sketch1</strong>, the path.", "key": "Right-click", "kp": [300, 430], "g": 27, "n": 2, "gt": "Open Configure Feature on the path"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093549", "kind": "act", "act": "click", "t": {"box": [130, 594, 262, 610]}, "html": "Click <strong>Configure Feature</strong>.", "g": 27, "n": 3, "gt": "Open Configure Feature on the path"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093633", "kind": "act", "act": "look", "t": {"box": [250, 136, 970, 350]}, "html": "The <strong>Modify Configurations</strong> box appears. It lists Default and an empty Sketch1 column.", "g": 27, "n": 4, "gt": "Open Configure Feature on the path"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093646", "kind": "act", "act": "click", "t": {"box": [70, 481, 118, 499]}, "html": "Double-click <strong>Sketch1</strong> in the FeatureManager tree. Its dimension shows on the model.", "key": "Double-click", "kp": [300, 430], "gt": "Add the path length to the table", "g_new": true, "g": 28, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093659", "kind": "act", "act": "click", "t": {"box": [1018, 578, 1062, 620]}, "html": "Double-click <strong>D1</strong>, the 280 mm dimension, in the graphics area.", "key": "Double-click", "kp": [1160, 540], "g": 28, "n": 2, "gt": "Add the path length to the table"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093711", "kind": "act", "act": "look", "t": {"box": [250, 200, 560, 260]}, "html": "D1 is now a column under <strong>Sketch1</strong>, with 280 for Default.", "g": 28, "n": 3, "gt": "Add the path length to the table"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093711", "kind": "act", "act": "click", "t": {"box": [252, 239, 414, 255]}, "html": "Click <strong>&lt; Creates a new configuration &gt;</strong>.", "gt": "Add Compressed and Preloaded", "g_new": true, "g": 29, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093711", "kind": "act", "act": "type", "t": {"box": [252, 239, 414, 255]}, "html": "Type <strong>Compressed</strong> and press Enter.", "key": "Type Compressed, Enter", "kp": [620, 300], "g": 29, "n": 2, "gt": "Add Compressed and Preloaded"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093719", "kind": "act", "act": "type", "t": {"box": [252, 255, 414, 271]}, "html": "Type <strong>Preloaded</strong> and press Enter. New rows copy 280.", "key": "Type Preloaded, Enter", "kp": [620, 320], "g": 29, "n": 3, "gt": "Add Compressed and Preloaded"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093733", "kind": "act", "act": "rclick", "t": {"box": [252, 223, 414, 239]}, "html": "Right-click <strong>Default</strong>.", "key": "Right-click", "kp": [620, 200], "gt": "Rename Default to Uncompressed", "g_new": true, "g": 30, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093736", "kind": "act", "act": "click", "t": {"box": [356, 230, 540, 247]}, "html": "Click <strong>Rename Configuration</strong>.", "g": 30, "n": 2, "gt": "Rename Default to Uncompressed"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093736", "kind": "act", "act": "type", "t": {"box": [252, 223, 414, 239]}, "html": "Type <strong>Uncompressed</strong> and press Enter.", "key": "Type Uncompressed, Enter", "kp": [620, 200], "g": 30, "n": 3, "gt": "Rename Default to Uncompressed"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093753", "kind": "act", "act": "click", "t": {"box": [480, 239, 548, 253]}, "html": "Double-click the 280 under D1 in the <strong>Compressed</strong> row.", "key": "Double-click", "kp": [660, 220], "gt": "Set the lengths", "g_new": true, "g": 31, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093753", "kind": "act", "act": "type", "t": {"box": [480, 239, 548, 253]}, "html": "Type <strong>160</strong> and press Enter.", "key": "Type 160, Enter", "kp": [660, 220], "g": 31, "n": 2, "gt": "Set the lengths"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093802", "kind": "act", "act": "type", "t": {"box": [480, 255, 548, 269]}, "html": "In the <strong>Preloaded</strong> row, type <strong>260</strong> and press Enter. Uncompressed keeps 280.", "key": "Type 260, Enter", "kp": [660, 300], "g": 31, "n": 3, "gt": "Set the lengths"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093816", "kind": "act", "act": "type", "t": {"box": [476, 344, 592, 360]}, "html": "Type <strong>Spring Lengths</strong> as the name of the table.", "key": "Type Spring Lengths", "kp": [560, 410], "gt": "Name and save the table", "g_new": true, "g": 32, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093820", "kind": "act", "act": "click", "t": {"box": [444, 340, 466, 364]}, "html": "Click <strong>Save table view</strong>.", "hint": "The table must be named and saved with Save table view. If you skip it, the table is gone when the dialog closes.", "g": 32, "n": 2, "gt": "Name and save the table"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093820", "kind": "act", "act": "click", "t": {"box": [764, 344, 800, 360]}, "html": "Click <strong>OK</strong>.", "g": 32, "n": 3, "gt": "Name and save the table"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093845", "kind": "act", "act": "click", "t": {"box": [88, 164, 116, 190]}, "html": "Find the <strong>ConfigurationManager</strong> tab at the top of the FeatureManager tree and click it.", "gt": "Step through the configurations", "g_new": true, "g": 33, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093852", "kind": "act", "act": "click", "t": {"box": [70, 276, 236, 292]}, "html": "Find <strong>Compressed</strong> and double-click it.", "key": "Double-click", "kp": [330, 250], "g": 33, "n": 2, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093857", "kind": "act", "act": "look", "t": {"box": [640, 280, 1900, 780]}, "html": "The <strong>Compressed</strong> spring, 160 mm path. Same ten coils, shorter pitch.", "g": 33, "n": 3, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093857", "kind": "act", "act": "click", "t": {"box": [70, 300, 230, 316]}, "html": "Double-click <strong>Preloaded</strong>.", "key": "Double-click", "kp": [330, 280], "g": 33, "n": 4, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093902", "kind": "act", "act": "look", "t": {"box": [640, 260, 1900, 800]}, "html": "The <strong>Preloaded</strong> spring, 260 mm path.", "g": 33, "n": 5, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093902", "kind": "act", "act": "click", "t": {"box": [70, 322, 230, 338]}, "html": "Double-click <strong>Uncompressed</strong>.", "key": "Double-click", "kp": [330, 300], "g": 33, "n": 6, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093909", "kind": "act", "act": "look", "t": {"box": [640, 260, 1900, 800]}, "html": "The <strong>Uncompressed</strong> spring, 280 mm path.", "g": 33, "n": 7, "gt": "Step through the configurations"}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093909", "kind": "act", "act": "click", "t": {"ring": [34, 264, 9]}, "html": "Find <strong>Tables</strong> in the ConfigurationManager and expand it.", "gt": "Find the saved table", "g_new": true, "g": 34, "n": 1}, {"sec": "Feature 4 of 4: Make the Configurations", "f": "scr_093917", "kind": "act", "act": "look", "t": {"box": [68, 300, 178, 316]}, "html": "<strong>Spring Lengths</strong> is saved under Tables. Double-click it to change the lengths later.", "g": 34, "n": 2, "gt": "Find the saved table"}, {"sec": "Final check", "kind": "html", "html": "Open <img class=\"ic\" src=\"img/swi_tools__mass_properties.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mass Properties</strong> in each configuration. Then <img class=\"ic\" src=\"img/swi_tools__measure.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Measure</strong> the overall length end to end: the path plus the wire diameter, 8.5.", "head": ["Configuration", "Path A (mm)", "Overall B (mm)", "Mass"], "table": [["Uncompressed", "280", "288.5", "1072.50 g"], ["Preloaded", "260", "268.5", "1072.50 g"], ["Compressed", "160", "168.5", "1072.51 g"]], "check": "Alloy Steel, MMGS. The mass barely changes between configurations, so the overall length is the check that tells them apart. It should match B in the drawing table.", "gt": "Check the mass and length", "g_new": true, "g": 35, "n": 1}, {"sec": "Final check", "f": "scr_093902", "kind": "ex", "html": "Double-click <strong>Preloaded</strong> again and <img class=\"ic\" src=\"img/swi_standard__save.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Save</strong>. The assembly uses this configuration.", "gt": "Save on Preloaded", "g_new": true, "g": 36, "n": 1}, {"sec": "Another way", "kind": "html", "html": "There is no one right way. Each option has a trade-off.", "head": ["Instead of", "Why we did not"], "table": [["Global variable and equation", "Link the length to a global variable (Tools &gt; Equations). Fine for one value, but the table keeps all three sizes together."], ["Helix and Spiral curve", "Gives exact pitch and revolutions, then sweep along it. More inputs, and the flats still need variable pitch."], ["Vertical relation for the center", "Works, but the construction line shows the tie on the screen, and you can drag the circle to see what is still free."], ["Flats as sweeps along an arc", "Works, but a Revolve is one sketch and one angle."], ["Flats drawn from scratch", "Works, but the circle will not follow the sweep profile the way Convert Entities does."]], "gt": "Other ways to build it", "g_new": true, "g": 37, "n": 1}];
+// Notes (Hint, Pro tip, Try it, In case it didn't work, checks, info) pop up as their own step, a card over the
+// dimmed screenshot with any figure shown in full, so the stage never moves up and down. All steps keeps them inline.
+const NOTE_KEYS = ['info', 'hint', 'pro', 'tryit', 'check', 'tip'];  // a check comes before its In case it didn't work (Marty, Dec 9)
+const NOTE_LABEL = {info: 'Note', hint: 'Hint', pro: 'Pro tip', tryit: 'Try it', tip: "In case it didn't work", check: 'Check'};
+const NOTE_CLS = {info: 'info', hint: 'hnote', pro: 'pro', tryit: 'pro', tip: 'tip', check: 'chk'};
+const openFigs = h => h.replace(/<details class="tipd"><summary>[^<]*<\/summary>(<img[^>]*>)<\/details>/g, '$1');
+const S = [];
+S0.forEach(s => {
+  const c = Object.assign({}, s); NOTE_KEYS.forEach(k => delete c[k]); S.push(c);
+  const ks = NOTE_KEYS.filter(k => s[k]);
+  // a note that opens with its own label in bold ("In case it didn't work", "Measurement check") uses that as the card label, once
+  const parts = ks.map(k => { let l = NOTE_LABEL[k], h = s[k]; const m = h.match(/^\s*<strong>([^<]{1,40})<\/strong>\s*/);
+    if (m && m[1].toLowerCase().endsWith(l.toLowerCase())) { l = m[1]; h = h.slice(m[0].length); } return [k, l, h]; });
+  if (ks.length) S.push({sec: s.sec, g: s.g, gt: s.gt, kind: 'note', f: s.kind === 'html' ? null : s.f, aspect: s.aspect,
+    html: `<strong>${parts[0][1]}</strong>` + (ks.length > 1 ? ` and ${ks.length - 1} more` : ''),
+    card: parts.map(([k, l, h]) => `<div class="nc-${NOTE_CLS[k]}"><p class="nc-l">${l}</p><div class="nc-t">${openFigs(h)}</div></div>`).join('')});
+});
+const N = S.length, $ = id => document.getElementById(id);
+// Steps and sub-steps (Marty, Dec 10): a numbered step is one logical action; Next goes one sub-step (click) at a time
+const NG = Math.max(1, ...S.map(s => s.g || 0)), CNT = {}, FIRST = {};
+S0.forEach(s => { CNT[s.g] = Math.max(CNT[s.g] || 0, s.n || 0); });
+S.forEach((s, i) => { if (FIRST[s.g] == null) FIRST[s.g] = i; });
+const subOf = st => st.kind === 'note' ? '' : `${st.n}/${CNT[st.g]}`;
+const stage = $('stage'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+let cur = 0, busy = 0, figs = {}, cam = null, curFig = null;
+
+function layer(k) {
+  if (figs[k]) return figs[k];
+  const F = FIG[k], d = document.createElement('div');
+  d.className = 'fig';
+  d.innerHTML = `<img src="img/${k}.png" alt=""><svg viewBox="0 0 ${F.w} ${F.h}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+  stage.insertBefore(d, $('panel')); return figs[k] = d;
+}
+const cursor = document.createElement('div');
+cursor.className = 'cur off';
+cursor.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+stage.appendChild(cursor);
+
+const tgt = st => typeof st.t === 'object' ? st.t : FIG[st.f].t[st.t];
+const badgeNo = st => st.n ?? null;
+const center = t => t.box ? [(t.box[0]+t.box[2])/2, (t.box[1]+t.box[3])/2] : [t.ring[0], t.ring[1]];
+const anchor = t => t.box ? [t.box[2], t.box[1]] : [t.ring[0], t.ring[1] - t.ring[2]];
+const clickPt = st => st.p || center(tgt(st));
+function bez(a) { const [x1,y1,x2,y2,bend] = a, L = Math.hypot(x2-x1, y2-y1), nx = -(y2-y1)/L, ny = (x2-x1)/L;
+  return [x1, y1, (x1+x2)/2 + nx*bend*L, (y1+y2)/2 + ny*bend*L, x2, y2]; }
+const qpt = (b, t) => [(1-t)**2*b[0] + 2*(1-t)*t*b[2] + t*t*b[4], (1-t)**2*b[1] + 2*(1-t)*t*b[3] + t*t*b[5]];
+// a wheel or drag pill sits beside its arc, on the convex side, so it reads as naming the drag, not the target (Marty, Dec 9)
+const arcPill = st => { const q = bez(st.arc), m = qpt(q, .5), c = [(q[0] + q[4]) / 2, (q[1] + q[5]) / 2], d = Math.hypot(m[0] - c[0], m[1] - c[1]) || 1;
+  return [m[0] + (m[0] - c[0]) / d * 78, m[1] + (m[1] - c[1]) / d * 26]; };
+const keyPos = st => { if (st.kp) return st.kp; if (st.arc && (st.act === 'wheel' || st.act === 'drag')) return arcPill(st); const t = tgt(st); return t.box ? [t.box[2] + 44, t.box[1] - 16] : [t.ring[0], t.ring[1] - t.ring[2] - 34]; };
+function arcHead(q, hs = 26, g = '') { const [x, y] = qpt(q, 1), [bx, by] = qpt(q, .9), a = Math.atan2(y - by, x - bx), w = 150 * Math.PI / 180;
+  return `<polygon class="vhead${g}" points="${[[x, y], [x + hs*Math.cos(a+w), y + hs*Math.sin(a+w)], [x + hs*Math.cos(a-w), y + hs*Math.sin(a-w)]].map(v => v.join(',')).join(' ')}"/>`; }
+const arcSvg = (q, head = true, g = '') => (g ? `<circle class="vdot" cx="${q[0]}" cy="${q[1]}" r="7"/>` : '') + `<path class="varcw" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/><path class="varc${g}" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/>` + (head ? arcHead(q, 26, g) : '');
+const gcls = st => st.act === 'drag' ? ' g' : '';
+function shape(t, cls) { if (t.box) { const [a,b,c,d] = t.box; return `<rect class="${cls}" x="${a-3}" y="${b-3}" width="${c-a+6}" height="${d-b+6}" rx="3"/>`; }
+  const [x,y,r] = t.ring; return `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`; }
+
+// Camera: explainers fit the stage. Screenshots show at full size (or fitted if they are small) and pan to the action.
+function camFor(i) {
+  const st = S[i], F = FIG[st.f], W = stage.clientWidth, H = stage.clientHeight, pad = 14;
+  const fit = Math.min((W - 2*pad) / F.w, (H - 2*pad) / F.h);
+  return {k: st.f, s: Math.min(fit, 2), x: (W - F.w*Math.min(fit, 2))/2, y: (H - F.h*Math.min(fit, 2))/2};
+  const pts = [], t = tgt(st);
+  if (t.box) pts.push([t.box[0], t.box[1]], [t.box[2], t.box[3]]); else pts.push([t.ring[0]-t.ring[2], t.ring[1]-t.ring[2]], [t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]]);
+  pts.push(clickPt(st)); if (st.key) pts.push(keyPos(st));
+  if (st.arc) { const q = bez(st.arc); for (let u = 0; u <= 1; u += .25) pts.push(qpt(q, u)); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs) + 60, bh = Math.max(...ys) - Math.min(...ys) + 60;
+  let s = fit >= 1 ? Math.min(fit, 2) : Math.max(fit, Math.min(W >= 700 ? 1 : 0.8, (W - 2*pad) / bw, (H - 2*pad) / bh));
+  const fx = (Math.min(...xs) + Math.max(...xs)) / 2, fy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const ax = (dim, size, f) => size * s <= dim - 2*pad ? (dim - size*s) / 2 : Math.min(pad, Math.max(dim - pad - size*s, dim/2 - f*s));
+  return {k: st.f, s, x: ax(W, F.w, fx), y: ax(H, F.h, fy)};
+}
+function applyCam(c) { cam = c; const F = FIG[c.k];
+  Object.assign(layer(c.k).style, {left: c.x+'px', top: c.y+'px', width: F.w*c.s+'px', height: F.h*c.s+'px'});
+  if (curFig) setCursor(...curFig); }
+function tweenCam(to, ms) {
+  if (RM.matches || !cam || cam.k !== to.k) { applyCam(to); return Promise.resolve(); }
+  const from = {...cam}, t0 = performance.now(), run = busy;
+  if (Math.abs(from.x-to.x) + Math.abs(from.y-to.y) + Math.abs(from.s-to.s)*500 < 2) { applyCam(to); return Promise.resolve(); }
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    applyCam({k: to.k, s: from.s + (to.s-from.s)*u, x: from.x + (to.x-from.x)*u, y: from.y + (to.y-from.y)*u}); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+const toStage = (x, y) => [cam.x + x*cam.s, cam.y + y*cam.s];
+const toFig = (x, y) => [(x - cam.x) / cam.s, (y - cam.y) / cam.s];
+function setCursor(x, y) { curFig = [x, y]; const [sx, sy] = toStage(x, y); cursor.style.transform = `translate(${sx-3}px,${sy-3}px)`; }
+function mark(k, cls, x, y, text) { const F = FIG[k], e = document.createElement('div'); e.className = cls;
+  e.style.left = x / F.w * 100 + '%'; e.style.top = y / F.h * 100 + '%'; if (text != null) e.textContent = text; layer(k).appendChild(e); return e; }
+function clearMarks() { stage.querySelectorAll('.badge,.pill,.ripple,.loupe,.lead').forEach(e => e.remove()); for (const k in figs) figs[k].querySelector('svg').innerHTML = ''; }
+const wait = ms => new Promise(r => setTimeout(r, RM.matches ? 0 : ms));
+function glide(to) {
+  if (RM.matches || !curFig) { setCursor(...to); return Promise.resolve(); }
+  const from = curFig.slice(), t0 = performance.now(), run = busy;
+  const ms = Math.min(900, 380 + Math.hypot(to[0]-from[0], to[1]-from[1]) * cam.s * 0.9);
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    setCursor(from[0] + (to[0]-from[0])*u, from[1] + (to[1]-from[1])*u); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+async function press(k, x, y) { cursor.classList.add('press'); if (!RM.matches) mark(k, 'ripple', x, y); await wait(140); cursor.classList.remove('press'); }
+function ghosts(i) { const k = S[i].f; for (let j = i - 1; j >= 0 && S[j].f === k && S[j].g === S[i].g; j--) { const o = S[j]; if (o.kind === 'act' && badgeNo(o) != null) mark(k, 'badge done', ...anchor(tgt(o)), badgeNo(o)); } }
+function badge(i) { const st = S[i]; mark(st.f, 'badge', ...anchor(tgt(st)), badgeNo(st) ?? ''); dodge(); }
+// On small screens the badges and pills keep their size while the screenshot shrinks, so a key pill can land on
+// a step badge (Marty, Dec 10). Nudge each pill clear of every badge, up first, down if there is no room.
+function dodge() {
+  const sr = stage.getBoundingClientRect(), bs = [...stage.querySelectorAll('.badge')].map(b => b.getBoundingClientRect());
+  stage.querySelectorAll('.pill').forEach(p => {
+    p.style.marginTop = '0px'; p.style.marginLeft = '0px';
+    for (let k = 0; k < 6; k++) {
+      const r = p.getBoundingClientRect(), b = bs.find(b => r.left < b.right + 3 && r.right > b.left - 3 && r.top < b.bottom + 3 && r.bottom > b.top - 3);
+      if (!b) break;
+      const up = b.top - 4 - r.bottom, down = b.bottom + 4 - r.top, dy = r.top + up > sr.top + 2 ? up : down;
+      p.style.marginTop = (parseFloat(p.style.marginTop) + dy) + 'px';
+    }
+  });
+}
+
+
+// Step text card (Marty, Dec 9): on screenshot steps the directions sit in a white card on the stage,
+// placed near the action but clear of the target, the cursor, the pill and the arc. The magnifier then avoids the card.
+const POPTEXT = true;   // Marty approved Dec 9: step text in a white card like the note cards
+const ACTPLATES = new Set(S.filter(s => s.kind === 'act').map(s => s.f));   // screenshots, not pictures or drawings
+const usePop = st => POPTEXT && innerWidth > 640 && st.f && (st.kind === 'act' || (st.kind === 'ex' && ACTPLATES.has(st.f)));
+function placePop(i, c) {
+  const st = S[i], sp = $('sp'), W = stage.clientWidth, H = stage.clientHeight;
+  $('stepView').querySelector('.now').classList.toggle('pop', usePop(st));
+  if (!usePop(st)) { sp.classList.remove('on'); return; }
+  sp.innerHTML = `<div><p class="nc-l">Step ${st.g} of ${NG}: ${st.gt}<span class="ss">${subOf(st)}</span></p><div class="nc-t">${st.html}</div></div>`;
+  sp.style.width = Math.round(Math.min(440, W * .46)) + 'px'; sp.style.left = '-9999px'; sp.style.top = '0px'; sp.classList.add('on');
+  const PW = sp.offsetWidth, PH = sp.offsetHeight, M = 12, P = (x, y) => [c.x + x * c.s, c.y + y * c.s];
+  const obs = [];
+  if (st.kind === 'act') {
+    const t = tgt(st), b = t.box || [t.ring[0] - t.ring[2], t.ring[1] - t.ring[2], t.ring[0] + t.ring[2], t.ring[1] + t.ring[2]];
+    const [a0, b0] = P(b[0], b[1]), [a1, b1] = P(b[2], b[3]); obs.push([a0 - 28, b0 - 28, a1 + 28, b1 + 28]);
+    if (st.act !== 'look') { const [x, y] = P(...clickPt(st)); obs.push([x - 10, y - 10, x + 40, y + 46]); }
+    if (st.key) { const [x, y] = P(...keyPos(st)); obs.push([x - 90, y - 24, x + 90, y + 24]); }
+    if (st.arc) { const q = bez(st.arc), xs = [q[0], q[2], q[4]], ys = [q[1], q[3], q[5]], [x0, y0] = P(Math.min(...xs), Math.min(...ys)), [x1, y1] = P(Math.max(...xs), Math.max(...ys)); obs.push([x0 - 30, y0 - 30, x1 + 30, y1 + 30]); }
+  }
+  const hit = (x, y) => obs.some(([a, b, cc, d]) => x < cc && x + PW > a && y < d && y + PH > b);
+  // stay in the graphics area when it can: off the ribbon (top 13 %) and the FeatureManager or PropertyManager (left 22 %)
+  const GX = W * .22 + M, GY = H * .13 + M;
+  const cands = [[W - PW - M, H - PH - M], [GX, H - PH - M], [(GX + W - PW) / 2, H - PH - M], [W - PW - M, GY], [GX, GY], [(GX + W - PW) / 2, GY],
+                 [W - PW - M, (H - PH) / 2], [GX, (H - PH) / 2], [M, H - PH - M], [M, M]];
+  const inUI = ([x, y]) => x < GX - 1 || y < GY - 1;
+  let pos = cands[0];
+  if (obs.length) {
+    const [ox0, oy0, ox1, oy1] = obs[0], tx = (ox0 + ox1) / 2, ty = (oy0 + oy1) / 2, d = ([x, y]) => Math.hypot(x + PW / 2 - tx, y + PH / 2 - ty);
+    const free = cands.filter(([x, y]) => !hit(x, y)), best = free.filter(c => !inUI(c)).sort((u, v) => d(u) - d(v))[0] || free.sort((u, v) => d(u) - d(v))[0];
+    if (best) pos = best;
+  }
+  sp.style.left = Math.round(pos[0]) + 'px'; sp.style.top = Math.round(pos[1]) + 'px';
+}
+
+// Magnifier: when a target would be too small to read on this screen (phones, or tiny icons like the
+// chamfer type buttons), show it enlarged in an inset beside it, with a dashed leader to the real spot.
+const CUR_SVG = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function loupe(i) {
+  const st = S[i]; if (st.kind !== 'act' || st.act === 'wheel' || st.act === 'drag' || st.nocur) return;
+  const t = tgt(st), F = FIG[st.f], s = cam.s;
+  let [bx0, by0, bx1, by1] = t.box || [t.ring[0]-t.ring[2], t.ring[1]-t.ring[2], t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]];
+  const bw = bx1 - bx0, bh = by1 - by0;
+  if (Math.max(bw, bh) * s >= 48 && !(Math.min(bw, bh) * s < 9 && Math.max(bw, bh) < 400)) return;
+  const W = stage.clientWidth, H = stage.clientHeight, LW = Math.round(Math.min(300, W * .58)), LH = Math.round(LW * .6);
+  const m = Math.min(2.2, Math.max(s * 2.2, Math.min(.62 * LW / bw, .62 * LH / bh)));
+  const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, [sx, sy] = toStage(cx, cy), right = sx < W / 2;
+  let lx = right ? sx + bw * s / 2 + 36 : sx - bw * s / 2 - 36 - LW;
+  lx = Math.max(6, Math.min(W - LW - 6, lx));
+  // keep the inset off any key pill and off the target itself
+  const sr = stage.getBoundingClientRect(), pills = [...stage.querySelectorAll('.pill')].map(p => { const r = p.getBoundingClientRect(); return [r.left-sr.left, r.top-sr.top, r.right-sr.left, r.bottom-sr.top]; });
+  pills.push([sx - bw*s/2 - 4, sy - bh*s/2 - 4, sx + bw*s/2 + 4, sy + bh*s/2 + 4]);
+  const spe = $('sp'); if (spe.classList.contains('on')) { const r = spe.getBoundingClientRect(); pills.push([r.left-sr.left-6, r.top-sr.top-6, r.right-sr.left+6, r.bottom-sr.top+6]); }
+  const hit = (x, y) => pills.some(([a, b, c, d]) => x < c && x + LW > a && y < d && y + LH > b);
+  let ly = Math.max(6, Math.min(H - LH - 6, sy - LH / 2));
+  // blocked: take the free spot nearest the target, even over the FeatureManager or PropertyManager (Marty, Dec 10)
+  if (hit(lx, ly)) { const gap = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const xs = [lx, sx - LW / 2, sx + bw*s/2 + gap, sx - bw*s/2 - gap - LW, 6, W - LW - 6], ys = [ly, sy + bh*s/2 + gap, sy - bh*s/2 - gap - LH, (H - LH) / 2, 6, H - LH - 6];
+    const dist = ([x, y]) => Math.hypot(x + LW/2 - sx, y + LH/2 - sy);
+    const c = xs.flatMap(x => ys.map(y => [cl(x, 6, W - LW - 6), cl(y, 6, H - LH - 6)])).filter(([x, y]) => !hit(x, y)).sort((a, b) => dist(a) - dist(b))[0];
+    if (c) [lx, ly] = c; }
+  const d = document.createElement('div'); d.className = 'loupe';
+  Object.assign(d.style, {left: lx+'px', top: ly+'px', width: LW+'px', height: LH+'px', backgroundImage: `url(img/${st.f}.png)`,
+    backgroundSize: `${F.w*m}px ${F.h*m}px`, backgroundPosition: `${LW/2 - cx*m}px ${LH/2 - cy*m}px`});
+  const o = document.createElement('div'); o.className = 'lo' + (t.ring ? ' r' : '');
+  Object.assign(o.style, {left: (LW/2 + (bx0-cx)*m - 4)+'px', top: (LH/2 + (by0-cy)*m - 4)+'px', width: (bw*m + 8)+'px', height: (bh*m + 8)+'px'});
+  d.appendChild(o);
+  if (st.act !== 'look') { const c = document.createElement('div'); c.className = 'lcur'; c.innerHTML = CUR_SVG; const [px, py] = clickPt(st);
+    Object.assign(c.style, {left: (LW/2 + (px-cx)*m - 4)+'px', top: (LH/2 + (py-cy)*m - 4)+'px'}); d.appendChild(c); }
+  stage.appendChild(d);
+  const ex = lx > sx ? lx : lx + LW, ey = ly + LH / 2, tx = sx + (lx > sx ? 1 : -1) * bw * s / 2;
+  stage.insertAdjacentHTML('beforeend', `<svg class="lead" aria-hidden="true"><line x1="${ex}" y1="${ey}" x2="${tx}" y2="${sy}"/></svg>`);
+}
+
+// on-screen text for step i
+const notesHtml = st => (st.info ? `<p class="info">${st.info}</p>` : '') + (st.hint ? `<p class="hnote"><strong>Hint</strong> ${st.hint}</p>` : '') + (st.pro ? `<p class="pro"><strong>Pro tip</strong> ${st.pro}</p>` : '') + (st.tryit ? `<p class="pro"><strong>Try it</strong> ${st.tryit}</p>` : '') + (st.check ? `<p class="chk">${st.check}</p>` : '') + (st.tip ? `<p class="tip">${/^\s*<strong>In case it didn't work<\/strong>/.test(st.tip) ? '' : "<strong>In case it didn't work</strong> "}${st.tip}</p>` : '');
+function setText(i) {
+  const st = S[i];
+  stage.style.height = st.aspect ? Math.max(260, Math.min(stage.clientWidth / eval(st.aspect), innerHeight - 190)) + 'px' : '';
+  $('num').textContent = `${st.g}/${NG}`;
+  $('txt').innerHTML = (st.kind === 'note' || CNT[st.g] < 2 ? '' : `<span class="ss">${subOf(st)}</span>`) + (st.html || (st.gt ? `<strong>${st.gt}</strong>` : ''));   // a figure that labels itself shows only the step title
+  if (st.kind === 'note') { const d = document.createElement('div'); d.innerHTML = st.card; $('live').textContent = d.textContent; }
+  $('notes').innerHTML = notesHtml(st);
+  $('secName').textContent = st.sec;
+  $('progBar').style.width = (i + 1) / N * 100 + '%';
+  stage.setAttribute('aria-label', st.kind === 'html' ? 'Table: ' + st.head.join(', ') : st.kind === 'note' ? $('txt').textContent : FIG[st.f].alt);
+  $('live').textContent = `Step ${st.g} of ${NG}, ${st.gt}` + (subOf(st) ? `, part ${st.n} of ${CNT[st.g]}. ` : '. ') + st.html.replace(/<[^>]+>/g, '');
+  save(i);
+  $('back').disabled = i <= 0; $('next').textContent = i >= N-1 ? 'Done' : 'Next'; $('next').disabled = i >= N-1;
+  $('again').disabled = st.kind !== 'act';
+}
+function showFig(k) {
+  const was = cam && cam.k;
+  for (const f in figs) figs[f].classList.toggle('on', f === k);
+  if (k) layer(k).classList.add('on');
+  return was !== k && curFig && cam ? toStage(...curFig) : null;
+}
+function showPanel(st) {
+  const p = $('panel');
+  p.classList.toggle('nc', st.kind === 'note');
+  if (st.kind === 'note') { p.innerHTML = st.card; p.classList.add('on'); p.scrollTop = 0;
+    const cap = () => p.querySelectorAll('img.tipfig').forEach(im => im.style.maxHeight = Math.max(160, stage.clientHeight - 44 - 32 - (p.scrollHeight - im.offsetHeight) + 0) + 'px');
+    p.querySelectorAll('img.tipfig').forEach(im => im.complete ? cap() : im.addEventListener('load', cap, {once: true})); cap(); return; }
+  if (st.kind !== 'html') { p.classList.remove('on'); return; }
+  p.innerHTML = `<p>${st.html}</p><table><thead><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  p.classList.add('on');
+}
+
+async function play(i) {
+  const run = ++busy, st = S[i];
+  cur = i; setText(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  const k = st.f, sp = showFig(k), c = camFor(i);
+  placePop(i, c);
+  if (st.kind === 'ex' || st.kind === 'note') { applyCam(c); cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur);
+  if (sp) { applyCam(c); setCursor(...toFig(...sp)); }
+  if (!curFig) { applyCam(c); setCursor(...toFig(stage.clientWidth * .7, stage.clientHeight * .8)); }
+  await tweenCam(c, 450); if (run !== busy) return;
+  if (sp) await wait(150);
+  ghosts(i);
+  const svg = layer(k).querySelector('svg'), t = tgt(st);
+  const pill = st.key ? mark(k, 'pill', ...keyPos(st), st.key) : null;
+  if (st.act === 'wheel' || st.act === 'drag') {
+    const q = bez(st.arc), g = gcls(st);
+    await glide([q[0], q[1]]); if (run !== busy) return;
+    pill.classList.add('on'); svg.innerHTML = arcSvg(q, false, g);
+    const arcs = svg.querySelectorAll('path'), t0 = performance.now(), T = RM.matches ? 1 : 1300;
+    arcs.forEach(a => { const L = a.getTotalLength(); a.style.strokeDasharray = L; a.style.strokeDashoffset = L; });
+    await new Promise(res => { const f = now => { if (run !== busy) return res(); const u = Math.min(1, (now - t0) / T);
+      arcs.forEach(a => { a.style.strokeDashoffset = a.getTotalLength() * (1 - u); }); setCursor(...qpt(q, u)); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+    if (run !== busy) return;
+    svg.insertAdjacentHTML('beforeend', arcHead(q, 26, g)); await wait(250);
+    svg.insertAdjacentHTML('beforeend', shape(t, 'hl in'));
+  } else if (st.act === 'look') {
+    await wait(100); svg.innerHTML = shape(t, 'hl in');
+  } else {
+    await glide(clickPt(st)); if (run !== busy) return;
+    if (pill) { pill.classList.add('on'); await wait(st.act === 'ctrl' || st.act === 'rclick' ? 450 : 250); }
+    if (st.act !== 'hover') await press(k, ...clickPt(st));   // hover: the cursor moves there but does not click
+    svg.innerHTML = shape(t, 'hl in');
+  }
+  if (run !== busy) return;
+  badge(i); loupe(i);
+}
+function jump(i) { // no animation: Back, the step list, resizes
+  busy++; cur = i; const st = S[i]; setText(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  showFig(st.f); applyCam(camFor(i)); placePop(i, cam);
+  if (st.kind === 'ex' || st.kind === 'note') { cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur); ghosts(i);
+  const svg = layer(st.f).querySelector('svg');
+  svg.innerHTML = (st.arc ? arcSvg(bez(st.arc), true, gcls(st)) : '') + shape(tgt(st), 'hl'); badge(i);
+  if (st.key) mark(st.f, 'pill on', ...keyPos(st), st.key);
+  dodge(); loupe(i);
+  if (st.act !== 'look') setCursor(...(st.arc ? [st.arc[2], st.arc[3]] : clickPt(st))); else if (!curFig) setCursor(...toFig(stage.clientWidth*.7, stage.clientHeight*.8));
+}
+
+function next() { if (cur < N-1) play(cur + 1); }
+function back() { if (cur > 0) jump(cur - 1); }
+function nextStep() { const g = S[cur].g; if (g < NG) play(FIRST[g + 1]); }
+function backStep() { const g = S[cur].g; jump(cur > FIRST[g] ? FIRST[g] : FIRST[Math.max(1, g - 1)]); }
+$('next').addEventListener('click', next);
+$('back').addEventListener('click', back);
+stage.addEventListener('click', e => { if (!e.target.closest('.panel')) next(); });
+$('again').addEventListener('click', () => { const i = cur; if (S[i].kind !== 'act') return;
+  if (i > 0 && S[i-1].f === S[i].f && S[i-1].kind === 'act') jump(i - 1); play(i); });
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || $('allView').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? nextStep() : next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? backStep() : back(); }
+  else if (e.key === 'r' || e.key === 'R') $('again').click();
+});
+// Full screen: shown only where the browser allows it (not iPhone Safari, not an iframe without allowfullscreen)
+const card = document.querySelector('.card'), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+  $('fs').hidden = false;
+  const fsToggle = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (card.requestFullscreen || card.webkitRequestFullscreen).call(card); } catch (e) {} };
+  $('fs').addEventListener('click', fsToggle);
+  const fsSync = () => { const on = !!fsEl(); $('fs').textContent = on ? 'Exit full screen' : 'Full screen'; $('fs').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); };
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.altKey && !e.ctrlKey && !e.metaKey && !$('allView').classList.contains('on')) fsToggle(); });
+}
+const syncRM = () => { $('again').hidden = RM.matches; }; syncRM();
+try { RM.addEventListener('change', syncRM); } catch (e) {}
+
+// Remember the step in this browser so a student can pick up where they left off. Storage can be blocked
+// (private windows, some Safari settings inside Canvas), so every read and write is guarded.
+const KEY = 'me1670-qs-spring:' + location.pathname;
+function save(i) { try { localStorage.setItem(KEY, JSON.stringify({i, n: N, t: Date.now()})); } catch (e) {} }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.n === N && v.i > 0 && v.i < N ? v.i : 0; } catch (e) { return 0; } }
+let lastW = 0;
+const ro = new ResizeObserver(() => { if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; jump(cur); } });
+ro.observe(stage);
+const startAt = load();
+jump(startAt);
+if (startAt) { $('resN').textContent = S[startAt].g; $('resume').hidden = false; }
+$('restart').addEventListener('click', () => { $('resume').hidden = true; jump(0); });
+
+// All steps: every figure in order, its marks numbered, its steps under it (also the static fallback)
+let out = '', sec = null, g = null, gno = null;
+const groups = []; S0.forEach((s, i) => { if (!g || g.f !== s.f || s.kind !== 'act' || g.kind !== 'act' || g.g !== s.g) groups.push(g = {f: s.f, kind: s.kind, sec: s.sec, g: s.g, gt: s.gt, steps: []}); g.steps.push(i); });
+groups.forEach(g => {
+  if (g.sec !== sec) { out += `<h2>${g.sec}</h2>`; sec = g.sec; }
+  if (g.g !== gno) { out += `<h3>Step ${g.g}. ${g.gt}</h3>`; gno = g.g; }
+  if (g.kind === 'html') { const st = S0[g.steps[0]]; out += `<figure><p>${st.html}</p><table class="panel-t"><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>${notesHtml(st)}</figure>`; return; }
+  const F = FIG[g.f];
+  let marks = '', pills = '';
+  if (g.kind === 'act') g.steps.forEach(i => { const st = S0[i], t = tgt(st), [ax, ay] = anchor(t), r = Math.max(F.w / 60, 11), n = badgeNo(st);
+    if (st.arc) marks += arcSvg(bez(st.arc), true, gcls(st));
+    marks += shape(t, 'hl') + (n != null ? `<circle cx="${ax}" cy="${ay}" r="${r}" fill="#b3261e" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${ax}" y="${ay}" fill="#fff" font-size="${r*1.15}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Roboto Flex, Arial">${n}</text>` : '');
+    if (st.key) { const [x, y] = keyPos(st); pills += `<div class="pill on" style="left:${x/F.w*100}%;top:${y/F.h*100}%">${st.key}</div>`; } });
+  const maxW = g.kind === 'ex' ? Math.min(F.w, 1060) : Math.min(F.w * 1.4, 1060);
+  out += `<figure><div class="pic" style="max-width:${maxW}px"><img src="img/${g.f}.png" alt="${F.alt.replace(/"/g, '&quot;')}" width="${F.w}" height="${F.h}" loading="lazy"><svg viewBox="0 0 ${F.w} ${F.h}" aria-hidden="true">${marks}</svg>${pills}</div>`
+    + (g.kind === 'ex' ? `<figcaption>${CNT[g.g] > 1 ? `<span class="ss">${S0[g.steps[0]].n}.</span> ` : ''}${S0[g.steps[0]].html}</figcaption>${notesHtml(S0[g.steps[0]])}` : `<ol>${g.steps.map(i => `<li${badgeNo(S0[i]) != null ? ` value="${badgeNo(S0[i])}"` : ''}>${S0[i].html}${S0[i].key ? ` <em>(${S0[i].key})</em>` : ''}${notesHtml(S0[i])}</li>`).join('')}</ol>`)
+    + '</figure>';
+});
+$('allView').innerHTML = out;
+
+// "Still blue? Drag it." demo: an under-defined rectangle stretches when its blue line is dragged; once the width
+// dimension is added it turns black and the same drag does nothing. Runs while any .dragdemo is on screen.
+const NS = 'http://www.w3.org/2000/svg';
+function buildDemo(svg) {
+  if (svg.dataset.built) return; svg.dataset.built = 1;
+  svg.innerHTML = `<text x="20" y="28" font-size="17" font-weight="700" fill="#1E2329" class="cap"></text><text x="20" y="49" font-size="14" fill="#5E6773" class="sub"></text>
+  <rect class="ghost" fill="none" stroke="#9AA0A8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line class="eL" stroke-width="3"/><line class="eB" stroke-width="3"/><line class="eT" stroke-width="3"/><line class="eR" stroke-width="3"/>
+  <g class="dimH" fill="#1E2329" font-size="15"><line x1="58" y1="190" x2="58" y2="110" stroke="#1E2329" stroke-width="1.2"/><text x="46" y="155" text-anchor="end">20</text></g>
+  <g class="dimW" fill="#1E2329" font-size="15"><line x1="80" y1="206" x2="240" y2="206" stroke="#1E2329" stroke-width="1.2"/><text x="160" y="224" text-anchor="middle">40</text></g>
+  <path d="M80 190 l9 0 M80 190 l0 -9" stroke="#d62828" stroke-width="2.5" fill="none"/><circle cx="80" cy="190" r="3" fill="#d62828"/>
+  <rect class="st" x="360" y="196" width="140" height="28" rx="4"/><text class="stt" x="430" y="215" text-anchor="middle" font-size="14" font-weight="700"></text>
+  <g class="pillg"><rect x="0" y="-13" width="56" height="26" rx="13" fill="#6A3D9A" stroke="#fff" stroke-width="2"/><text x="28" y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Drag</text></g>
+  <path class="cur" d="M0 0 L0 21 L5 16.5 L8.5 24 L12 22.5 L8.6 15 L15 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
+const set = (el, a) => { for (const k in a) el.setAttribute(k, a[k]); };
+function frame(svg, t) {
+  const q = s => svg.querySelector(s), T = 7, u = (t % T) / T, A = u < .5, v = A ? u / .5 : (u - .5) / .5;
+  const ease = x => .5 - .5 * Math.cos(Math.PI * 2 * x);           // 0 -> 1 -> 0
+  const k = v < .15 || v > .85 ? 0 : ease((v - .15) / .7);         // drag phase
+  const W = A ? 40 + 16 * k : 40 + 1.2 * Math.sin(k * Math.PI * 6) * k, x0 = 80, y0 = 190, H = 80, xR = x0 + W * 4;
+  const blue = '#1F6FD6', blk = '#1E2329', c = A ? blue : blk;
+  set(q('.eL'), {x1: x0, y1: y0, x2: x0, y2: y0 - H, stroke: blk});
+  set(q('.eB'), {x1: x0, y1: y0, x2: xR, y2: y0, stroke: c}); set(q('.eT'), {x1: x0, y1: y0 - H, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.eR'), {x1: xR, y1: y0, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.ghost'), {x: x0, y: y0 - H, width: 160, height: H, opacity: A && k > .05 ? 1 : 0});
+  q('.dimW').style.opacity = A ? 0 : 1;
+  q('.cap').textContent = A ? '1. Drag the blue line' : '2. Add the dimension that stops it';
+  q('.sub').textContent = A ? 'it stretches sideways, so it still needs a width' : 'all black, and the same drag moves nothing';
+  set(q('.st'), {fill: A ? '#EAF2FC' : '#eef7f1', stroke: A ? blue : '#03893d'}); q('.stt').textContent = A ? 'Under Defined' : 'Fully Defined';
+  set(q('.stt'), {fill: A ? blue : '#03893d'});
+  const cx = xR - 2, cy = y0 - H / 2 + 6;
+  q('.cur').setAttribute('transform', `translate(${cx},${cy})`);
+  q('.pillg').setAttribute('transform', `translate(${cx + 22},${cy + 30})`); q('.pillg').style.opacity = k > .05 ? 1 : 0;
+}
+let demoRun = false;
+function demoLoop(now) {
+  const svgs = [...document.querySelectorAll('svg.dragdemo')].filter(s => s.getClientRects().length);
+  svgs.forEach(s => { buildDemo(s); frame(s, RM.matches ? 1.75 : now / 1000); });
+  if (RM.matches) { demoRun = false; return; }
+  requestAnimationFrame(demoLoop);
+}
+if (!demoRun) { demoRun = true; requestAnimationFrame(demoLoop); }
+
+function setView(all) {
+  $('vAll').setAttribute('aria-pressed', all); $('vStep').setAttribute('aria-pressed', !all);
+  $('allView').classList.toggle('on', all); $('stepView').style.display = all ? 'none' : '';
+  if (!all) jump(cur);
+}
+$('vAll').addEventListener('click', () => setView(true));
+$('vStep').addEventListener('click', () => setView(false));
+}
+</script>
+</body>
+</html>
