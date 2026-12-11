@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 V-Block</title>
+<meta name="claude:search" content="">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet lab handout, one action at a time.
+   IDEA: the instructor's hand on the student's mouse.
+   PICTURE: the real SolidWorks screenshot or explainer figure, with only the cursor and the current target drawn over it.
+   COLOUR and TYPE: ME1670 teaching-app tokens, graphite on paper gray; house marker colors on the screenshot. Roboto Flex.
+   LAYOUT: one column for a Canvas iframe; view toggle above the player; the full step list lives in All steps. */
+:root{--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--red:#b3261e;--org:#ff8c1a;--pur:#6A3D9A;--grn:#03893d;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pur);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.add,.cut,.mix{color:#fff;font-size:13px;font-weight:700;padding:2px 9px;margin:0 4px;white-space:nowrap}.add{background:#03893d}.cut{background:#b3261e}.mix{background:#5E6773}
+details.tipd summary{cursor:pointer;color:#1F6FD6;font-weight:600;margin-top:4px}
+svg.dragdemo{display:block;width:100%;max-width:520px;height:auto;margin:8px 0 2px;background:#fff;border:1px solid #d0d0d0}
+img.tipfig{display:block;max-width:min(100%,520px);height:auto;margin:8px 0 2px;border:1px solid #d0d0d0}
+img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 0}
+.tools h1{font-size:14px;font-weight:650;margin:0;flex:1 1 auto}
+.resume{font-size:13px;color:var(--ink2)}.resume button{border:0;background:none;color:#1F6FD6;text-decoration:underline;cursor:pointer;padding:4px;font-size:13px}
+.tools h1 span{color:var(--ink2);font-weight:600}
+.seg{display:flex;background:#E3E6EA;border-radius:8px;padding:3px}
+.seg button{border:0;background:none;padding:3px 10px;border-radius:6px;cursor:pointer;color:var(--ink2);min-height:28px;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wrap{padding:6px 6px 6px}
+</style>
+<div class="tools">
+  <h1><span id="secName">Build plan</span></h1>
+  <span class="resume" id="resume" hidden>Picked up at step <b id="resN"></b>. <button id="restart">Start over</button></span>
+  <div class="seg" role="group" aria-label="View">
+    <button id="vStep" aria-pressed="true">Step by step</button>
+    <button id="vAll" aria-pressed="false">All steps</button>
+  </div>
+</div>
+
+<style>
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.now{display:flex;gap:10px;align-items:baseline;padding:9px 14px 7px;min-height:0}
+.now .n{font-weight:700;font-stretch:72%;font-size:20px;font-variant-numeric:tabular-nums;color:var(--ink2);flex:none;min-width:44px}
+.now p{margin:0;font-size:16px;line-height:1.38}
+.notes{padding:0 14px 8px 68px;display:grid;gap:5px}
+.notes:empty{display:none}
+.tip,.chk{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}
+.tip{border-left:5px solid #DDBD1D;background:#FDF6D8}
+.chk{border-left:5px solid var(--grn);background:#eef7f1}
+.pro,.hnote{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}.pro{border-left:5px solid #1f5fbf;background:#E8F0FB}.hnote{border-left:5px solid #b3261e;background:#FBEAE8}
+.info{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4;border-left:5px solid #1F6FD6;background:#EAF2FC}
+.prog{height:3px;background:var(--fill)}
+.prog i{display:block;height:100%;background:var(--ink);width:0;transition:width .25s}
+.stage{position:relative;height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)));background:var(--fill);overflow:hidden;touch-action:manipulation;cursor:pointer}
+.fig{position:absolute;opacity:0;transition:opacity .28s ease;overflow:visible;pointer-events:none}
+.fig.on{opacity:1}
+.fig img{position:absolute;inset:0;width:100%;height:100%;outline:1px solid var(--rule);background:#fff}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hl{fill:none;stroke:var(--red);stroke-width:3;vector-effect:non-scaling-stroke}
+.hl.in{animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:scale(1)}}
+.hl{transform-box:fill-box;transform-origin:center}
+.varc{fill:none;stroke:var(--org);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varcw{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varc.g{stroke:var(--grn)}.vhead.g{fill:var(--grn)}.vdot{fill:var(--grn);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.vhead{fill:var(--org);stroke:#fff;stroke-width:2;paint-order:stroke;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.badge{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;
+ font:700 13px/20px var(--font);text-align:center;pointer-events:none}
+.badge.done{background:#8b9099;width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:14px}
+.pill{position:absolute;z-index:8;transform:translate(-50%,-50%);background:var(--pur);color:#fff;border:2px solid #fff;border-radius:99px;padding:3px 11px;
+ font-weight:600;font-size:13.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.pill.on{opacity:1}
+.sp{position:absolute;z-index:7;display:none;background:#fff;color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:16px 20px;pointer-events:none}
+.sp.on{display:block;animation:spIn .22s ease-out}
+.sp>div{border-left:5px solid #fff;padding:4px 0 4px 14px}   /* the note cards' layout, with a white stripe: same card, no color */
+.sp img.ic{vertical-align:-4px}
+@keyframes spIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.now.pop p{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.loupe{position:absolute;z-index:6;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2px var(--red),0 8px 22px rgba(0,0,0,.35);background-repeat:no-repeat;background-color:#fff;pointer-events:none;overflow:hidden;animation:lin .25s ease-out}
+@keyframes lin{from{opacity:0;transform:scale(.92)}}
+.lo{position:absolute;border:3px solid var(--red);border-radius:4px;box-shadow:0 0 0 2px #fff}.lo.r{border-radius:50%}
+.lcur{position:absolute;width:30px;height:30px}.lcur svg{width:30px;height:30px;display:block}
+.lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+.lead line{stroke:var(--red);stroke-width:2.5;stroke-dasharray:5 4}
+.cur{position:absolute;left:0;top:0;width:39px;height:39px;pointer-events:none;z-index:5;will-change:transform;transition:opacity .2s}
+.cur.off{opacity:0}
+.cur svg{width:39px;height:39px;transform-origin:3px 3px;transition:transform .09s}
+.cur.press svg{transform:scale(.82)}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--pur);pointer-events:none;animation:rip .5s ease-out forwards}
+@keyframes rip{from{transform:scale(.2);opacity:.9}to{transform:scale(1);opacity:0}}
+.panel.nc{inset:auto 22px 22px 22px;margin:0 auto;width:fit-content;max-width:calc(100% - 44px);max-height:calc(100% - 44px);background:#fff;display:none;flex-direction:column;gap:12px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:ncUp .22s ease-out}
+@keyframes ncUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel.nc.on{display:flex}
+.panel.nc>div{border-left:5px solid #1F6FD6;padding:4px 0 4px 14px;max-width:950px}
+.panel.nc .nc-hnote{border-color:#b3261e}.panel.nc .nc-pro{border-color:#1f5fbf}.panel.nc .nc-tip{border-color:#DDBD1D}.panel.nc .nc-chk{border-color:var(--grn)}
+.nc-l{margin:0 0 4px;font-weight:700;font-size:14px;color:var(--ink2)}
+.nc-l .ss{float:right;margin-left:14px;font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums}
+.now .ss{color:var(--ink3);font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+.all h3{font-size:15.5px;margin:14px 0 8px;color:var(--ink2)}
+.nc-t{font-size:15px;line-height:1.5}.nc-t img.tipfig{display:block;max-width:100%;height:auto;margin:10px 0 0;border:1px solid var(--rule)}
+.panel{position:absolute;inset:14px;overflow:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;cursor:default;display:none}
+.panel.on{display:block}
+.panel table{border-collapse:collapse;width:100%;font-size:14px}
+.panel th,.panel td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--rule)}
+.panel th{font-weight:650;color:var(--ink2)}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.bar .hint{flex:1 1 180px;color:var(--ink3);font-size:13px}
+.btn{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink);min-width:110px}
+@media(max-width:640px){.bar .hint{display:none}.btn.pri{flex:1}.now p{font-size:16px}.stage{height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)))}.notes{padding-left:18px}.panel table{font-size:13px}}
+</style>
+<main class="wrap" id="stepView">
+  <section class="card" aria-label="Step player">
+    <div class="now"><span class="n" id="num"></span><p id="txt"></p></div>
+    <div class="notes" id="notes"></div>
+    <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+    <div class="stage" id="stage" role="img" aria-label="">
+      <div class="panel" id="panel"></div>
+      <div class="sp" id="sp" aria-hidden="true"></div>
+    </div>
+    <div class="bar">
+      <button class="btn" id="back" aria-label="Previous step">Back</button>
+      <button class="btn" id="again" aria-label="Replay this step">Replay</button>
+      <span class="hint">Click the picture or press Next. Arrow keys go one click, Shift+arrow one whole step.</span>
+      <button class="btn pri" id="next">Next</button>
+    </div>
+    <p class="sr" aria-live="polite" id="live"></p>
+  </section>
+
+
+</main>
+
+<style>
+.all{padding:4px 6px 12px;display:none}
+.all.on{display:block}
+.all h2{font-size:18px;margin:18px 0 10px}
+.all figure{margin:0 0 18px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.all .pic{position:relative;max-width:100%;margin:0 auto}
+.all .pic img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+.all .pic svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.all figcaption,.all ol{margin:10px 0 0}
+.all ol{padding-left:26px}
+.all li{margin-bottom:4px}
+.all .tip,.all .chk,.all .info,.all .pro,.all .hnote{margin-top:8px}
+</style>
+<section class="all" id="allView" aria-label="All steps at once"></section>
+
+<script>
+{
+const FIG = {"vb_plan_s1": {"w": 1880, "h": 400, "t": {}, "alt": "Stage 1, add: a 60 by 60 by 100 block."}, "vb_plan_s2": {"w": 1880, "h": 397, "t": {}, "alt": "Stage 2, cut: a red V-shaped body along the top of the block."}, "vb_plan_s3": {"w": 1880, "h": 397, "t": {}, "alt": "Stage 3, cut: the V-groove mirrored to the bottom of the block in red."}, "vb_plan_s4": {"w": 1880, "h": 397, "t": {}, "alt": "Stage 4, cut: a red 12 by 12 groove along one side."}, "vb_plan_s5": {"w": 1880, "h": 397, "t": {}, "alt": "Stage 5, cut: the side groove mirrored to the other side in red."}, "vb_plan_s6": {"w": 1880, "h": 397, "t": {}, "alt": "The finished V-block, AISI 1020, 1996.55 grams."}, "vb_dwg_full": {"w": 2400, "h": 1515, "t": {}, "alt": "V-block multiview drawing, dimensions in mm, third angle. Front view: 60 square, two V-grooves 40 wide and 20 deep with 80 degrees between the walls, and two side slots 12 tall, 6 deep, 24 up from the bottom. Right view: 100 long. Isometric view at top right."}, "vb_scr_134817": {"w": 1606, "h": 892, "t": {}, "alt": "New SOLIDWORKS Document dialog with Part circled as 1 and OK circled as 2."}, "vb_scr_134840": {"w": 1606, "h": 892, "t": {}, "alt": "Status bar unit menu open, with MMGS on the status bar circled as 1 and MMGS (millimeter, gram, second) in the menu marked 2."}, "vb_scr_134907": {"w": 1606, "h": 892, "t": {}, "alt": "System Options, Sketch page. The Options gear is circled as 1, Sketch in the list is marked 2, Enable on screen numeric input on entity creation is marked 3, Create dimension only when value is entered is marked 4, and OK is circled as 5."}, "pm_dont_panic_rocket": {"w": 2680, "h": 1400, "t": {}, "alt": "Two views of a rocket. Left, the whole part with nose cone, band, fins and nozzle. Right, only the plain cylinder of the body is solid, labeled Feature 1, Extruded Boss, with the other features faded behind it."}, "vb_feat1": {"w": 2823, "h": 746, "t": {}, "alt": "Result: Result. A plain 60 by 60 by 100 block. Drawing: Drawing crops. Front view with the 60 height and 60 width highlighted, and the right view with the 100 length highlighted."}, "vb_scr_134918": {"w": 1606, "h": 892, "t": {}, "alt": "Front Plane selected in the tree and marked 1, the plane shown in the graphics area, and the Sketch button circled as 2."}, "vb_scr_134932": {"w": 1606, "h": 892, "t": {}, "alt": "Rectangle flyout arrow circled as 1, with Center Rectangle marked 2 in the open list."}, "vb_scr_134941": {"w": 1606, "h": 892, "t": {}, "alt": "Center Rectangle active. A zoomed inset shows the cursor on the origin with the yellow coincident decoration, circled."}, "vb_scr_134950": {"w": 1606, "h": 892, "t": {}, "alt": "Rectangle preview growing from the origin with 60 typed in the on-screen box, circled."}, "vb_scr_134958": {"w": 1606, "h": 892, "t": {}, "alt": "The second on-screen box, circled, with 60 typed."}, "vb_scr_135026": {"w": 1606, "h": 892, "t": {}, "alt": "The 60 by 60 square, shaded, with one Equal relation glyph circled as 1 and Fully Defined in the status bar marked 2."}, "vb_scr_135035": {"w": 1606, "h": 892, "t": {}, "alt": "Features tab with the Extruded Boss/Base button circled as 1, above the fully defined 60 by 60 sketch."}, "vb_scr_135051": {"w": 1606, "h": 892, "t": {}, "alt": "Boss-Extrude PropertyManager with the Direction 1 list marked 1 and Mid Plane marked 2."}, "vb_scr_135132": {"w": 1606, "h": 892, "t": {}, "alt": "Boss-Extrude PropertyManager with Mid Plane marked 1, depth 100 marked 2, and the green check circled as 3. The preview block is centered on the sketch."}, "vb_scr_135149": {"w": 1606, "h": 892, "t": {}, "alt": "Material in the tree marked 1 and Edit Material in the right-click menu marked 2."}, "vb_scr_135203": {"w": 1606, "h": 892, "t": {}, "alt": "Material dialog with AISI 1020 marked 1, Apply circled as 2 and Close circled as 3."}, "vb_scr_135216": {"w": 1606, "h": 892, "t": {}, "alt": "The block with AISI 1020 listed in the tree, marked."}, "vb_scr_135230": {"w": 1606, "h": 892, "t": {}, "alt": "Save As dialog with the file name 2027 V-Block - Block marked 1 and Save circled as 2."}, "vb_feat2": {"w": 2252, "h": 746, "t": {}, "alt": "Result: Result. The block with one V-groove along the top. Drawing: Drawing crop of the front view with 2X 20, 2X 40 and 2X 80 degrees highlighted on the V-grooves."}, "vb_scr_135326": {"w": 1606, "h": 892, "t": {}, "alt": "The block in isometric with Front Plane selected in the tree, marked 1. A zoomed inset shows the context toolbar with the Sketch icon circled as 2."}, "vb_scr_135338": {"w": 1606, "h": 892, "t": {}, "alt": "The front face of the block, square to the screen, with the sketch open."}, "vb_scr_132249": {"w": 1606, "h": 892, "t": {}, "alt": "Rectangle flyout arrow circled as 1 and Corner Rectangle marked 2."}, "vb_scr_132258": {"w": 1606, "h": 892, "t": {}, "alt": "Corner rectangle being drawn. The first corner above the block is circled as 1, the second corner inside the block circled as 2, with a green arrow between them."}, "vb_scr_132304": {"w": 1606, "h": 892, "t": {}, "alt": "The wonky rectangle straddling the top edge of the block, off center, with Under Defined in the status bar marked."}, "vb_scr_132121": {"w": 1606, "h": 892, "t": {}, "alt": "Line flyout arrow circled as 1 and Centerline marked 2."}, "vb_scr_132322": {"w": 1606, "h": 892, "t": {}, "alt": "Centerline from the origin, circled as 1, to the midpoint of the rectangle top line. A zoomed inset shows the orange top line and the midpoint decoration, circled as 2. The centerline leans about 10 degrees off vertical."}, "vb_scr_132334": {"w": 1606, "h": 892, "t": {}, "alt": "Line Properties for the leaning centerline with Vertical under Add Relations marked."}, "vb_scr_132348": {"w": 1606, "h": 892, "t": {}, "alt": "The rectangle now centered over the origin, with Vertical listed under Existing Relations, marked."}, "vb_scr_133454": {"w": 1606, "h": 892, "t": {}, "alt": "Modify box over the top of the rectangle with 40 typed in the value field, marked 1, and its green check circled as 2."}, "vb_scr_133518": {"w": 1606, "h": 892, "t": {}, "alt": "Dimension preview of 18.18 between the bottom line of the rectangle, circled as 1, and the top edge of the block, circled as 2. The placement point to the left is circled as 3."}, "vb_scr_133539": {"w": 1606, "h": 892, "t": {}, "alt": "Modify box with 20 typed, field marked 1 and green check circled as 2."}, "vb_scr_133601": {"w": 1606, "h": 892, "t": {}, "alt": "Left line of the rectangle circled as 1 and the placement point farther left circled as 2."}, "vb_scr_133614": {"w": 1606, "h": 892, "t": {}, "alt": "Modify box with 40 typed for the rectangle height, field marked 1 and green check circled as 2."}, "vb_scr_133631": {"w": 1606, "h": 892, "t": {}, "alt": "The rectangle with 40, 20 and 40 dimensions and Fully Defined in the status bar, marked."}, "vb_scr_134058": {"w": 1606, "h": 892, "t": {}, "alt": "Line tool circled as 1. A zoomed inset shows the cursor on the right side of the rectangle above the block, with the side orange and the coincident decoration, circled as 2."}, "vb_scr_134107": {"w": 1606, "h": 892, "t": {}, "alt": "A zoomed inset shows the line ending on the orange bottom line with the coincident decoration, circled."}, "vb_scr_134117": {"w": 1606, "h": 892, "t": {}, "alt": "Two uneven angled lines inside the rectangle, each starting on a side at a different height above the block and ending on the bottom line."}, "vb_scr_134127": {"w": 1606, "h": 892, "t": {}, "alt": "The left line circled as 1, the right line circled as 2 and the centerline circled as 3, with a Ctrl+click label."}, "vb_scr_134132": {"w": 1606, "h": 892, "t": {}, "alt": "Properties PropertyManager listing three lines, with Symmetric under Add Relations marked."}, "vb_scr_134142": {"w": 1606, "h": 892, "t": {}, "alt": "The two angled lines now symmetric about the centerline."}, "vb_scr_134202": {"w": 1606, "h": 892, "t": {}, "alt": "The sketch with the rectangle crossed by the two angled lines, forming several overlapping closed regions."}, "vb_scr_134226": {"w": 1606, "h": 892, "t": {}, "alt": "Trim PropertyManager with Trim to closest marked 1 and Keep trimmed entities as construction geometry marked 2."}, "vb_scr_134303": {"w": 1606, "h": 892, "t": {}, "alt": "After trimming, one shaded closed region shaped like a V with a flat bottom. The four trimmed pieces, now dashed construction lines, are circled 1 to 4."}, "vb_scr_134319": {"w": 1606, "h": 892, "t": {}, "alt": "Top end of the left line dragged down onto the top edge of the block, with a green arrow labeled Drag."}, "vb_scr_134342": {"w": 1606, "h": 892, "t": {}, "alt": "Angle preview of 66 degrees between the two lines. The left line is circled as 1, the right line as 2, and the placement point above as 3."}, "vb_scr_134358": {"w": 1606, "h": 892, "t": {}, "alt": "Modify box with 80 typed, field marked 1 and green check circled as 2."}, "vb_scr_134414": {"w": 1606, "h": 892, "t": {}, "alt": "Finished V-groove sketch, 40 wide, 20 deep, 40 tall, 80 degrees between the walls, with Fully Defined in the status bar marked."}, "vb_scr_135443": {"w": 1606, "h": 892, "t": {}, "alt": "Cut-Extrude PropertyManager with Through All - Both marked 1, Direction 2 Through All marked 2, and the green check circled as 3. The red preview cuts the V through the whole block."}, "vb_pic_3m": {"w": 960, "h": 420, "t": {}, "alt": "The block with the V-groove on top. The Top Plane cuts through the middle of the block as a blue translucent sheet, and a red copy of the V cut sits on the bottom face, mirrored about it."}, "vb_scr_mirror_menu": {"w": 1606, "h": 892, "t": {}, "alt": "SolidWorks with the V-block after Cut-Extrude1, a V-groove on top. The Features tab is open and Mirror sits at the bottom right of the feature tools."}, "vb_scr_135503": {"w": 1606, "h": 892, "t": {}, "alt": "Mirror PropertyManager with Top Plane in Mirror Face/Plane marked 1, Cut-Extrude1 in Features to Mirror marked 2, and the green check circled as 3. The yellow preview shows the V copied to the bottom."}, "vb_feat4": {"w": 2252, "h": 746, "t": {}, "alt": "Result: Result. A square groove along the right side. Drawing: Drawing crop of the front view with 2X 12, 24 and 2X 6 highlighted on the side slots."}, "vb_scr_front_sketch": {"w": 1606, "h": 892, "t": {}, "alt": "SolidWorks with Front Plane selected in the FeatureManager tree and shown on the block. The context toolbar beside it has Sketch first, with its tooltip showing."}, "vb_scr_135646": {"w": 1606, "h": 892, "t": {}, "alt": "Center rectangle started in empty space right of the block, center circled as 1 and the first on-screen box circled as 2 with 12 typed."}, "vb_scr_135651": {"w": 1606, "h": 892, "t": {}, "alt": "The square with the second 12 typed in its on-screen box."}, "vb_scr_135701": {"w": 1606, "h": 892, "t": {}, "alt": "The 12 by 12 square off to the side, with an Equal relation glyph circled."}, "vb_scr_135710": {"w": 1606, "h": 892, "t": {}, "alt": "Center point of the square circled as 1, the right edge of the block circled as 2 with a Ctrl+click label, and Midpoint in the PropertyManager marked 3."}, "vb_scr_135725": {"w": 1606, "h": 892, "t": {}, "alt": "The square centered on the right edge of the block, with Fully Defined in the status bar marked."}, "vb_scr_135520": {"w": 1606, "h": 892, "t": {}, "alt": "Cut-Extrude PropertyManager with Through All - Both marked 1 and the green check circled as 2. The yellow preview runs the square through the length of the block."}, "vb_pic_5m": {"w": 960, "h": 420, "t": {}, "alt": "The block with both V-grooves and the side groove on the right. The Right Plane cuts through the middle as a blue translucent sheet, and a red copy of the side groove cut sits on the left face, mirrored about it."}, "vb_scr_135538": {"w": 1606, "h": 892, "t": {}, "alt": "Mirror PropertyManager with Right Plane marked 1, Cut-Extrude2 marked 2, and the green check circled as 3. The preview shows the groove copied to the left side."}, "vb_scr_171952": {"w": 1863, "h": 1035, "t": {}, "alt": "Isometric view of the finished V-block: the V-groove along the top and a side groove on both sides. The FeatureManager design tree lists Boss-Extrude1, Cut-Extrude1, Mirror1, Cut-Extrude2 and Mirror2."}, "vb_scr_135550": {"w": 1606, "h": 892, "t": {}, "alt": "Evaluate tab circled as 1 and Mass Properties circled as 2."}, "vb_scr_135604": {"w": 1606, "h": 892, "t": {}, "alt": "Mass Properties dialog with Mass = 1996.55 grams marked."}};
+const S0 = [{"sec": "Build plan", "f": "vb_plan_s1", "kind": "ex", "html": "", "gt": "The build plan", "g_new": true, "g": 1, "n": 1}, {"sec": "Build plan", "f": "vb_plan_s2", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 2, "gt": "The build plan"}, {"sec": "Build plan", "f": "vb_plan_s3", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 3, "gt": "The build plan"}, {"sec": "Build plan", "f": "vb_plan_s4", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 4, "gt": "The build plan"}, {"sec": "Build plan", "f": "vb_plan_s5", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 5, "gt": "The build plan"}, {"sec": "Build plan", "f": "vb_plan_s6", "kind": "ex", "html": "", "g_join": true, "g": 1, "n": 6, "gt": "The build plan"}, {"sec": "Read the drawing", "f": "vb_dwg_full", "kind": "ex", "html": "The V-block holds round stock steady for layout and inspection. It is the first of three parts you model for the V-block assembly. The shape looks busy, but it is one block, one V cut and one side cut, each mirrored. Read the drawing for simple shapes first, draw wonky, and let relations and dimensions do the work.", "gt": "Read the drawing", "g": 2, "n": 1}, {"sec": "Set up the part", "f": "vb_scr_134817", "kind": "act", "act": "click", "t": {"ring": [611, 324, 69]}, "html": "Click <strong>Part</strong> in the New SOLIDWORKS Document dialog.", "n": 1, "gt": "Start a new part", "g": 3}, {"sec": "Set up the part", "f": "vb_scr_134817", "kind": "act", "act": "click", "t": {"ring": [938, 647, 21]}, "html": "OK.", "n": 2, "g": 3, "gt": "Start a new part"}, {"sec": "Set up the part", "f": "vb_scr_134840", "kind": "act", "act": "click", "t": {"ring": [1501, 870, 21]}, "html": "Click the unit system at the bottom right of the status bar.", "n": 1, "gt": "Set the units and sketch options", "g": 4}, {"sec": "Set up the part", "f": "vb_scr_134840", "kind": "act", "act": "click", "t": {"box": [1408, 788, 1604, 812]}, "html": "Choose MMGS (millimeter, gram, second).", "n": 2, "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Set up the part", "f": "vb_scr_134907", "kind": "act", "act": "click", "t": {"ring": [848, 25, 18]}, "html": "<img class=\"ic\" src=\"img/swi_standard__options.png\" alt=\"\" width=\"20\" height=\"20\">Options on the top toolbar.", "n": 3, "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Set up the part", "f": "vb_scr_134907", "kind": "act", "act": "click", "t": {"box": [316, 278, 359, 296]}, "html": "Click Sketch.", "n": 4, "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Set up the part", "f": "vb_scr_134907", "kind": "act", "act": "click", "t": {"box": [491, 423, 786, 443]}, "html": "Check Enable on screen numeric input on entity creation.", "n": 5, "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Set up the part", "f": "vb_scr_134907", "kind": "act", "act": "click", "t": {"box": [512, 443, 765, 463]}, "html": "Check Create dimension only when value is entered.", "n": 6, "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Set up the part", "f": "vb_scr_134907", "kind": "act", "act": "click", "t": {"ring": [931, 811, 21]}, "html": "OK.", "n": 7, "tip": "These two settings let you type a size while you draw, and SolidWorks adds the dimension for you. Set them once and they stay on. No Modify box after you place a dimension? Options > General, check Input dimension value.", "g": 4, "gt": "Set the units and sketch options"}, {"sec": "Feature 1 of 5: Block", "f": "pm_dont_panic_rocket", "kind": "ex", "html": "<strong>Body.</strong> Find the simplest shape that holds the most material. Here it is a 60 × 60 × 100 block. This is item 1 in SolidWorks Part Modeling Dos and Don'ts, Step one. Don't panic!", "gt": "Find the body", "g": 5, "n": 1}, {"sec": "Feature 1 of 5: Block", "f": "vb_feat1", "kind": "ex", "html": "<strong>Feature 1 of 5. Block.</strong> <span class=\"add\">+ Add</span> <img class=\"ic\" src=\"img/swi_features__extruded_boss_base.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Extruded Boss/Base, Mid Plane.</strong> The centerlines through the drawing views put the origin in the middle of the block, so the sketch and the extrude are both centered.", "g": 6, "n": 1, "gt": "Feature 1 of 5. Block"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134918", "kind": "act", "act": "click", "t": {"box": [87, 333, 161, 354]}, "html": "Click Front Plane in the FeatureManager tree.", "n": 1, "gt": "Sketch the 60 x 60 square", "g": 7}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134918", "kind": "act", "act": "click", "t": {"ring": [28, 70, 26]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\">Sketch.", "n": 2, "pro": "Which plane you sketch on matters less than following the planes used in this tutorial. The V-groove sketch and both mirrors depend on them.", "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134932", "kind": "act", "act": "click", "t": {"ring": [150, 81, 14]}, "html": "Open the rectangle flyout.", "n": 3, "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134932", "kind": "act", "act": "click", "t": {"box": [121, 121, 272, 142]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__center_rectangle.png\" alt=\"\" width=\"20\" height=\"20\">Center Rectangle.", "n": 4, "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134941", "kind": "act", "act": "click", "t": {"ring": [939, 473, 14]}, "html": "Hover over the origin. When the yellow coincident decoration appears next to the cursor (inset), click.", "n": 5, "pro": "<strong>Origin in the middle.</strong> Starting the center rectangle on the origin centers the block on it, so the part is symmetric about the default planes and both mirrors later work. From SolidWorks Part Modeling Dos and Don'ts, item 2, Dimension what matters, starting with the origin.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_origin_symmetry.png\" alt=\"Avoid, a 60 by 30 plate with the origin at the bottom left corner and two diameter 8 holes located 10 and 50 from the left edge, in red. Preferred, the same plate with the origin at the center, midpoint and symmetric relations, and a single 40 dimension between the holes.\"></details>", "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134950", "kind": "act", "act": "type", "t": {"ring": [750, 473, 21]}, "html": "Move the mouse out from the origin and type <strong>60</strong>. Enter.", "n": 6, "key": "Type 60", "kp": [667, 534], "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134958", "html": "Type <strong>60</strong> in the second box.", "kind": "act", "act": "type", "t": {"ring": [940, 617, 21]}, "key": "Type 60", "kp": [1063, 652], "g": 7, "n": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_134958", "html": "Press <strong>Enter</strong>. Press <strong>Esc</strong> twice to drop the tool.", "kind": "ex", "g": 7, "n": 8, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135026", "kind": "act", "act": "look", "t": {"ring": [767, 461, 16]}, "html": "SolidWorks kept one 60 and replaced the other with <img class=\"ic\" src=\"img/swi_relations__equal.png\" alt=\"\" width=\"20\" height=\"20\">Equal, so all four sides stay the same.", "n": 9, "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135026", "kind": "act", "act": "look", "t": {"box": [1181, 874, 1258, 890]}, "html": "Fully Defined in the status bar. One click and two typed values.", "n": 10, "hint": "<strong>Never type sizes into the Parameters boxes in the PropertyManager.</strong> They move the geometry once but add no dimension, so nothing holds it there. Type sizes on screen or use Smart Dimension. From SolidWorks Part Modeling Dos and Don'ts, item 9, Only use Smart Dimensions.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_smart_dimension.png\" alt=\"Avoid, the Circle PropertyManager with radius 10 typed into the Parameters box, beside a blue circle with no dimension, Under Defined. Preferred, a black circle with a diameter 20 Smart Dimension, Fully Defined.\"></details>", "g": 7, "gt": "Sketch the 60 x 60 square"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135035", "kind": "act", "act": "click", "t": {"ring": [36, 70, 26]}, "html": "Features tab, <img class=\"ic\" src=\"img/swi_features__extruded_boss_base.png\" alt=\"\" width=\"20\" height=\"20\">Extruded Boss/Base.", "n": 1, "gt": "Extrude it 100, Mid Plane", "g": 8}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135051", "kind": "act", "act": "click", "t": {"box": [87, 348, 262, 369]}, "html": "Open the Direction 1 list.", "n": 2, "g": 8, "gt": "Extrude it 100, Mid Plane"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135051", "kind": "act", "act": "click", "t": {"box": [87, 430, 262, 448]}, "html": "Mid Plane. It extrudes half each way from the Front Plane, so the block stays centered like the drawing.", "n": 3, "g": 8, "gt": "Extrude it 100, Mid Plane"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135132", "kind": "act", "act": "look", "t": {"box": [87, 348, 262, 369]}, "html": "Mid Plane is set.", "n": 4, "g": 8, "gt": "Extrude it 100, Mid Plane"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135132", "kind": "act", "act": "type", "t": {"box": [84, 422, 262, 441]}, "html": "Depth <strong>100</strong>. MMGS is on, so you do not type mm.", "n": 5, "key": "Type 100", "kp": [324, 431], "g": 8, "gt": "Extrude it 100, Mid Plane"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135132", "kind": "act", "act": "click", "t": {"ring": [61, 240, 15]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 6, "g": 8, "gt": "Extrude it 100, Mid Plane"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135149", "kind": "act", "act": "rclick", "t": {"box": [74, 333, 232, 354]}, "html": "Right-click Material in the tree.", "n": 1, "key": "Right-click", "gt": "Set the material and save", "g": 9}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135149", "kind": "act", "act": "click", "t": {"box": [140, 349, 311, 368]}, "html": "<img class=\"ic\" src=\"img/swi_standard__edit_material.png\" alt=\"\" width=\"20\" height=\"20\">Edit Material.", "n": 2, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135203", "kind": "act", "act": "look", "t": {"box": [496, 386, 562, 405]}, "html": "SOLIDWORKS Materials > Steel > AISI 1020.", "n": 3, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135203", "kind": "act", "act": "click", "t": {"ring": [1027, 725, 18]}, "html": "Apply.", "n": 4, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135203", "kind": "act", "act": "click", "t": {"ring": [1092, 725, 18]}, "html": "Close.", "n": 5, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135216", "kind": "act", "act": "look", "t": {"box": [87, 333, 179, 354]}, "html": "AISI 1020 now shows in the tree.", "n": 6, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135230", "kind": "act", "act": "click", "t": {"box": [133, 641, 1228, 660]}, "html": "<img class=\"ic\" src=\"img/swi_standard__save.png\" alt=\"\" width=\"20\" height=\"20\">Save. Put Block in the name, for example <strong>2027 V-Block - Block</strong>.", "n": 7, "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 1 of 5: Block", "f": "vb_scr_135230", "kind": "act", "act": "click", "t": {"ring": [1072, 809, 18]}, "html": "Save.", "n": 8, "pro": "Any name works as long as you can find it later. Block in the name keeps it apart from the yoke and the screw, and all three go into one assembly.", "g": 9, "gt": "Set the material and save"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_feat2", "kind": "ex", "html": "<strong>Feature 2 of 5. Cut the V-Groove.</strong> <span class=\"cut\">&minus; Cut</span> <img class=\"ic\" src=\"img/swi_features__extruded_cut.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Extruded Cut, Through All - Both.</strong> One closed region the shape of the V, cut through the whole block.", "info": "<strong>V-Groove.</strong> The V looks hard to dimension. Start with what you know: it is 40 wide, centered on the origin, and starts at the top edge of the block.", "g": 10, "n": 1, "gt": "Feature 2 of 5. Cut the V-Groove"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135326", "kind": "act", "act": "click", "t": {"box": [87, 354, 161, 376]}, "html": "Click Front Plane in the tree.", "n": 1, "gt": "Sketch the groove rectangle", "g": 11}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135326", "kind": "act", "act": "click", "t": {"ring": [149, 333, 14]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\">Sketch on the context toolbar that pops up (inset).", "n": 2, "g": 11, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135338", "kind": "ex", "html": "The view turns Normal To the Front Plane.", "g": 11, "n": 3, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132249", "kind": "act", "act": "click", "t": {"ring": [150, 81, 14]}, "html": "Open the rectangle flyout.", "n": 4, "g": 11, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132249", "kind": "act", "act": "click", "t": {"box": [121, 97, 272, 118]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__corner_rectangle.png\" alt=\"\" width=\"20\" height=\"20\">Corner Rectangle. This time a corner rectangle, not a center rectangle.", "n": 5, "g": 11, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132258", "kind": "act", "act": "click", "t": {"ring": [862, 225, 14]}, "html": "Click above the block, off to the side of center.", "n": 6, "g": 11, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132258", "html": "Click again inside the block.", "kind": "act", "act": "click", "t": {"ring": [1126, 481, 14]}, "g": 11, "n": 7, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132258", "html": "Press <strong>Esc</strong>. No dimensions yet.", "kind": "ex", "hint": "<strong>Draw wonky.</strong> Keep every click away from edges, midpoints and the origin, so SolidWorks adds no relations you did not ask for. Then add the relations you want on purpose. Accidental relations are the most common reason a sketch fights you later. From SolidWorks Part Modeling Dos and Don'ts, item 5, Draw it wonky on purpose.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_draw_wonky.png\" alt=\"Avoid, a rectangle-like sketch whose right side snapped Vertical automatically, with a red 80 degree angle dimension and the status Over Defined. Preferred, a lopsided blue four-sided sketch marked Under Defined, then the same sketch made black and Fully Defined by relations and dimensions added on purpose.\"></details>", "g": 11, "n": 8, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132304", "kind": "act", "act": "look", "t": {"box": [1176, 874, 1261, 890]}, "html": "Under Defined in the status bar. The lines are free to move.", "n": 9, "tryit": "Drag a line of the rectangle. It moves because nothing holds it yet. Press Ctrl+Z to put it back.", "g": 11, "gt": "Sketch the groove rectangle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132121", "kind": "act", "act": "click", "t": {"ring": [150, 55, 14]}, "html": "Open the line flyout.", "n": 1, "gt": "Add the centerline", "g": 12}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132121", "kind": "act", "act": "click", "t": {"box": [121, 96, 272, 114]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__centerline.png\" alt=\"\" width=\"20\" height=\"20\">Centerline.", "n": 2, "g": 12, "gt": "Add the centerline"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132322", "kind": "act", "act": "click", "t": {"ring": [939, 556, 16]}, "html": "Click the origin.", "n": 3, "g": 12, "gt": "Add the centerline"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132322", "html": "Slide along the top line of the rectangle to its midpoint. Click when the line turns orange and the midpoint decoration appears (inset).", "kind": "act", "act": "click", "t": {"ring": [994, 227, 14]}, "g": 12, "n": 4, "gt": "Add the centerline"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132322", "html": "Press <strong>Esc</strong> twice.", "kind": "ex", "g": 12, "n": 5, "gt": "Add the centerline"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132334", "html": "Click the <strong>centerline</strong>.", "kind": "act", "act": "click", "t": {"ring": [966, 390, 14]}, "gt": "Make the centerline vertical", "g": 13, "n": 1}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132334", "html": "Click <img class=\"ic\" src=\"img/swi_relations__vertical.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Vertical</strong> in the PropertyManager.", "kind": "act", "act": "click", "t": {"box": [55, 464, 140, 482]}, "g": 13, "n": 2, "gt": "Make the centerline vertical"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_132348", "kind": "act", "act": "look", "t": {"box": [84, 290, 179, 307]}, "html": "The centerline stands up and pulls the rectangle with it. The rectangle is now centered on the origin.", "n": 3, "g": 13, "gt": "Make the centerline vertical"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133454", "html": "<img class=\"ic\" src=\"img/swi_relations_and_menus__smart_dimension.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Smart Dimension</strong>: click the top line and place the dimension above the part.", "kind": "ex", "gt": "Dimension the rectangle width 40", "g": 14, "n": 1}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133454", "html": "Type <strong>40</strong> in the Modify box.", "kind": "act", "act": "type", "t": {"box": [820, 180, 1013, 199]}, "key": "Type 40", "kp": [1129, 244], "pro": "<strong>Faster Smart Dimension.</strong> In a sketch, hold the right mouse button and drag up in the graphics area. A mouse gesture wheel opens. Release on Smart Dimension at the top (1). Left is Line, right is Circle, down is Rectangle.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/vb_gesture.png\" alt=\"The SolidWorks mouse gesture wheel open over a sketch, with a green arrow dragging up from the center to the Smart Dimension icon at the top, circled as 1. Line is on the left, Circle on the right and Rectangle at the bottom.\"></details>", "g": 14, "n": 2, "gt": "Dimension the rectangle width 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133454", "kind": "act", "act": "click", "t": {"ring": [854, 139, 14]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check in the Modify box.", "n": 3, "g": 14, "gt": "Dimension the rectangle width 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133518", "kind": "act", "act": "click", "t": {"ring": [878, 476, 14]}, "html": "Click the bottom line of the rectangle.", "n": 1, "gt": "Set the groove depth 20", "g": 15}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133518", "kind": "act", "act": "click", "t": {"ring": [762, 353, 14]}, "html": "Click the top edge of the block.", "n": 2, "g": 15, "gt": "Set the groove depth 20"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133518", "kind": "act", "act": "click", "t": {"ring": [680, 415, 16]}, "html": "Click to the left of the part to place it.", "n": 3, "g": 15, "gt": "Set the groove depth 20"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133539", "kind": "act", "act": "type", "t": {"box": [578, 426, 762, 444]}, "html": "Type <strong>20</strong>.", "n": 4, "key": "Type 20", "kp": [496, 494], "g": 15, "gt": "Set the groove depth 20"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133539", "kind": "act", "act": "click", "t": {"ring": [584, 386, 14]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 5, "pro": "Use dimensions the way the drawing gives them. The drawing gives the depth of the V as 20, so dimension the depth, not the height of the block that is left.", "g": 15, "gt": "Set the groove depth 20"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133601", "kind": "act", "act": "click", "t": {"ring": [803, 283, 14]}, "html": "Click the left line of the rectangle.", "n": 1, "gt": "Dimension the rectangle height 40", "g": 16}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133601", "kind": "act", "act": "click", "t": {"ring": [614, 310, 16]}, "html": "Place the dimension farther left, outside the 20.", "n": 2, "g": 16, "gt": "Dimension the rectangle height 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133614", "kind": "act", "act": "type", "t": {"box": [509, 324, 699, 343]}, "html": "Type <strong>40</strong>.", "n": 3, "key": "Type 40", "kp": [430, 389], "g": 16, "gt": "Dimension the rectangle height 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133614", "kind": "act", "act": "click", "t": {"ring": [518, 283, 14]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 4, "pro": "This height is not on the drawing. It only has to keep the rectangle above the block, so make it comfortably large and later changes to the model cannot break it. From SolidWorks Part Modeling Dos and Don'ts, item 17, Overshoot, don't just touch.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_overshoot_cut.png\" alt=\"Avoid, a red cut tool drawn exactly to a block's corner. After widening the block from 60 to 70, a 10 mm chunk is left standing, circled in red. Preferred, a cut tool located 20 from the right edge that runs past the part, which still clears the corner after widening.\"></details>", "g": 16, "gt": "Dimension the rectangle height 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_133631", "kind": "act", "act": "look", "t": {"box": [1166, 874, 1242, 890]}, "html": "Fully Defined. 40 wide, 20 deep, 40 tall, centered.", "n": 5, "g": 16, "gt": "Dimension the rectangle height 40"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134058", "kind": "act", "act": "click", "t": {"ring": [131, 55, 16]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__line.png\" alt=\"\" width=\"20\" height=\"20\">Line.", "n": 1, "gt": "Draw the two angled lines", "g": 17}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134058", "kind": "act", "act": "click", "t": {"ring": [1079, 275, 16]}, "html": "Hover over the right side of the rectangle, well above the block. Click when the side turns orange and only the coincident decoration shows (inset).", "n": 2, "g": 17, "gt": "Draw the two angled lines"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134107", "html": "Move down and click on the bottom line, away from its midpoint, when the coincident decoration shows (inset).", "kind": "act", "act": "click", "t": {"ring": [1023, 497, 16]}, "g": 17, "n": 3, "gt": "Draw the two angled lines"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134107", "html": "Press <strong>Esc</strong>.", "kind": "ex", "g": 17, "n": 4, "gt": "Draw the two angled lines"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134117", "kind": "ex", "html": "Draw the left line the same way, starting at a different height. Press Esc twice. Two wonky lines, each from a side to the bottom line. Coincident is their only relation.", "hint": "Do not start a line at the corner where the block edge crosses the rectangle side, and do not end it on the midpoint of the bottom line. Those snaps add relations that fight the trim and the angle later. Only coincident.", "g": 17, "n": 5, "gt": "Draw the two angled lines"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134127", "kind": "act", "act": "click", "t": {"ring": [852, 448, 15]}, "html": "Click the left line.", "n": 1, "gt": "Make the lines symmetric", "g": 18}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134127", "kind": "act", "act": "ctrl", "t": {"ring": [1059, 324, 15]}, "html": "Ctrl+click the right line.", "n": 2, "key": "Ctrl+click", "kp": [720, 534], "g": 18, "gt": "Make the lines symmetric"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134127", "kind": "act", "act": "ctrl", "t": {"ring": [939, 310, 15]}, "html": "Ctrl+click the centerline.", "n": 3, "key": "Ctrl+click", "kp": [720, 534], "g": 18, "gt": "Make the lines symmetric"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134132", "kind": "act", "act": "click", "t": {"box": [55, 672, 146, 691]}, "html": "<img class=\"ic\" src=\"img/swi_relations__symmetric.png\" alt=\"\" width=\"20\" height=\"20\">Symmetric.", "n": 4, "g": 18, "gt": "Make the lines symmetric"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134142", "kind": "ex", "html": "The two lines now mirror each other across the centerline.", "tryit": "Drag the end of one line along the bottom line. The other line follows.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/vb_f2_symdrag.svg\" alt=\"Animation. Two angled sketch lines hang from the top corners of a rectangle above a centerline, with a Symmetric relation. As the bottom end of the left line is dragged left along the bottom line, the right line moves out the same distance, then both move back in together.\"></details>", "g": 18, "n": 5, "gt": "Make the lines symmetric"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134202", "kind": "ex", "html": "Look at the sketch now. The rectangle and the two lines split it into several closed regions. A cut needs exactly one closed region, like a circuit with one clean path.", "pro": "<strong>Why one region?</strong> Overlapping shapes make several regions, and you could pick any of them (left). Picking works once, but the feature stores region numbers, and an edit renumbers them. Trimming to one closed outline (middle) is acceptable: nothing to pick. Splitting the shapes into separate features is better still (right). The V is one cut, so this sketch gets trimmed. Shapes that can stand alone, like the block and the side groove, get their own features. From SolidWorks Part Modeling Dos and Don'ts, item 8, One enclosed region per sketch.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_overlap_combos.png\" alt=\"A square and a circle overlap to form three regions, A, B and C. Seven thumbnails show every region combination SolidWorks could extrude: A, B, C, then A plus B (the whole square), B plus C (the whole circle), A plus C (two separate bodies), and all three.\"></details><br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_one_region.png\" alt=\"Three panels. Avoid, a square and a circle that overlap into three regions, with A and B shaded and picked in a Selected Contours box as Sketch1-Region 1 and Sketch1-Region 2, labeled picked by number. Acceptable, the same shape trimmed to one closed outline with the overlap kept as dashed construction, and nothing to pick in Selected Contours. Preferred, the square and the circle split into separate features, Boss-Extrude1 from Sketch1, the square, and Boss-Extrude2 from Sketch2, the circle, which overshoots into the block.\"></details>", "g": 18, "n": 6, "gt": "Make the lines symmetric"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134226", "kind": "act", "act": "click", "t": {"box": [55, 594, 192, 638]}, "html": "<img class=\"ic\" src=\"img/swi_sketch__trim_entities.png\" alt=\"\" width=\"20\" height=\"20\">Trim Entities. Choose Trim to closest.", "n": 1, "gt": "Trim to the V", "g": 19}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134226", "kind": "act", "act": "click", "t": {"box": [55, 647, 252, 676]}, "html": "Check Keep trimmed entities as construction geometry.", "n": 2, "hint": "Without Keep trimmed entities as construction geometry, the trimmed pieces are deleted and take their dimensions and relations with them. The sketch stops being fully defined.", "g": 19, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134303", "kind": "act", "act": "click", "t": {"ring": [803, 428, 15]}, "html": "Click the right side of the rectangle below the right line.", "n": 3, "g": 19, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134303", "kind": "act", "act": "click", "t": {"ring": [1073, 428, 15]}, "html": "Click the left side below the left line.", "n": 4, "g": 19, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134303", "kind": "act", "act": "click", "t": {"ring": [847, 488, 15]}, "html": "Click the bottom line outside the left line.", "n": 5, "g": 19, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134303", "kind": "act", "act": "click", "t": {"ring": [1034, 488, 15]}, "html": "Click the bottom line outside the right line.", "n": 6, "tip": "SolidWorks warns that a segment has a midpoint or equal length relation? Click Yes.", "g": 19, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134319", "kind": "act", "act": "drag", "key": "Drag", "arc": [786, 300, 786, 349, 0], "t": {"ring": [786, 349, 16]}, "html": "Drag the top end of one angled line straight down onto the top edge of the block. Let go when the coincident decoration appears. The other line follows.", "kp": [720, 310], "g": 19, "n": 7, "gt": "Trim to the V"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134342", "kind": "act", "act": "click", "t": {"ring": [827, 391, 14]}, "html": "With <img class=\"ic\" src=\"img/swi_relations_and_menus__smart_dimension.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Smart Dimension</strong>, click the left angled line.", "n": 1, "gt": "Dimension the 80° angle", "g": 20}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134342", "kind": "act", "act": "click", "t": {"ring": [1054, 383, 14]}, "html": "Click the right angled line.", "n": 2, "g": 20, "gt": "Dimension the 80° angle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134342", "kind": "act", "act": "click", "t": {"ring": [939, 296, 16]}, "html": "Click above, between the lines, to place the angle.", "n": 3, "g": 20, "gt": "Dimension the 80° angle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134358", "kind": "act", "act": "type", "t": {"box": [845, 300, 1034, 318]}, "html": "Type <strong>80</strong>.", "n": 4, "key": "Type 80", "kp": [1129, 310], "g": 20, "gt": "Dimension the 80° angle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134358", "kind": "act", "act": "click", "t": {"ring": [854, 259, 14]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 5, "pro": "The drawing gives 2X 80°, the angle between the walls. One angle dimension between the two lines matches it exactly.", "g": 20, "gt": "Dimension the 80° angle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_134414", "kind": "act", "act": "look", "t": {"box": [1199, 874, 1261, 890]}, "html": "Fully Defined. One closed region, the shape of the V.", "n": 6, "g": 20, "gt": "Dimension the 80° angle"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135443", "html": "Features tab > <img class=\"ic\" src=\"img/swi_features__extruded_cut.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Extruded Cut</strong>.", "kind": "ex", "gt": "Cut Through All - Both", "g": 21, "n": 1}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135443", "html": "Direction 1: pick <strong>Through All - Both</strong>.", "kind": "act", "act": "click", "t": {"box": [87, 349, 262, 370]}, "g": 21, "n": 2, "gt": "Cut Through All - Both"}, {"sec": "Feature 2 of 5: Cut the V-Groove", "f": "vb_scr_135443", "kind": "act", "act": "click", "t": {"ring": [61, 240, 15]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 3, "g": 21, "gt": "Cut Through All - Both"}, {"sec": "Feature 3 of 5: Mirror the V-Groove", "f": "vb_pic_3m", "kind": "ex", "html": "<strong>Feature 3 of 5. Mirror the V-Groove.</strong> <span class=\"cut\">&minus; Cut</span> <img class=\"ic\" src=\"img/swi_features__mirror_feature.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mirror.</strong> Mirror features, not sketches, whenever you can. Change the cut later and both grooves update.", "g": 22, "n": 1, "gt": "Feature 3 of 5. Mirror the V-Groove"}, {"sec": "Feature 3 of 5: Mirror the V-Groove", "f": "vb_scr_mirror_menu", "kind": "act", "html": "Features tab, <img class=\"ic\" src=\"img/swi_features__mirror_feature.png\" alt=\"\" width=\"20\" height=\"20\">Mirror.", "act": "click", "t": {"ring": [624, 87, 16]}, "gt": "Mirror about the Top Plane", "g": 23, "n": 1}, {"sec": "Feature 3 of 5: Mirror the V-Groove", "f": "vb_scr_135503", "kind": "act", "act": "click", "t": {"box": [320, 307, 400, 325]}, "html": "Mirror Face/Plane: click <strong>Top Plane</strong> in the fly-out tree at the top left of the graphics area.", "n": 2, "g": 23, "gt": "Mirror about the Top Plane"}, {"sec": "Feature 3 of 5: Mirror the V-Groove", "f": "vb_scr_135503", "kind": "act", "act": "click", "t": {"box": [84, 436, 261, 468]}, "html": "Features to Mirror: Cut-Extrude1. Leave Secondary Mirror Face/Plane empty.", "n": 3, "g": 23, "gt": "Mirror about the Top Plane"}, {"sec": "Feature 3 of 5: Mirror the V-Groove", "f": "vb_scr_135503", "kind": "act", "act": "click", "t": {"ring": [61, 240, 15]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 4, "pro": "<strong>Mirror the feature, not the sketch.</strong> One V in the sketch and a Mirror feature keep the sketch simple, and the copy always matches. From SolidWorks Part Modeling Dos and Don'ts, item 3, Build symmetry and repetition in with features.<br><details class=\"tipd\"><summary>Show the figure</summary><img class=\"tipfig\" src=\"img/pm_feature_mirror.png\" alt=\"Avoid, one sketch of a plate with an ear on each end, with 6 dimensions and 6 symmetric and equal relations. Preferred, an isometric solid plate with one ear modeled, the Right Plane shown as a translucent sheet, and the second ear in green labeled Mirror1.\"></details>", "g": 23, "gt": "Mirror about the Top Plane"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_feat4", "kind": "ex", "html": "<strong>Feature 4 of 5. Cut a Side Groove.</strong> <span class=\"cut\">&minus; Cut</span> <img class=\"ic\" src=\"img/swi_features__extruded_cut.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Extruded Cut, Through All - Both.</strong> Draw the square off to the side, then relate it into place.", "info": "<strong>Side Grooves.</strong> The side groove is 12 tall and 24 up from the bottom, so it sits centered on the side. A 12 × 12 square centered on the edge cuts it 6 deep.", "g": 24, "n": 1, "gt": "Feature 4 of 5. Cut a Side Groove"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_front_sketch", "html": "Click <strong>Front Plane</strong> in the tree.", "kind": "act", "act": "click", "t": {"box": [20, 304, 97, 319]}, "gt": "Sketch the 12 x 12 square", "g": 25, "n": 1}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_front_sketch", "html": "<img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong> in the context toolbar.", "kind": "act", "act": "click", "t": {"ring": [115, 284, 14]}, "g": 25, "n": 2, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135646", "html": "Pick <img class=\"ic\" src=\"img/swi_sketch__center_rectangle.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Center Rectangle</strong>.", "kind": "ex", "g": 25, "n": 3, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135646", "html": "Click in empty space to the right of the block for the center.", "kind": "act", "act": "click", "t": {"ring": [1392, 369, 14]}, "g": 25, "n": 4, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135646", "kind": "act", "act": "type", "t": {"ring": [1241, 368, 18]}, "html": "Type <strong>12</strong>. Enter.", "n": 5, "key": "Type 12", "kp": [1195, 441], "g": 25, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135651", "html": "Type <strong>12</strong> in the second box.", "kind": "act", "act": "type", "t": {"box": [1332, 213, 1452, 253]}, "key": "Type 12", "kp": [1392, 283], "g": 25, "n": 6, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135651", "html": "Press <strong>Enter</strong>. Press <strong>Esc</strong> twice to drop the tool.", "kind": "ex", "g": 25, "n": 7, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135701", "kind": "act", "act": "look", "t": {"ring": [1369, 354, 14]}, "html": "The square has <img class=\"ic\" src=\"img/swi_relations__equal.png\" alt=\"\" width=\"20\" height=\"20\">Equal sides, like the first sketch.", "n": 8, "g": 25, "gt": "Sketch the 12 x 12 square"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135710", "kind": "act", "act": "click", "t": {"ring": [1392, 369, 14]}, "html": "Click the center point of the square.", "n": 1, "gt": "Center it on the side edge", "g": 26}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135710", "kind": "act", "act": "ctrl", "t": {"ring": [1191, 600, 15]}, "html": "Ctrl+click the right edge of the block.", "n": 2, "key": "Ctrl+click", "kp": [1274, 652], "g": 26, "gt": "Center it on the side edge"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135710", "kind": "act", "act": "click", "t": {"box": [55, 552, 140, 571]}, "html": "<img class=\"ic\" src=\"img/swi_relations__midpoint.png\" alt=\"\" width=\"20\" height=\"20\">Midpoint.", "n": 3, "g": 26, "gt": "Center it on the side edge"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135725", "kind": "act", "act": "look", "t": {"box": [1129, 874, 1261, 890]}, "html": "The square jumps onto the middle of the edge. Fully Defined.", "n": 4, "hint": "Dragging the square onto the midpoint also works, but a relation you pick is deliberate and you can see exactly what was added.", "g": 26, "gt": "Center it on the side edge"}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135520", "kind": "act", "act": "click", "t": {"box": [87, 349, 262, 370]}, "html": "<img class=\"ic\" src=\"img/swi_features__extruded_cut.png\" alt=\"\" width=\"20\" height=\"20\">Extruded Cut, Through All - Both.", "n": 1, "gt": "Cut Through All - Both", "g": 27}, {"sec": "Feature 4 of 5: Cut a Side Groove", "f": "vb_scr_135520", "kind": "act", "act": "click", "t": {"ring": [61, 240, 15]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 2, "g": 27, "gt": "Cut Through All - Both"}, {"sec": "Feature 5 of 5: Mirror the Side Groove", "f": "vb_pic_5m", "kind": "ex", "html": "<strong>Feature 5 of 5. Mirror the Side Groove.</strong> <span class=\"cut\">&minus; Cut</span> <img class=\"ic\" src=\"img/swi_features__mirror_feature.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mirror</strong> about the Right Plane.", "g": 28, "n": 1, "gt": "Feature 5 of 5. Mirror the Side Groove"}, {"sec": "Feature 5 of 5: Mirror the Side Groove", "f": "vb_scr_135538", "kind": "act", "act": "click", "t": {"box": [84, 289, 261, 308]}, "html": "Mirror Face/Plane: Right Plane.", "n": 1, "gt": "Mirror about the Right Plane", "g": 29}, {"sec": "Feature 5 of 5: Mirror the Side Groove", "f": "vb_scr_135538", "kind": "act", "act": "click", "t": {"box": [84, 436, 261, 468]}, "html": "Features to Mirror: Cut-Extrude2.", "n": 2, "g": 29, "gt": "Mirror about the Right Plane"}, {"sec": "Feature 5 of 5: Mirror the Side Groove", "f": "vb_scr_135538", "kind": "act", "act": "click", "t": {"ring": [61, 240, 15]}, "html": "<img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">Green check.", "n": 3, "g": 29, "gt": "Mirror about the Right Plane"}, {"sec": "Feature 5 of 5: Mirror the Side Groove", "f": "vb_scr_171952", "kind": "ex", "html": "<strong>Mirror2</strong> appears in the tree, and the side groove is now cut on both sides. All five features are done.", "g": 29, "n": 4, "gt": "Mirror about the Right Plane"}, {"sec": "Final check", "f": "vb_scr_135550", "kind": "act", "act": "click", "t": {"ring": [382, 134, 16]}, "html": "Evaluate tab.", "n": 1, "gt": "Check the mass and save", "g": 30}, {"sec": "Final check", "f": "vb_scr_135550", "kind": "act", "act": "click", "t": {"ring": [157, 70, 26]}, "html": "<img class=\"ic\" src=\"img/swi_tools__mass_properties.png\" alt=\"\" width=\"20\" height=\"20\">Mass Properties.", "n": 2, "g": 30, "gt": "Check the mass and save"}, {"sec": "Final check", "f": "vb_scr_135604", "kind": "act", "act": "look", "t": {"box": [731, 399, 854, 418]}, "html": "Mass = 1996.55 grams.", "n": 3, "check": "AISI 1020, MMGS: <strong>1996.55 g</strong>. A different mass? Check the 80° angle, the 20 depth, and that both mirrors are in the tree.", "g": 30, "gt": "Check the mass and save"}, {"sec": "Final check", "f": "vb_scr_135604", "kind": "ex", "html": "<img class=\"ic\" src=\"img/swi_standard__save.png\" alt=\"\" width=\"20\" height=\"20\">Save. You need this part for the V-block assembly.", "pro": "<strong>Next, check your model.</strong> The V-Block section of the quiz, A1 V-Block Series: Modeling and Assembly, changes the grooves and asks for the mass.", "g": 30, "n": 4, "gt": "Check the mass and save"}, {"sec": "Another way", "kind": "html", "html": "There is no one right way. Each option has a trade-off.", "head": ["Instead of", "Why we did not"], "table": [["<strong>Sketch both V-grooves in one sketch</strong>", "Works, but a Mirror feature keeps one sketch to edit and shows that the grooves match."], ["<strong>Blind 100 for the block</strong>", "The block would start at the Front Plane instead of centering on it. Mid Plane keeps the origin in the middle, like the drawing."], ["<strong>Drag the side groove square onto the edge midpoint</strong>", "Works. A Midpoint relation picked on purpose is easier to see and check."]], "gt": "Other ways to build it", "g": 31, "n": 1}];
+// Notes (Hint, Pro tip, Try it, In case it didn't work, checks, info) pop up as their own step, a card over the
+// dimmed screenshot with any figure shown in full, so the stage never moves up and down. All steps keeps them inline.
+const NOTE_KEYS = ['info', 'hint', 'pro', 'tryit', 'check', 'tip'];  // a check comes before its In case it didn't work (Marty, Dec 9)
+const NOTE_LABEL = {info: 'Note', hint: 'Hint', pro: 'Pro tip', tryit: 'Try it', tip: "In case it didn't work", check: 'Check'};
+const NOTE_CLS = {info: 'info', hint: 'hnote', pro: 'pro', tryit: 'pro', tip: 'tip', check: 'chk'};
+const openFigs = h => h.replace(/<details class="tipd"><summary>[^<]*<\/summary>(<img[^>]*>)<\/details>/g, '$1');
+const S = [];
+S0.forEach(s => {
+  const c = Object.assign({}, s); NOTE_KEYS.forEach(k => delete c[k]); S.push(c);
+  const ks = NOTE_KEYS.filter(k => s[k]);
+  // a note that opens with its own label in bold ("In case it didn't work", "Measurement check") uses that as the card label, once
+  const parts = ks.map(k => { let l = NOTE_LABEL[k], h = s[k]; const m = h.match(/^\s*<strong>([^<]{1,40})<\/strong>\s*/);
+    if (m && m[1].toLowerCase().endsWith(l.toLowerCase())) { l = m[1]; h = h.slice(m[0].length); } return [k, l, h]; });
+  if (ks.length) S.push({sec: s.sec, g: s.g, gt: s.gt, kind: 'note', f: s.kind === 'html' ? null : s.f, aspect: s.aspect,
+    html: `<strong>${parts[0][1]}</strong>` + (ks.length > 1 ? ` and ${ks.length - 1} more` : ''),
+    card: parts.map(([k, l, h]) => `<div class="nc-${NOTE_CLS[k]}"><p class="nc-l">${l}</p><div class="nc-t">${openFigs(h)}</div></div>`).join('')});
+});
+const N = S.length, $ = id => document.getElementById(id);
+// Steps and sub-steps (Marty, Dec 10): a numbered step is one logical action; Next goes one sub-step (click) at a time
+const NG = Math.max(1, ...S.map(s => s.g || 0)), CNT = {}, FIRST = {};
+S0.forEach(s => { CNT[s.g] = Math.max(CNT[s.g] || 0, s.n || 0); });
+S.forEach((s, i) => { if (FIRST[s.g] == null) FIRST[s.g] = i; });
+const subOf = st => st.kind === 'note' ? '' : `${st.n}/${CNT[st.g]}`;
+const stage = $('stage'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+let cur = 0, busy = 0, figs = {}, cam = null, curFig = null;
+
+function layer(k) {
+  if (figs[k]) return figs[k];
+  const F = FIG[k], d = document.createElement('div');
+  d.className = 'fig';
+  d.innerHTML = `<img src="img/${k}.png" alt=""><svg viewBox="0 0 ${F.w} ${F.h}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+  stage.insertBefore(d, $('panel')); return figs[k] = d;
+}
+const cursor = document.createElement('div');
+cursor.className = 'cur off';
+cursor.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+stage.appendChild(cursor);
+
+const tgt = st => typeof st.t === 'object' ? st.t : FIG[st.f].t[st.t];
+const badgeNo = st => st.n ?? null;
+const center = t => t.box ? [(t.box[0]+t.box[2])/2, (t.box[1]+t.box[3])/2] : [t.ring[0], t.ring[1]];
+const anchor = t => t.box ? [t.box[2], t.box[1]] : [t.ring[0], t.ring[1] - t.ring[2]];
+const clickPt = st => st.p || center(tgt(st));
+function bez(a) { const [x1,y1,x2,y2,bend] = a, L = Math.hypot(x2-x1, y2-y1), nx = -(y2-y1)/L, ny = (x2-x1)/L;
+  return [x1, y1, (x1+x2)/2 + nx*bend*L, (y1+y2)/2 + ny*bend*L, x2, y2]; }
+const qpt = (b, t) => [(1-t)**2*b[0] + 2*(1-t)*t*b[2] + t*t*b[4], (1-t)**2*b[1] + 2*(1-t)*t*b[3] + t*t*b[5]];
+// a wheel or drag pill sits beside its arc, on the convex side, so it reads as naming the drag, not the target (Marty, Dec 9)
+const arcPill = st => { const q = bez(st.arc), m = qpt(q, .5), c = [(q[0] + q[4]) / 2, (q[1] + q[5]) / 2], d = Math.hypot(m[0] - c[0], m[1] - c[1]) || 1;
+  return [m[0] + (m[0] - c[0]) / d * 78, m[1] + (m[1] - c[1]) / d * 26]; };
+const keyPos = st => { if (st.kp) return st.kp; if (st.arc && (st.act === 'wheel' || st.act === 'drag')) return arcPill(st); const t = tgt(st); return t.box ? [t.box[2] + 44, t.box[1] - 16] : [t.ring[0], t.ring[1] - t.ring[2] - 34]; };
+function arcHead(q, hs = 26, g = '') { const [x, y] = qpt(q, 1), [bx, by] = qpt(q, .9), a = Math.atan2(y - by, x - bx), w = 150 * Math.PI / 180;
+  return `<polygon class="vhead${g}" points="${[[x, y], [x + hs*Math.cos(a+w), y + hs*Math.sin(a+w)], [x + hs*Math.cos(a-w), y + hs*Math.sin(a-w)]].map(v => v.join(',')).join(' ')}"/>`; }
+const arcSvg = (q, head = true, g = '') => (g ? `<circle class="vdot" cx="${q[0]}" cy="${q[1]}" r="7"/>` : '') + `<path class="varcw" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/><path class="varc${g}" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/>` + (head ? arcHead(q, 26, g) : '');
+const gcls = st => st.act === 'drag' ? ' g' : '';
+function shape(t, cls) { if (t.box) { const [a,b,c,d] = t.box; return `<rect class="${cls}" x="${a-3}" y="${b-3}" width="${c-a+6}" height="${d-b+6}" rx="3"/>`; }
+  const [x,y,r] = t.ring; return `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`; }
+
+// Camera: explainers fit the stage. Screenshots show at full size (or fitted if they are small) and pan to the action.
+function camFor(i) {
+  const st = S[i], F = FIG[st.f], W = stage.clientWidth, H = stage.clientHeight, pad = 14;
+  const fit = Math.min((W - 2*pad) / F.w, (H - 2*pad) / F.h);
+  return {k: st.f, s: Math.min(fit, 2), x: (W - F.w*Math.min(fit, 2))/2, y: (H - F.h*Math.min(fit, 2))/2};
+  const pts = [], t = tgt(st);
+  if (t.box) pts.push([t.box[0], t.box[1]], [t.box[2], t.box[3]]); else pts.push([t.ring[0]-t.ring[2], t.ring[1]-t.ring[2]], [t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]]);
+  pts.push(clickPt(st)); if (st.key) pts.push(keyPos(st));
+  if (st.arc) { const q = bez(st.arc); for (let u = 0; u <= 1; u += .25) pts.push(qpt(q, u)); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs) + 60, bh = Math.max(...ys) - Math.min(...ys) + 60;
+  let s = fit >= 1 ? Math.min(fit, 2) : Math.max(fit, Math.min(W >= 700 ? 1 : 0.8, (W - 2*pad) / bw, (H - 2*pad) / bh));
+  const fx = (Math.min(...xs) + Math.max(...xs)) / 2, fy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const ax = (dim, size, f) => size * s <= dim - 2*pad ? (dim - size*s) / 2 : Math.min(pad, Math.max(dim - pad - size*s, dim/2 - f*s));
+  return {k: st.f, s, x: ax(W, F.w, fx), y: ax(H, F.h, fy)};
+}
+function applyCam(c) { cam = c; const F = FIG[c.k];
+  Object.assign(layer(c.k).style, {left: c.x+'px', top: c.y+'px', width: F.w*c.s+'px', height: F.h*c.s+'px'});
+  if (curFig) setCursor(...curFig); }
+function tweenCam(to, ms) {
+  if (RM.matches || !cam || cam.k !== to.k) { applyCam(to); return Promise.resolve(); }
+  const from = {...cam}, t0 = performance.now(), run = busy;
+  if (Math.abs(from.x-to.x) + Math.abs(from.y-to.y) + Math.abs(from.s-to.s)*500 < 2) { applyCam(to); return Promise.resolve(); }
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    applyCam({k: to.k, s: from.s + (to.s-from.s)*u, x: from.x + (to.x-from.x)*u, y: from.y + (to.y-from.y)*u}); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+const toStage = (x, y) => [cam.x + x*cam.s, cam.y + y*cam.s];
+const toFig = (x, y) => [(x - cam.x) / cam.s, (y - cam.y) / cam.s];
+function setCursor(x, y) { curFig = [x, y]; const [sx, sy] = toStage(x, y); cursor.style.transform = `translate(${sx-3}px,${sy-3}px)`; }
+function mark(k, cls, x, y, text) { const F = FIG[k], e = document.createElement('div'); e.className = cls;
+  e.style.left = x / F.w * 100 + '%'; e.style.top = y / F.h * 100 + '%'; if (text != null) e.textContent = text; layer(k).appendChild(e); return e; }
+function clearMarks() { stage.querySelectorAll('.badge,.pill,.ripple,.loupe,.lead').forEach(e => e.remove()); for (const k in figs) figs[k].querySelector('svg').innerHTML = ''; }
+const wait = ms => new Promise(r => setTimeout(r, RM.matches ? 0 : ms));
+function glide(to) {
+  if (RM.matches || !curFig) { setCursor(...to); return Promise.resolve(); }
+  const from = curFig.slice(), t0 = performance.now(), run = busy;
+  const ms = Math.min(900, 380 + Math.hypot(to[0]-from[0], to[1]-from[1]) * cam.s * 0.9);
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    setCursor(from[0] + (to[0]-from[0])*u, from[1] + (to[1]-from[1])*u); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+async function press(k, x, y) { cursor.classList.add('press'); if (!RM.matches) mark(k, 'ripple', x, y); await wait(140); cursor.classList.remove('press'); }
+function ghosts(i) { const k = S[i].f; for (let j = i - 1; j >= 0 && S[j].f === k && S[j].g === S[i].g; j--) { const o = S[j]; if (o.kind === 'act' && badgeNo(o) != null) mark(k, 'badge done', ...anchor(tgt(o)), badgeNo(o)); } }
+function badge(i) { const st = S[i]; mark(st.f, 'badge', ...anchor(tgt(st)), badgeNo(st) ?? ''); dodge(); }
+// On small screens the badges and pills keep their size while the screenshot shrinks, so a key pill can land on
+// a step badge (Marty, Dec 10). Nudge each pill clear of every badge, up first, down if there is no room.
+function dodge() {
+  const sr = stage.getBoundingClientRect(), bs = [...stage.querySelectorAll('.badge')].map(b => b.getBoundingClientRect());
+  stage.querySelectorAll('.pill').forEach(p => {
+    p.style.marginTop = '0px'; p.style.marginLeft = '0px';
+    for (let k = 0; k < 6; k++) {
+      const r = p.getBoundingClientRect(), b = bs.find(b => r.left < b.right + 3 && r.right > b.left - 3 && r.top < b.bottom + 3 && r.bottom > b.top - 3);
+      if (!b) break;
+      const up = b.top - 4 - r.bottom, down = b.bottom + 4 - r.top, dy = r.top + up > sr.top + 2 ? up : down;
+      p.style.marginTop = (parseFloat(p.style.marginTop) + dy) + 'px';
+    }
+  });
+}
+
+
+// Step text card (Marty, Dec 9): on screenshot steps the directions sit in a white card on the stage,
+// placed near the action but clear of the target, the cursor, the pill and the arc. The magnifier then avoids the card.
+const POPTEXT = true;   // Marty approved Dec 9: step text in a white card like the note cards
+const ACTPLATES = new Set(S.filter(s => s.kind === 'act').map(s => s.f));   // screenshots, not pictures or drawings
+const usePop = st => POPTEXT && innerWidth > 640 && st.f && (st.kind === 'act' || (st.kind === 'ex' && ACTPLATES.has(st.f)));
+function placePop(i, c) {
+  const st = S[i], sp = $('sp'), W = stage.clientWidth, H = stage.clientHeight;
+  $('stepView').querySelector('.now').classList.toggle('pop', usePop(st));
+  if (!usePop(st)) { sp.classList.remove('on'); return; }
+  sp.innerHTML = `<div><p class="nc-l">Step ${st.g} of ${NG}: ${st.gt}<span class="ss">${subOf(st)}</span></p><div class="nc-t">${st.html}</div></div>`;
+  sp.style.width = Math.round(Math.min(440, W * .46)) + 'px'; sp.style.left = '-9999px'; sp.style.top = '0px'; sp.classList.add('on');
+  const PW = sp.offsetWidth, PH = sp.offsetHeight, M = 12, P = (x, y) => [c.x + x * c.s, c.y + y * c.s];
+  const obs = [];
+  if (st.kind === 'act') {
+    const t = tgt(st), b = t.box || [t.ring[0] - t.ring[2], t.ring[1] - t.ring[2], t.ring[0] + t.ring[2], t.ring[1] + t.ring[2]];
+    const [a0, b0] = P(b[0], b[1]), [a1, b1] = P(b[2], b[3]); obs.push([a0 - 28, b0 - 28, a1 + 28, b1 + 28]);
+    if (st.act !== 'look') { const [x, y] = P(...clickPt(st)); obs.push([x - 10, y - 10, x + 40, y + 46]); }
+    if (st.key) { const [x, y] = P(...keyPos(st)); obs.push([x - 90, y - 24, x + 90, y + 24]); }
+    if (st.arc) { const q = bez(st.arc), xs = [q[0], q[2], q[4]], ys = [q[1], q[3], q[5]], [x0, y0] = P(Math.min(...xs), Math.min(...ys)), [x1, y1] = P(Math.max(...xs), Math.max(...ys)); obs.push([x0 - 30, y0 - 30, x1 + 30, y1 + 30]); }
+  }
+  const hit = (x, y) => obs.some(([a, b, cc, d]) => x < cc && x + PW > a && y < d && y + PH > b);
+  // stay in the graphics area when it can: off the ribbon (top 13 %) and the FeatureManager or PropertyManager (left 22 %)
+  const GX = W * .22 + M, GY = H * .13 + M;
+  const cands = [[W - PW - M, H - PH - M], [GX, H - PH - M], [(GX + W - PW) / 2, H - PH - M], [W - PW - M, GY], [GX, GY], [(GX + W - PW) / 2, GY],
+                 [W - PW - M, (H - PH) / 2], [GX, (H - PH) / 2], [M, H - PH - M], [M, M]];
+  const inUI = ([x, y]) => x < GX - 1 || y < GY - 1;
+  let pos = cands[0];
+  if (obs.length) {
+    const [ox0, oy0, ox1, oy1] = obs[0], tx = (ox0 + ox1) / 2, ty = (oy0 + oy1) / 2, d = ([x, y]) => Math.hypot(x + PW / 2 - tx, y + PH / 2 - ty);
+    const free = cands.filter(([x, y]) => !hit(x, y)), best = free.filter(c => !inUI(c)).sort((u, v) => d(u) - d(v))[0] || free.sort((u, v) => d(u) - d(v))[0];
+    if (best) pos = best;
+  }
+  sp.style.left = Math.round(pos[0]) + 'px'; sp.style.top = Math.round(pos[1]) + 'px';
+}
+
+// Magnifier: when a target would be too small to read on this screen (phones, or tiny icons like the
+// chamfer type buttons), show it enlarged in an inset beside it, with a dashed leader to the real spot.
+const CUR_SVG = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function loupe(i) {
+  const st = S[i]; if (st.kind !== 'act' || st.act === 'wheel' || st.act === 'drag' || st.nocur) return;
+  const t = tgt(st), F = FIG[st.f], s = cam.s;
+  let [bx0, by0, bx1, by1] = t.box || [t.ring[0]-t.ring[2], t.ring[1]-t.ring[2], t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]];
+  const bw = bx1 - bx0, bh = by1 - by0;
+  if (Math.max(bw, bh) * s >= 48 && !(Math.min(bw, bh) * s < 9 && Math.max(bw, bh) < 400)) return;
+  const W = stage.clientWidth, H = stage.clientHeight, LW = Math.round(Math.min(300, W * .58)), LH = Math.round(LW * .6);
+  const m = Math.min(2.2, Math.max(s * 2.2, Math.min(.62 * LW / bw, .62 * LH / bh)));
+  const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, [sx, sy] = toStage(cx, cy), right = sx < W / 2;
+  let lx = right ? sx + bw * s / 2 + 36 : sx - bw * s / 2 - 36 - LW;
+  lx = Math.max(6, Math.min(W - LW - 6, lx));
+  // keep the inset off any key pill and off the target itself
+  const sr = stage.getBoundingClientRect(), pills = [...stage.querySelectorAll('.pill')].map(p => { const r = p.getBoundingClientRect(); return [r.left-sr.left, r.top-sr.top, r.right-sr.left, r.bottom-sr.top]; });
+  pills.push([sx - bw*s/2 - 4, sy - bh*s/2 - 4, sx + bw*s/2 + 4, sy + bh*s/2 + 4]);
+  const spe = $('sp'); if (spe.classList.contains('on')) { const r = spe.getBoundingClientRect(); pills.push([r.left-sr.left-6, r.top-sr.top-6, r.right-sr.left+6, r.bottom-sr.top+6]); }
+  const hit = (x, y) => pills.some(([a, b, c, d]) => x < c && x + LW > a && y < d && y + LH > b);
+  let ly = Math.max(6, Math.min(H - LH - 6, sy - LH / 2));
+  // blocked: take the free spot nearest the target, even over the FeatureManager or PropertyManager (Marty, Dec 10)
+  if (hit(lx, ly)) { const gap = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const xs = [lx, sx - LW / 2, sx + bw*s/2 + gap, sx - bw*s/2 - gap - LW, 6, W - LW - 6], ys = [ly, sy + bh*s/2 + gap, sy - bh*s/2 - gap - LH, (H - LH) / 2, 6, H - LH - 6];
+    const dist = ([x, y]) => Math.hypot(x + LW/2 - sx, y + LH/2 - sy);
+    const c = xs.flatMap(x => ys.map(y => [cl(x, 6, W - LW - 6), cl(y, 6, H - LH - 6)])).filter(([x, y]) => !hit(x, y)).sort((a, b) => dist(a) - dist(b))[0];
+    if (c) [lx, ly] = c; }
+  const d = document.createElement('div'); d.className = 'loupe';
+  Object.assign(d.style, {left: lx+'px', top: ly+'px', width: LW+'px', height: LH+'px', backgroundImage: `url(img/${st.f}.png)`,
+    backgroundSize: `${F.w*m}px ${F.h*m}px`, backgroundPosition: `${LW/2 - cx*m}px ${LH/2 - cy*m}px`});
+  const o = document.createElement('div'); o.className = 'lo' + (t.ring ? ' r' : '');
+  Object.assign(o.style, {left: (LW/2 + (bx0-cx)*m - 4)+'px', top: (LH/2 + (by0-cy)*m - 4)+'px', width: (bw*m + 8)+'px', height: (bh*m + 8)+'px'});
+  d.appendChild(o);
+  if (st.act !== 'look') { const c = document.createElement('div'); c.className = 'lcur'; c.innerHTML = CUR_SVG; const [px, py] = clickPt(st);
+    Object.assign(c.style, {left: (LW/2 + (px-cx)*m - 4)+'px', top: (LH/2 + (py-cy)*m - 4)+'px'}); d.appendChild(c); }
+  stage.appendChild(d);
+  const ex = lx > sx ? lx : lx + LW, ey = ly + LH / 2, tx = sx + (lx > sx ? 1 : -1) * bw * s / 2;
+  stage.insertAdjacentHTML('beforeend', `<svg class="lead" aria-hidden="true"><line x1="${ex}" y1="${ey}" x2="${tx}" y2="${sy}"/></svg>`);
+}
+
+// on-screen text for step i
+const notesHtml = st => (st.info ? `<p class="info">${st.info}</p>` : '') + (st.hint ? `<p class="hnote"><strong>Hint</strong> ${st.hint}</p>` : '') + (st.pro ? `<p class="pro"><strong>Pro tip</strong> ${st.pro}</p>` : '') + (st.tryit ? `<p class="pro"><strong>Try it</strong> ${st.tryit}</p>` : '') + (st.check ? `<p class="chk">${st.check}</p>` : '') + (st.tip ? `<p class="tip">${/^\s*<strong>In case it didn't work<\/strong>/.test(st.tip) ? '' : "<strong>In case it didn't work</strong> "}${st.tip}</p>` : '');
+function setText(i) {
+  const st = S[i];
+  stage.style.height = st.aspect ? Math.max(260, Math.min(stage.clientWidth / eval(st.aspect), innerHeight - 190)) + 'px' : '';
+  $('num').textContent = `${st.g}/${NG}`;
+  $('txt').innerHTML = (st.kind === 'note' || CNT[st.g] < 2 ? '' : `<span class="ss">${subOf(st)}</span>`) + (st.html || (st.gt ? `<strong>${st.gt}</strong>` : ''));   // a figure that labels itself shows only the step title
+  if (st.kind === 'note') { const d = document.createElement('div'); d.innerHTML = st.card; $('live').textContent = d.textContent; }
+  $('notes').innerHTML = notesHtml(st);
+  $('secName').textContent = st.sec;
+  $('progBar').style.width = (i + 1) / N * 100 + '%';
+  stage.setAttribute('aria-label', st.kind === 'html' ? 'Table: ' + st.head.join(', ') : st.kind === 'note' ? $('txt').textContent : FIG[st.f].alt);
+  $('live').textContent = `Step ${st.g} of ${NG}, ${st.gt}` + (subOf(st) ? `, part ${st.n} of ${CNT[st.g]}. ` : '. ') + st.html.replace(/<[^>]+>/g, '');
+  save(i);
+  $('back').disabled = i <= 0; $('next').textContent = i >= N-1 ? 'Done' : 'Next'; $('next').disabled = i >= N-1;
+  $('again').disabled = st.kind !== 'act';
+}
+function showFig(k) {
+  const was = cam && cam.k;
+  for (const f in figs) figs[f].classList.toggle('on', f === k);
+  if (k) layer(k).classList.add('on');
+  return was !== k && curFig && cam ? toStage(...curFig) : null;
+}
+function showPanel(st) {
+  const p = $('panel');
+  p.classList.toggle('nc', st.kind === 'note');
+  if (st.kind === 'note') { p.innerHTML = st.card; p.classList.add('on'); p.scrollTop = 0;
+    const cap = () => p.querySelectorAll('img.tipfig').forEach(im => im.style.maxHeight = Math.max(160, stage.clientHeight - 44 - 32 - (p.scrollHeight - im.offsetHeight) + 0) + 'px');
+    p.querySelectorAll('img.tipfig').forEach(im => im.complete ? cap() : im.addEventListener('load', cap, {once: true})); cap(); return; }
+  if (st.kind !== 'html') { p.classList.remove('on'); return; }
+  p.innerHTML = `<p>${st.html}</p><table><thead><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  p.classList.add('on');
+}
+
+async function play(i) {
+  const run = ++busy, st = S[i];
+  cur = i; setText(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  const k = st.f, sp = showFig(k), c = camFor(i);
+  placePop(i, c);
+  if (st.kind === 'ex' || st.kind === 'note') { applyCam(c); cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur);
+  if (sp) { applyCam(c); setCursor(...toFig(...sp)); }
+  if (!curFig) { applyCam(c); setCursor(...toFig(stage.clientWidth * .7, stage.clientHeight * .8)); }
+  await tweenCam(c, 450); if (run !== busy) return;
+  if (sp) await wait(150);
+  ghosts(i);
+  const svg = layer(k).querySelector('svg'), t = tgt(st);
+  const pill = st.key ? mark(k, 'pill', ...keyPos(st), st.key) : null;
+  if (st.act === 'wheel' || st.act === 'drag') {
+    const q = bez(st.arc), g = gcls(st);
+    await glide([q[0], q[1]]); if (run !== busy) return;
+    pill.classList.add('on'); svg.innerHTML = arcSvg(q, false, g);
+    const arcs = svg.querySelectorAll('path'), t0 = performance.now(), T = RM.matches ? 1 : 1300;
+    arcs.forEach(a => { const L = a.getTotalLength(); a.style.strokeDasharray = L; a.style.strokeDashoffset = L; });
+    await new Promise(res => { const f = now => { if (run !== busy) return res(); const u = Math.min(1, (now - t0) / T);
+      arcs.forEach(a => { a.style.strokeDashoffset = a.getTotalLength() * (1 - u); }); setCursor(...qpt(q, u)); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+    if (run !== busy) return;
+    svg.insertAdjacentHTML('beforeend', arcHead(q, 26, g)); await wait(250);
+    svg.insertAdjacentHTML('beforeend', shape(t, 'hl in'));
+  } else if (st.act === 'look') {
+    await wait(100); svg.innerHTML = shape(t, 'hl in');
+  } else {
+    await glide(clickPt(st)); if (run !== busy) return;
+    if (pill) { pill.classList.add('on'); await wait(st.act === 'ctrl' || st.act === 'rclick' ? 450 : 250); }
+    if (st.act !== 'hover') await press(k, ...clickPt(st));   // hover: the cursor moves there but does not click
+    svg.innerHTML = shape(t, 'hl in');
+  }
+  if (run !== busy) return;
+  badge(i); loupe(i);
+}
+function jump(i) { // no animation: Back, the step list, resizes
+  busy++; cur = i; const st = S[i]; setText(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  showFig(st.f); applyCam(camFor(i)); placePop(i, cam);
+  if (st.kind === 'ex' || st.kind === 'note') { cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur); ghosts(i);
+  const svg = layer(st.f).querySelector('svg');
+  svg.innerHTML = (st.arc ? arcSvg(bez(st.arc), true, gcls(st)) : '') + shape(tgt(st), 'hl'); badge(i);
+  if (st.key) mark(st.f, 'pill on', ...keyPos(st), st.key);
+  dodge(); loupe(i);
+  if (st.act !== 'look') setCursor(...(st.arc ? [st.arc[2], st.arc[3]] : clickPt(st))); else if (!curFig) setCursor(...toFig(stage.clientWidth*.7, stage.clientHeight*.8));
+}
+
+function next() { if (cur < N-1) play(cur + 1); }
+function back() { if (cur > 0) jump(cur - 1); }
+function nextStep() { const g = S[cur].g; if (g < NG) play(FIRST[g + 1]); }
+function backStep() { const g = S[cur].g; jump(cur > FIRST[g] ? FIRST[g] : FIRST[Math.max(1, g - 1)]); }
+$('next').addEventListener('click', next);
+$('back').addEventListener('click', back);
+stage.addEventListener('click', e => { if (!e.target.closest('.panel')) next(); });
+$('again').addEventListener('click', () => { const i = cur; if (S[i].kind !== 'act') return;
+  if (i > 0 && S[i-1].f === S[i].f && S[i-1].kind === 'act') jump(i - 1); play(i); });
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || $('allView').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? nextStep() : next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? backStep() : back(); }
+  else if (e.key === 'r' || e.key === 'R') $('again').click();
+});
+const syncRM = () => { $('again').hidden = RM.matches; }; syncRM();
+try { RM.addEventListener('change', syncRM); } catch (e) {}
+
+// Remember the step in this browser so a student can pick up where they left off. Storage can be blocked
+// (private windows, some Safari settings inside Canvas), so every read and write is guarded.
+const KEY = 'me1670-a1-vblock:' + location.pathname;
+function save(i) { try { localStorage.setItem(KEY, JSON.stringify({i, n: N, t: Date.now()})); } catch (e) {} }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.n === N && v.i > 0 && v.i < N ? v.i : 0; } catch (e) { return 0; } }
+let lastW = 0;
+const ro = new ResizeObserver(() => { if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; jump(cur); } });
+ro.observe(stage);
+const startAt = load();
+jump(startAt);
+if (startAt) { $('resN').textContent = S[startAt].g; $('resume').hidden = false; }
+$('restart').addEventListener('click', () => { $('resume').hidden = true; jump(0); });
+
+// All steps: every figure in order, its marks numbered, its steps under it (also the static fallback)
+let out = '', sec = null, g = null, gno = null;
+const groups = []; S0.forEach((s, i) => { if (!g || g.f !== s.f || s.kind !== 'act' || g.kind !== 'act' || g.g !== s.g) groups.push(g = {f: s.f, kind: s.kind, sec: s.sec, g: s.g, gt: s.gt, steps: []}); g.steps.push(i); });
+groups.forEach(g => {
+  if (g.sec !== sec) { out += `<h2>${g.sec}</h2>`; sec = g.sec; }
+  if (g.g !== gno) { out += `<h3>Step ${g.g}. ${g.gt}</h3>`; gno = g.g; }
+  if (g.kind === 'html') { const st = S0[g.steps[0]]; out += `<figure><p>${st.html}</p><table class="panel-t"><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>${notesHtml(st)}</figure>`; return; }
+  const F = FIG[g.f];
+  let marks = '', pills = '';
+  if (g.kind === 'act') g.steps.forEach(i => { const st = S0[i], t = tgt(st), [ax, ay] = anchor(t), r = Math.max(F.w / 60, 11), n = badgeNo(st);
+    if (st.arc) marks += arcSvg(bez(st.arc), true, gcls(st));
+    marks += shape(t, 'hl') + (n != null ? `<circle cx="${ax}" cy="${ay}" r="${r}" fill="#b3261e" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${ax}" y="${ay}" fill="#fff" font-size="${r*1.15}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Roboto Flex, Arial">${n}</text>` : '');
+    if (st.key) { const [x, y] = keyPos(st); pills += `<div class="pill on" style="left:${x/F.w*100}%;top:${y/F.h*100}%">${st.key}</div>`; } });
+  const maxW = g.kind === 'ex' ? Math.min(F.w, 1060) : Math.min(F.w * 1.4, 1060);
+  out += `<figure><div class="pic" style="max-width:${maxW}px"><img src="img/${g.f}.png" alt="${F.alt.replace(/"/g, '&quot;')}" width="${F.w}" height="${F.h}" loading="lazy"><svg viewBox="0 0 ${F.w} ${F.h}" aria-hidden="true">${marks}</svg>${pills}</div>`
+    + (g.kind === 'ex' ? `<figcaption>${CNT[g.g] > 1 ? `<span class="ss">${S0[g.steps[0]].n}.</span> ` : ''}${S0[g.steps[0]].html}</figcaption>${notesHtml(S0[g.steps[0]])}` : `<ol>${g.steps.map(i => `<li${badgeNo(S0[i]) != null ? ` value="${badgeNo(S0[i])}"` : ''}>${S0[i].html}${S0[i].key ? ` <em>(${S0[i].key})</em>` : ''}${notesHtml(S0[i])}</li>`).join('')}</ol>`)
+    + '</figure>';
+});
+$('allView').innerHTML = out;
+
+// "Still blue? Drag it." demo: an under-defined rectangle stretches when its blue line is dragged; once the width
+// dimension is added it turns black and the same drag does nothing. Runs while any .dragdemo is on screen.
+const NS = 'http://www.w3.org/2000/svg';
+function buildDemo(svg) {
+  if (svg.dataset.built) return; svg.dataset.built = 1;
+  svg.innerHTML = `<text x="20" y="28" font-size="17" font-weight="700" fill="#1E2329" class="cap"></text><text x="20" y="49" font-size="14" fill="#5E6773" class="sub"></text>
+  <rect class="ghost" fill="none" stroke="#9AA0A8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line class="eL" stroke-width="3"/><line class="eB" stroke-width="3"/><line class="eT" stroke-width="3"/><line class="eR" stroke-width="3"/>
+  <g class="dimH" fill="#1E2329" font-size="15"><line x1="58" y1="190" x2="58" y2="110" stroke="#1E2329" stroke-width="1.2"/><text x="46" y="155" text-anchor="end">20</text></g>
+  <g class="dimW" fill="#1E2329" font-size="15"><line x1="80" y1="206" x2="240" y2="206" stroke="#1E2329" stroke-width="1.2"/><text x="160" y="224" text-anchor="middle">40</text></g>
+  <path d="M80 190 l9 0 M80 190 l0 -9" stroke="#d62828" stroke-width="2.5" fill="none"/><circle cx="80" cy="190" r="3" fill="#d62828"/>
+  <rect class="st" x="360" y="196" width="140" height="28" rx="4"/><text class="stt" x="430" y="215" text-anchor="middle" font-size="14" font-weight="700"></text>
+  <g class="pillg"><rect x="0" y="-13" width="56" height="26" rx="13" fill="#6A3D9A" stroke="#fff" stroke-width="2"/><text x="28" y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Drag</text></g>
+  <path class="cur" d="M0 0 L0 21 L5 16.5 L8.5 24 L12 22.5 L8.6 15 L15 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
+const set = (el, a) => { for (const k in a) el.setAttribute(k, a[k]); };
+function frame(svg, t) {
+  const q = s => svg.querySelector(s), T = 7, u = (t % T) / T, A = u < .5, v = A ? u / .5 : (u - .5) / .5;
+  const ease = x => .5 - .5 * Math.cos(Math.PI * 2 * x);           // 0 -> 1 -> 0
+  const k = v < .15 || v > .85 ? 0 : ease((v - .15) / .7);         // drag phase
+  const W = A ? 40 + 16 * k : 40 + 1.2 * Math.sin(k * Math.PI * 6) * k, x0 = 80, y0 = 190, H = 80, xR = x0 + W * 4;
+  const blue = '#1F6FD6', blk = '#1E2329', c = A ? blue : blk;
+  set(q('.eL'), {x1: x0, y1: y0, x2: x0, y2: y0 - H, stroke: blk});
+  set(q('.eB'), {x1: x0, y1: y0, x2: xR, y2: y0, stroke: c}); set(q('.eT'), {x1: x0, y1: y0 - H, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.eR'), {x1: xR, y1: y0, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.ghost'), {x: x0, y: y0 - H, width: 160, height: H, opacity: A && k > .05 ? 1 : 0});
+  q('.dimW').style.opacity = A ? 0 : 1;
+  q('.cap').textContent = A ? '1. Drag the blue line' : '2. Add the dimension that stops it';
+  q('.sub').textContent = A ? 'it stretches sideways, so it still needs a width' : 'all black, and the same drag moves nothing';
+  set(q('.st'), {fill: A ? '#EAF2FC' : '#eef7f1', stroke: A ? blue : '#03893d'}); q('.stt').textContent = A ? 'Under Defined' : 'Fully Defined';
+  set(q('.stt'), {fill: A ? blue : '#03893d'});
+  const cx = xR - 2, cy = y0 - H / 2 + 6;
+  q('.cur').setAttribute('transform', `translate(${cx},${cy})`);
+  q('.pillg').setAttribute('transform', `translate(${cx + 22},${cy + 30})`); q('.pillg').style.opacity = k > .05 ? 1 : 0;
+}
+let demoRun = false;
+function demoLoop(now) {
+  const svgs = [...document.querySelectorAll('svg.dragdemo')].filter(s => s.getClientRects().length);
+  svgs.forEach(s => { buildDemo(s); frame(s, RM.matches ? 1.75 : now / 1000); });
+  if (RM.matches) { demoRun = false; return; }
+  requestAnimationFrame(demoLoop);
+}
+if (!demoRun) { demoRun = true; requestAnimationFrame(demoLoop); }
+
+function setView(all) {
+  $('vAll').setAttribute('aria-pressed', all); $('vStep').setAttribute('aria-pressed', !all);
+  $('allView').classList.toggle('on', all); $('stepView').style.display = all ? 'none' : '';
+  if (!all) jump(cur);
+}
+$('vAll').addEventListener('click', () => setView(true));
+$('vStep').addEventListener('click', () => setView(false));
+}
+</script>
+</body>
+</html>
