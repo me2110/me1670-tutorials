@@ -525,8 +525,9 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
         <div class="k" id="lab" style="font-size:13px;color:var(--mute)"></div><div class="res" id="rs"></div>
         <div class="note"><b>All four fits are line to line at nominal.</b> The drawings put every clearance at exactly zero. Any pair where one dimension leans the wrong way interferes.</div>
         <div class="note"><b>A random pair</b> takes one yoke and one block off the shelf. Every dimension is somewhere inside its ±0.1. Press it a few times and watch the fits flip between green and red.</div></div></div>
-      <div class="step" style="margin-top:18px"><h3>A thousand builds</h3><p id="mcp">Press <b>Build 1000 pairs</b>. Each bar counts how many of the 1000 pairs landed at that clearance. The dashed lines are the worst case limits you will calculate in the walkthrough.</p>
-        <div id="hg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px"></div>
+      <div class="step" style="margin-top:18px"><h3>A thousand builds</h3><p id="mcp">Press <b>Build 1000 pairs</b> and watch the pairs come off the line. Each bar counts how many pairs landed at that clearance, and the newest pair is the orange marker. The navy dashed lines are the worst case limits you will calculate in the walkthrough. With the bell curve setting, the black dashed curve is where 1000 builds are expected to land.</p>
+        <div class="btns" style="align-items:center"><span class="score" id="mcn" aria-live="off"></span></div>
+        <div id="hg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(470px,100%),1fr));gap:14px"></div>
         <div class="note">This is a <b>Monte Carlo simulation</b>: build many random assemblies and count what happens. Two things show up. Designed line to line, about half the pairs fail, so nominal is not a design. And the more dimensions in a chain, the wider the worst case band, but the less often parts reach its ends, since every dimension would have to be at its worst at once. A <b>statistical stack-up</b> (root sum square, RSS) estimates that narrower spread. When every pair must assemble, design to the worst case.</div>
         <p>Next: the walkthrough, where you calculate each band by hand and move the nominals so the worst case is line to line.</p></div>`;
     let fig = () => { document.getElementById('fg').innerHTML = chainFig(Y, st.v); };
@@ -535,32 +536,53 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
         return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 3)}</div><div class="k">${w}</div></div>`; }).join('');
       document.getElementById('lab').textContent = st.label; fig();
     };
-    const hist = (R, xs) => {
-      const wmn = worst(Y, R, true), wmx = worst(Y, R, false), span = wmx - wmn, a = wmn - span * .06, b = wmx + span * .06, nb = 30, W = 320, H = 150, L = 12, Rr = 308, T = 12, B = 104;
-      const X = v => L + (v - a) / (b - a) * (Rr - L), cnt = new Array(nb).fill(0);
-      xs.forEach(v => { const k = Math.min(nb - 1, Math.max(0, Math.floor((v - a) / (b - a) * nb))); cnt[k]++; });
-      const mx = Math.max(...cnt, 1), bw = (Rr - L) / nb, o = [];
-      cnt.forEach((c, k) => { const v0 = a + k * (b - a) / nb, v1 = v0 + (b - a) / nb, h = c / mx * (B - T); if (!c) return;
-        o.push(`<rect x="${(L + k * bw + .5).toFixed(1)}" y="${(B - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${(v0 + v1) / 2 < 0 ? C.red : C.grn}" fill-opacity=".85"/>`); });
+    const N = 1000, NB = 30;
+    const sdOf = R => Math.sqrt(Y.dims.reduce((a, d) => { const c = R.coef[d.id] || 0, t = (d.hi - d.lo) / 2; return a + (c * (st.dist === 'uni' ? t / Math.sqrt(3) : t / 3 * .9865)) ** 2; }, 0));
+    const range = R => { const wmn = worst(Y, R, true), wmx = worst(Y, R, false), sp = wmx - wmn; return [wmn, wmx, wmn - sp * .06, wmx + sp * .06]; };
+    const counts = (R, xs, n) => { const [, , a, b] = range(R), c = new Array(NB).fill(0); for (let i = 0; i < n; i++) c[Math.min(NB - 1, Math.max(0, Math.floor((xs[i] - a) / (b - a) * NB)))]++; return c; };
+    const hist = (R, k, n) => {
+      const xs = st.runs[k], [wmn, wmx, a, b] = range(R), W = 560, H = 250, L = 16, Rr = 544, T = 16, B = 190, bw = (Rr - L) / NB;
+      const X = v => L + (v - a) / (b - a) * (Rr - L), cnt = counts(R, xs, n), o = [];
+      const sd = sdOf(R), peak = N * (b - a) / NB / (sd * Math.sqrt(2 * Math.PI)), ymax = Math.max(st.ymax[k], st.dist === 'bell' ? peak : 0) * 1.08, Yc = c => B - c / ymax * (B - T);
+      cnt.forEach((c, j) => { if (!c) return; const mid = a + (j + .5) * (b - a) / NB;
+        o.push(`<rect x="${(L + j * bw + .6).toFixed(1)}" y="${Yc(c).toFixed(1)}" width="${(bw - 1.2).toFixed(1)}" height="${(B - Yc(c)).toFixed(1)}" fill="${mid < 0 ? C.red : C.grn}" fill-opacity=".85"/>`); });
+      if (st.dist === 'bell') { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120, y = N * (b - a) / NB * Math.exp(-.5 * (x / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI)); pts.push(`${X(x).toFixed(1)},${Yc(y).toFixed(1)}`); }
+        o.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-dasharray="6 4"/>`); }
       o.push(`<line x1="${L}" y1="${B}" x2="${Rr}" y2="${B}" stroke="${C.gray}"/>`);
-      for (const [v, t, col] of [[wmn, 'worst MMC', C.navy], [wmx, 'worst LMC', C.navy], [0, '0', C.ink]]) {
-        o.push(`<line x1="${X(v).toFixed(1)}" y1="${T - 4}" x2="${X(v).toFixed(1)}" y2="${B + 5}" stroke="${col}" stroke-width="1.3" ${v ? 'stroke-dasharray="5 3"' : ''}/>`);
-        o.push(`<text x="${X(v).toFixed(1)}" y="${B + 18}" font-size="12" text-anchor="middle" fill="${col}">${v ? sg(v, 2) : '0'}</text>`);
-        if (v) o.push(`<text x="${X(v).toFixed(1)}" y="${B + 32}" font-size="11" text-anchor="${v < 0 ? 'start' : 'end'}" fill="${col}">${t}</text>`); }
-      const bad = xs.filter(v => v < -1e-9).length, mn = Math.min(...xs), mxv = Math.max(...xs);
-      return `<div class="fig"><div style="font-weight:500;font-size:14px;margin:2px 4px">${esc(R.name)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(R.name)}: histogram of 1000 random builds, ${Math.round(bad / 10)} percent interfere">${o.join('')}</svg>
-        <div class="k" style="font-size:13px;color:var(--mute);margin:0 4px 2px"><b style="color:var(--red)">${(bad / xs.length * 100).toFixed(0)}% interfere.</b> Builds ranged ${sg(mn, 3)} to ${sg(mxv, 3)}. Worst case band ${sg(wmn, 1)} to ${sg(wmx, 1)}.</div></div>`;
+      for (const [v, t, col] of [[wmn, 'worst case MMC', C.navy], [wmx, 'worst case LMC', C.navy], [0, '0', C.ink]]) {
+        o.push(`<line x1="${X(v).toFixed(1)}" y1="${T - 6}" x2="${X(v).toFixed(1)}" y2="${B + 6}" stroke="${col}" stroke-width="1.5" ${v ? 'stroke-dasharray="6 4"' : ''}/>`);
+        o.push(`<text x="${X(v).toFixed(1)}" y="${B + 22}" font-size="15" font-weight="500" text-anchor="middle" fill="${col}">${v ? sg(v, 2) : '0'}</text>`);
+        if (v) o.push(`<text x="${X(v).toFixed(1)}" y="${B + 42}" font-size="14" text-anchor="${v < 0 ? 'start' : 'end'}" fill="${col}">${t}</text>`); }
+      if (n) { const x = X(xs[n - 1]), j = Math.min(NB - 1, Math.max(0, Math.floor((xs[n - 1] - a) / (b - a) * NB))), top = Yc(cnt[j]) - 4;
+        o.push(`<polygon points="${x.toFixed(1)},${top.toFixed(1)} ${(x - 7).toFixed(1)},${(top - 12).toFixed(1)} ${(x + 7).toFixed(1)},${(top - 12).toFixed(1)}" fill="${C.org}"/>`); }
+      let bad = 0, mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { const v = xs[i]; if (v < -1e-9) bad++; if (v < mn) mn = v; if (v > mx) mx = v; }
+      return `<div class="fig"><div style="font-weight:500;font-size:16px;margin:4px 6px">${esc(R.name)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(R.name)}: histogram of ${n} random builds, ${n ? Math.round(bad / n * 100) : 0} percent interfere">${o.join('')}</svg>
+        <div style="font-size:14px;color:var(--mute);margin:2px 6px 4px">${n ? `<b style="color:var(--red)">${Math.round(bad / n * 100)}% interfere.</b> Builds so far ranged ${sg(mn, 3)} to ${sg(mx, 3)}.` : 'No builds yet.'} Worst case band ${sg(wmn, 1)} to ${sg(wmx, 1)}.</div></div>`;
     };
-    const runMC = () => { const out = Y.results.map(() => []);
-      for (let i = 0; i < 1000; i++) { const v = Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)])); Y.results.forEach((R, k) => out[k].push(resOf(Y, R, v))); if (i === 999) st.v = v; }
-      st.runs = out; st.label = 'Showing build 1000 of 1000.'; };
-    const drawMC = () => { if (st.runs) document.getElementById('hg').innerHTML = Y.results.map((R, k) => hist(R, st.runs[k])).join(''); };
-    el.querySelector('#nom').addEventListener('click', () => { Y.dims.forEach(d => st.v[d.id] = d.nom); st.label = 'Every dimension at nominal.'; tilesNow(); });
-    el.querySelector('#one').addEventListener('click', () => { Y.dims.forEach(d => st.v[d.id] = rnd(d)); st.label = 'A random yoke on a random block.'; tilesNow(); });
-    el.querySelector('#mc').addEventListener('click', () => { runMC(); tilesNow(); drawMC(); });
-    el.querySelector('#dist').addEventListener('change', e => { st.dist = e.target.value; if (st.runs) { runMC(); tilesNow(); drawMC(); } });
+    const runMC = () => { const out = Y.results.map(() => []), vs = [];
+      for (let i = 0; i < N; i++) { const v = Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)])); vs.push(v); Y.results.forEach((R, k) => out[k].push(resOf(Y, R, v))); }
+      st.runs = out; st.vs = vs; st.ymax = Y.results.map((R, k) => Math.max(...counts(R, out[k], N))); };
+    const show = n => { st.n = n; if (n) st.v = {...st.vs[n - 1]};
+      st.label = n ? `Build ${n} of ${N}: a random yoke on a random block.` : 'Every dimension at nominal.';
+      document.getElementById('hg').innerHTML = Y.results.map((R, k) => hist(R, k, n)).join('');
+      document.getElementById('mcn').textContent = `${n} of ${N} pairs built`; tilesNow(); };
+    let raf = 0;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; el.querySelector('#mc').textContent = 'Build 1000 pairs'; };
+    const play = () => {
+      runMC(); const T = 8000, t0 = performance.now();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(N); return; }
+      el.querySelector('#mc').textContent = 'Skip to the end';
+      const step = now => { const u = Math.min(1, (now - t0) / T), n = Math.max(1, Math.round(N * u ** 2.6)); show(n); if (u < 1) raf = requestAnimationFrame(step); else stop(); };
+      raf = requestAnimationFrame(step);
+    };
+    const drawMC = () => { if (st.runs) show(st.n ?? N); };
+    el.querySelector('#nom').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = d.nom); st.label = 'Every dimension at nominal.'; tilesNow(); });
+    el.querySelector('#one').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = rnd(d)); st.label = 'A random yoke on a random block.'; tilesNow(); });
+    el.querySelector('#mc').addEventListener('click', () => { if (raf) { stop(); show(N); } else play(); });
+    el.querySelector('#dist').addEventListener('change', e => { st.dist = e.target.value; if (st.runs) { stop(); play(); } });
     el.querySelector('#exf').addEventListener('change', e => { EXF = +e.target.value; fig(); });
     tilesNow(); drawMC();
+    new MutationObserver((m, ob) => { if (!el.isConnected || !el.querySelector('#hg')) { stop(); ob.disconnect(); } }).observe(document.getElementById('main'), {childList: true, subtree: true});
   }});
 
 const YK = {W: 60, H: 60, h: 12, loc: 24, d: 6, G: 60, g: 48, f: 12, S: 36};
