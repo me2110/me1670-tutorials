@@ -143,7 +143,7 @@ table.ptab,table.cdt{border-collapse:collapse;width:100%;font-size:14px}
 
   <section class="view" id="v-cd" aria-label="Critical dimensions">
     <div class="pane">
-      <p>Every lowest-level function is performed by an interface: two features that meet, or one feature that sets a size or a motion. For each one, name both mating features, the fit between them, the motion it sets if it moves something, and the intent. No values yet. You set the numbers in CAD.</p>
+      <p>Use this view in CAD and Embodiment. Every lowest-level function is performed by an interface: two features that meet, or one feature that sets a size or a motion. For each one, name both mating features, the fit between them, the motion it sets if it moves something, and the intent. These become the groups of rows in your Critical Dimensions and Clearances table, your Design Embodiment section and Table 1.</p>
       <table class="cdt"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr><th>Function (part)</th><th>Interface</th><th>Fit</th><th>Motion</th><th>Intent</th></tr></thead><tbody id="cdb"></tbody></table>
       <p style="margin-top:10px" class="acts"><button class="btn pri" id="copyCd">Copy table for Word</button></p>
     </div>
@@ -470,7 +470,7 @@ function renderNotes(){
   F.forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg)));
   if(!F.length&&fnText(n))h+=card('ok','Looks good',' This function reads as a verb and a noun.');
   if(isLeaf(n)){const k=cdKind(n);if(k){const r=CDROWS[k];h+=card('pro','Critical dimensions',` This reads as "${esc(r.name.toLowerCase())}". Fit: ${esc(r.fit.toLowerCase())}. Motion or location: ${esc(r.mot.charAt(0).toLowerCase()+r.mot.slice(1))}. <button class="lk" data-v="cd">Fill in the critical dimensions</button>`)}}
-  if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Write one top function: what the whole mechanism does, as a verb and a noun.</li><li>Add sub-functions until every motion and every connection has a branch.</li><li>Add the lowest-level functions below each one, and tag each with the part that performs it.</li><li>Fill in the critical dimensions for each lowest-level function, then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`);
+  if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Write one top function: what the whole mechanism does, as a verb and a noun.</li><li>Add sub-functions until every motion and every connection has a branch.</li><li>Add the lowest-level functions below each one, and tag each with the part that performs it.</li><li>Export the figure. In CAD and Embodiment, come back to the Critical dimensions view.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`);
   const T=treeFlags();if(T.length)h+='<h2 class="sub" style="margin:6px 0 0">Whole tree</h2>'+T.map(f=>card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg),' go')).join('');
   nn.innerHTML=h;
   nn.querySelectorAll('.lk[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
