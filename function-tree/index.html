@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Function Tree Builder | ME1670</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<!--
+  ME1670 Function Tree Builder. Master copy: me2110/me1670-tutorials, function-tree/index.html. One self-contained page, no build step.
+  Adapted from the ME2110 Function Tree (me2110/me2110-design-tools, src/function-tree, lint rules sections 17 and 18), cut down to the
+  ME1670 tree: one top function, sub-functions, lowest-level functions, each lowest-level function tagged with the part that performs it,
+  in that part's color, drawn exactly like the Individual Project figures. Adds the ME1670 checks (parts, colors, critical dimensions).
+  Look follows the click-through tutorial player (ME1670 teaching-app tokens, Roboto Flex, note cards).
+-->
+<style>
+:root{--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--red:#b3261e;--org:#ff8c1a;--pur:#6A3D9A;--grn:#03893d;--blue:#1F6FD6;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pur);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 0}
+.tools h1{font-size:14px;font-weight:650;margin:0;flex:1 1 auto}
+.tools h1 span{color:var(--ink2);font-weight:600}
+.seg{display:flex;background:#E3E6EA;border-radius:8px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:3px 10px;border-radius:6px;cursor:pointer;color:var(--ink2);min-height:28px;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wrap{padding:6px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.card:fullscreen{overflow:auto;border-radius:0}
+.card:fullscreen .stage{max-height:calc(100vh - 330px)}
+
+/* checks summary, like the player's step line */
+.sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--rule)}
+.sum .t{flex:1 1 220px;font-size:14px;color:var(--ink2)}
+.sum b{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;border-radius:99px;padding:1px 9px}
+.chip.fix{background:#FBEAE8;color:var(--red)}.chip.chk{background:#FDF6D8;color:#7a5f00}.chip.nt{background:#EAF2FC;color:#1a56a8}.chip.ok{background:#eef7f1;color:var(--grn)}
+
+.stage{position:relative;background:var(--fill);overflow:auto;max-height:min(62vh,620px);min-height:220px}
+.stage svg{display:block;margin:0 auto}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible .ring,.node.sel .ring{stroke:var(--pur);stroke-width:3.5;opacity:1}
+.ring{fill:none;opacity:0}
+.ghost{cursor:pointer}
+.ghost rect{fill:#fff;fill-opacity:.55;stroke:var(--ink3);stroke-width:1.6;stroke-dasharray:6 5}
+.ghost:hover rect,.ghost:focus-visible rect{stroke:var(--pur);fill-opacity:1}
+.ghost text{fill:var(--ink2);font-size:15px;font-weight:600}
+
+/* editor and note cards */
+.ed{padding:10px 14px 4px;display:grid;gap:8px}
+.lvl{font-size:13px;font-weight:700;color:var(--ink2);text-transform:none;margin:0}
+.stmt{margin:0;font-size:17px;line-height:1.35;font-weight:600}
+.stmt .ph{color:var(--ink3);font-weight:500;font-style:italic}
+.fields{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,1.6fr) minmax(150px,1.6fr) minmax(150px,1.3fr);gap:8px;align-items:end}
+.fields label{display:grid;gap:2px;font-size:12.5px;font-weight:650;color:var(--ink2)}
+.fields input,.fields select,.ptab input,.ptab select,.cdt textarea{border:1px solid #cfd4da;border-radius:7px;padding:6px 8px;background:#fff;min-height:34px;width:100%}
+.fields input:focus,.fields select:focus,.ptab input:focus,.cdt textarea:focus{outline:2px solid var(--pur);outline-offset:0;border-color:var(--pur)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--ink3)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.del{color:var(--red)}
+.notes{display:grid;gap:5px;padding:0 14px 10px}
+.notes:empty{display:none}
+.nc{margin:0;padding:5px 10px;font-size:13.5px;line-height:1.42}
+.nc b{margin-right:4px}
+.nc.fix{border-left:5px solid var(--red);background:#FBEAE8}
+.nc.chk{border-left:5px solid #DDBD1D;background:#FDF6D8}
+.nc.nt{border-left:5px solid var(--blue);background:#EAF2FC}
+.nc.ok{border-left:5px solid var(--grn);background:#eef7f1}
+.nc.pro{border-left:5px solid #1f5fbf;background:#E8F0FB}
+.nc.go{cursor:pointer}
+.nc.go:hover{filter:brightness(.97)}
+.nc .lk{color:var(--blue);text-decoration:underline;cursor:pointer;border:0;background:none;padding:0;font-size:13.5px}
+h2.sub{font-size:14px;margin:6px 14px 6px;color:var(--ink2)}
+.steps{margin:4px 0;padding-left:20px;font-size:14px}
+.steps li{margin:2px 0}
+
+.view{display:none}.view.on{display:block}
+.pane{padding:12px 14px}
+.pane p{margin:0 0 8px}
+table.ptab,table.cdt{border-collapse:collapse;width:100%;font-size:14px}
+.ptab th,.ptab td,.cdt th,.cdt td{text-align:left;vertical-align:top;padding:6px 6px;border-bottom:1px solid var(--rule)}
+.ptab th,.cdt th{font-weight:650;color:var(--ink2);font-size:13px}
+.sw{width:34px;height:34px;border-radius:7px;border:1.5px solid var(--ink);cursor:pointer;padding:0}
+.sw:disabled{cursor:default}
+.pal{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pal[hidden]{display:none}
+.pal button{width:26px;height:26px;border-radius:6px;border:1.5px solid var(--ink);cursor:pointer;padding:0}
+.pal button[aria-pressed=true]{outline:3px solid var(--pur);outline-offset:1px}
+.fnlist{font-size:13px;color:var(--ink2)}
+.cdt textarea{min-height:44px;resize:vertical;font-size:13.5px;line-height:1.35;overflow:hidden}
+.cdt col.c1{width:24%}.cdt col.c2,.cdt col.c3,.cdt col.c4,.cdt col.c5{width:19%}
+.cdt{table-layout:fixed}
+.cdt .fn{font-weight:650}
+.cdt .fn i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--ink);margin-right:6px;vertical-align:-1px}
+.cdt .rown{font-size:12.5px;margin-top:4px}
+.cdt .rown div{margin-top:3px;font-weight:500}
+.exp img{display:block;max-width:100%;height:auto;border:1px solid var(--rule);background:#fff;margin:6px 0 10px}
+.exp pre{white-space:pre-wrap;background:var(--fill);border-radius:8px;padding:10px 12px;font:13px/1.45 var(--font)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:7px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media(max-width:760px){.fields{grid-template-columns:1fr 1fr}.ptab .hide,.cdt .hide{display:none}}
+</style>
+</head>
+<body>
+<div class="tools">
+  <h1>Function Tree Builder <span>ME1670</span></h1>
+  <div class="seg" role="group" aria-label="View">
+    <button data-v="tree" aria-pressed="true">Tree</button>
+    <button data-v="parts" aria-pressed="false">Parts</button>
+    <button data-v="cd" aria-pressed="false">Critical dimensions</button>
+    <button data-v="export" aria-pressed="false">Export</button>
+  </div>
+  <button class="btn" id="fs" hidden>Full screen</button>
+</div>
+<div class="wrap">
+<div class="card" id="app">
+  <div class="sum" id="sum" aria-live="polite"></div>
+
+  <section class="view on" id="v-tree" aria-label="Tree">
+    <div class="stage" id="stage"></div>
+    <div class="ed" id="ed"></div>
+    <div class="notes" id="nnotes"></div>
+  </section>
+
+  <section class="view" id="v-parts" aria-label="Parts">
+    <div class="pane">
+      <p>This is your terminology table. Name each part for what it does, not for its shape or material. Give each printed part its own color, and every purchased part is gray. Each lowest-level function in the tree is tagged with one of these parts.</p>
+      <table class="ptab"><thead><tr><th>Color</th><th>Term</th><th>What it does</th><th>Made by</th><th class="hide">Functions in the tree</th><th></th></tr></thead><tbody id="ptb"></tbody></table>
+      <p style="margin-top:10px"><button class="btn" id="addPart">+ Part</button></p>
+    </div>
+    <div class="notes" id="pnotes"></div>
+  </section>
+
+  <section class="view" id="v-cd" aria-label="Critical dimensions">
+    <div class="pane">
+      <p>Every lowest-level function is performed by an interface: two features that meet, or one feature that sets a size or a motion. For each one, name both mating features, the fit between them, the motion it sets if it moves something, and the intent. No values yet. You set the numbers in CAD.</p>
+      <table class="cdt"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup><thead><tr><th>Function (part)</th><th>Interface</th><th>Fit</th><th>Motion</th><th>Intent</th></tr></thead><tbody id="cdb"></tbody></table>
+      <p style="margin-top:10px" class="acts"><button class="btn pri" id="copyCd">Copy table for Word</button></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-export" aria-label="Export">
+    <div class="pane exp">
+      <p>Your tree as a figure for the proposal and the report. Caption it below the figure and refer to it by number in your text.</p>
+      <div class="acts"><button class="btn pri" id="dlPng">Download PNG</button><button class="btn" id="dlSvg">Download SVG</button><button class="btn" id="cpTxt">Copy text version</button><button class="btn" id="cpTerm">Copy terminology table</button></div>
+      <img id="prev" alt="">
+      <p><b>Text version</b> (paste it below the figure, or use it as alt text)</p>
+      <pre id="txt"></pre>
+      <p><b>Your work</b> is saved in this browser. To move it to another computer, save it as a file.</p>
+      <div class="acts"><button class="btn" id="save">Save as file</button><button class="btn" id="open">Open a file</button><input type="file" id="file" accept=".json,application/json" hidden><button class="btn" id="example">Load the slider crank example</button><button class="btn del" id="reset">Start over</button></div>
+    </div>
+  </section>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ================================================================ data */
+const PALETTE=[['Steel blue','#5B7FA6'],['Clay','#B9785A'],['Sage','#7E9F7A'],['Plum','#8E7CA3'],['Sand','#C4A55E']];
+const HW='#A3A7AB', INK='#1a1a1a', GREY='#555555', LIGHT='#f3f5f7';
+const KEY='me1670-function-tree-v1';
+let uidN=0; const uid=p=>p+(Date.now().toString(36))+(uidN++);
+const blank=()=>({parts:[],nodes:[{id:uid('n'),parent:null,verb:'',noun:'',ctx:'',part:'',cd:{}}]});
+
+function example(){
+  const P=[['Base Plate','Supports the crank pivot and guides the Slider','Printed',PALETTE[0][1]],['Crank','Turns about a fixed pivot and drives the Connecting Link','Printed',PALETTE[1][1]],
+           ['Connecting Link','Connects the Crank to the Slider','Printed',PALETTE[2][1]],['Slider','Slides along one axis','Printed',PALETTE[3][1]],['Pivot Screw','Axle at each of the three joints','Purchased',HW]];
+  const parts=P.map(([name,does,made,color])=>({id:uid('p'),name,does,made,color}));
+  const pid=n=>parts.find(p=>p.name===n).id;
+  const N=[];const add=(parent,verb,noun,ctx,part,cd)=>{const n={id:uid('n'),parent,verb,noun,ctx:ctx||'',part:part?pid(part):'',cd:cd||{}};N.push(n);return n.id};
+  const r=add(null,'Convert','rotation','into straight-line motion');
+  const a=add(r,'Accept','rotary input'), b=add(r,'Transfer','motion','to the slider'), c=add(r,'Produce','linear motion');
+  add(a,'Turn','about a fixed pivot','', 'Crank',{ifc:'Crank pivot hole and Pivot Screw',fit:'Clearance: hole diameter minus screw diameter',mot:'Full rotation, no limit',intent:'Turns freely by hand. Too little clearance binds or fuses in the print. Too much lets the Crank wobble.'});
+  add(a,'Support','the crank pivot','', 'Base Plate',{ifc:'Base Plate pivot hole and Pivot Screw',fit:'Clearance or interference with the screw',mot:'Location of the pivot',intent:'Holds the pivot in place. Too much clearance lets the pivot wander and the stroke vary.'});
+  add(b,'Connect','crank','to slider','Connecting Link',{ifc:'Crank and Connecting Link, Connecting Link and Slider',fit:'Clearance at each joint',mot:'Link length between its two holes',intent:'Carries the motion without binding. Too much clearance at the joints adds play at each reversal.'});
+  add(b,'Allow','rotation','at both joints','Pivot Screw',{ifc:'Pivot Screw and each printed hole it passes through',fit:'Clearance: hole diameter minus screw diameter',mot:'Free rotation',intent:'Every joint turns freely. Too little clearance binds, too much adds play.'});
+  add(c,'Slide','along one axis','', 'Slider',{ifc:'Slider sides and Base Plate guide rails',fit:'Clearance: rail spacing minus Slider width',mot:'Stroke = 2 x crank offset',intent:'Slides without binding. Too much clearance lets the Slider rock and click at each reversal.'});
+  add(c,'Constrain','slider','to one axis','Base Plate',{ifc:'Base Plate guide rails and Slider sides',fit:'Clearance: rail spacing minus Slider width',mot:'Guide rail length longer than the stroke plus the Slider',intent:'Keeps the Slider on one axis through the full stroke. Rails that are too short let the Slider tip off at the end.'});
+  return {parts,nodes:N};
+}
+
+/* word lists, from the ME2110 Function Tree (lint rules appendix A), trimmed for ME1670 */
+const FORM=/\b(motors?|servos?|solenoids?|pistons?|arms?|wheels?|gears?|springs?|rubber ?bands?|strings?|spools?|pulleys?|belts?|chains?|claws?|grippers?|ramps?|brackets?|magnets?|linkages?|levers?|links?|cranks?|sliders?|yokes?|cams?|followers?|pawls?|ratchets?|shafts?|axles?|pins?|dowels?|inserts?|nuts?|housings?|bearings?|knobs?|handles?|plates?|bases?|sensors?|battery|batteries|3d[- ]?print\w*|laser[- ]?cut\w*|nylon|plastic|steel|alumin(i)?um|screws?|bolts?|tubes?|hinges?)\b/i;
+const VAGUE=/\b(better|good|nice|best|great|optimal|ideal|improved|enough|very|really|appropriate|adequate|sufficient|awesome|cool|proper|properly)\b/i;
+const QUAL=['smoothly','smooth','quietly','quiet','silently','safely','safe','quickly','quick','fast','rapidly','reliably','reliable','efficiently','efficient','accurately','accurate','precisely','precise','gently','gentle','securely','consistently','easily','easy','comfortably','comfortable','stably','steadily','steady','cheaply','cheap','lightly','robustly','durably','firmly','evenly','cleanly','neatly','well','properly','effectively','strongly','strong','tightly','slowly','freely','free'];
+const VAGUE_VERBS=['make','do','handle','manage','use','utilize','have','be','get','work','deal','perform','ensure','go','put'];
+const PROCESS=['design','build','test','buy','purchase','program','code','assemble','manufacture','fabricate','research','brainstorm','prototype','model','cad','plan','schedule','order','print','solder','wire','debug','sketch','iterate','redesign','calibrate','measure'];
+const CONSTRAINT=['weigh','fit','cost','comply','meet','follow','obey','satisfy','last','survive'];
+const SUBJECT=['user','users','operator','it','the','a','an','device','product','mechanism','machine','system','we','i','student','students'];
+const TARGET=['maximize','minimize','optimize','improve','enhance','boost','achieve','guarantee'];
+const OBJ={safety:'Ask which moving parts need guarding, and name what the mechanism does instead.',durability:'Ask which loads the parts carry, and make "carry" or "support" the function.',strength:'Ask which loads it must carry. "Support the crank pivot" is the function. The load comes later, in your rules and dimensions.',stability:'Ask what must stay put, and name it: "Hold base flat on the table".',accuracy:'Accuracy is measured in Table 1, not done by the mechanism.',precision:'Precision is measured in Table 1, not done by the mechanism.',efficiency:'Efficiency is a measure of how well, not a function.',aesthetics:'Appearance is not a function. Name what the mechanism does.',appearance:'Appearance is not a function. Name what the mechanism does.',cost:'Cost is a constraint, not a function.',comfort:'Ask what the user does, such as "Accept rotary input", and make that the function.','ease of use':'Ask which task must be easy, and make that task the function.',reliability:'Reliability is how well, not what. Name the function that must keep working.',performance:'Ask perform what, and name that function.',quality:'Quality is how well, not what. Name the function.',functionality:'Functionality is what the tree breaks down. Name the actual functions.',smoothness:'Smoothness is how well, not what. Name the motion.'};
+const PART2FN={crank:'Turn about a fixed pivot',cranks:'Turn about a fixed pivot',slider:'Slide along one axis',link:'Connect crank to slider',linkage:'Connect crank to slider',base:'Support the crank pivot',plate:'Support the crank pivot',gear:'Transmit rotation',gears:'Transmit rotation',cam:'Time the follower motion',follower:'Follow the cam',yoke:'Convert rotation to linear motion',spring:'Store energy',springs:'Store energy',pin:'Allow rotation at a joint',screw:'Allow rotation at a joint',bolt:'Fasten cover to base',shaft:'Transmit rotation',axle:'Allow rotation at a joint',bearing:'Allow rotation at a joint',handle:'Accept rotary input',knob:'Accept rotary input',pawl:'Allow rotation in one direction',ratchet:'Allow rotation in one direction',housing:'Enclose the gears',lever:'Amplify force',hinge:'Allow rotation of the lid',magnet:'Hold the lid closed',insert:'Hold a screw'};
+const DESIGN=/\b(using|use of|with an? |via|by means of|powered by|made of|made from)\b/i;
+const VERBS=new Set(('absorb actuate advance allow amplify balance change collect communicate contain convert cool couple decide deliver detect dispense dissipate distribute enclose export fasten feed generate guide heat hold import increase index indicate insulate join launch lift limit load locate lower measure mix mount orient pivot position prevent propel protect provide pull regulate release return reverse roll rotate sense separate slide slow sort stabilize start steer stop store supply support swing swivel tilt time track translate transmit transport '+
+ 'accept adjust aim align apply attach carry center clamp clean close compress connect contact control count cut damp deflect deploy detach direct drain drive drop eject emit enable engage expand extend fill filter fire fly fold grip hover illuminate inflate inform insert isolate land level lock maintain move navigate notify open place pour power press pressurize push raise read receive record reduce reject remove retain retract seal secure send shield shape shift shoot signal spin spray spread squeeze steady stow stretch suspend take throw tighten transfer trigger turn unfold unlock vent warn wind withstand '+
+ 'constrain produce accept follow mesh oscillate reciprocate catch latch snap engage restrain bias display show count register').split(' '));
+
+/* function verbs and the critical dimensions they create (same rows as Design Tool: Functions Tree) */
+const CDROWS={
+ slide:{name:'Slide along an axis',fit:'Clearance between the sliding part and its guide',mot:'Travel distance (stroke), guide length'},
+ turn:{name:'Turn about an axis',fit:'Clearance between the shaft or screw and its hole',mot:'Axial play, angle of travel if limited'},
+ follow:{name:'Follow a slot, cam or groove',fit:'Clearance between the follower and the slot width',mot:'Slot length or cam rise, which sets the travel'},
+ convert:{name:'Convert rotation to linear motion',fit:'Clearance at each joint',mot:'Crank offset or cam eccentricity (stroke = 2 x offset)'},
+ mesh:{name:'Mesh with another gear',fit:'Backlash',mot:'Center distance between the shafts'},
+ hold:{name:'Hold a screw, pin, bearing or insert',fit:'Clearance or interference with the hardware\'s listed size',mot:'Location of the hole'},
+ snap:{name:'Snap, latch or retain',fit:'Overlap (engagement)',mot:'Deflection of the flexing feature'},
+ stop:{name:'Stop or limit motion',fit:'Contact by design',mot:'Location of the stop'}};
+function cdKind(n){
+  const v=w1(n.verb), t=fnText(n).toLowerCase();
+  if(/\b(stop|limit|prevent|block|restrict)\b/.test(v))return 'stop';
+  if(/\b(snap|latch|catch|retain|lock|clip|restrain)\b/.test(v))return 'snap';
+  if(v==='mesh'||/\bgears?\b/.test(t)&&/\b(transmit|change|increase|reverse|drive)\b/.test(v))return 'mesh';
+  if(/\b(follow|track)\b/.test(v)||/\b(slot|cam|groove|track|path)\b/.test(t))return 'follow';
+  if(v==='convert'||/\b(reciprocat\w*|straight[- ]line|linear motion|back and forth)\b/.test(t)&&!/\b(slide|translate|guide|constrain)\b/.test(v))return 'convert';
+  if(/\b(slide|translate|guide|constrain|reciprocate|advance|retract|extend|push|plunge|move|raise|lift|lower)\b/.test(v)||/\b(axis|along|stroke)\b/.test(t))return 'slide';
+  if(/\b(rotate|turn|pivot|swing|spin|revolve|index|oscillate|swivel|tilt|roll)\b/.test(v)||/\brotat\w*\b/.test(t))return 'turn';
+  if(/\b(hold|mount|fasten|attach|secure|support|locate|connect|join|clamp|house|position|couple|anchor|carry)\b/.test(v))return 'hold';
+  return '';
+}
+
+/* ================================================================ state */
+let S; try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S||!Array.isArray(S.nodes)||!S.nodes.length)S=blank();
+let sel=S.nodes[0].id, view='tree';
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const byId=id=>S.nodes.find(n=>n.id===id);
+const kids=id=>S.nodes.filter(n=>n.parent===id);
+const root=()=>S.nodes.find(n=>!n.parent);
+const depth=n=>{let d=0,p=n;while(p&&p.parent){p=byId(p.parent);d++;if(d>9)break}return d};
+const isLeaf=n=>depth(n)>0&&!kids(n.id).length;
+const leaves=()=>{const out=[];kids(root().id).forEach(s=>{const k=kids(s.id);if(k.length)out.push(...k);else out.push(s)});return out};
+const fnText=n=>[n.verb,n.noun,n.ctx].map(x=>String(x||'').trim()).filter(Boolean).join(' ');
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const words=s=>String(s||'').toLowerCase().match(/[a-z][a-z'-]*/g)||[];
+const w1=s=>words(s)[0]||'';
+const partOf=n=>S.parts.find(p=>p.id===n.part);
+const pColor=p=>p?(p.made==='Purchased'?HW:p.color||HW):null;
+const lvlName=n=>{const d=depth(n);return d===0?'Top function':isLeaf(n)?(d===1?'Sub-function, lowest level':'Lowest-level function'):'Sub-function'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================================================================ lint */
+/* levels: fix (must change), chk (look again), nt (consider). Wording follows the ME2110 rules, rewritten for ME1670. */
+function nodeFlags(n){
+  const F=[],add=(sev,s,msg)=>F.push({sev,s,msg});
+  const d=depth(n),v=String(n.verb||'').trim(),vl=v.toLowerCase(),nn=String(n.noun||'').trim(),ctx=String(n.ctx||'').trim(),rest=(nn+' '+ctx).trim(),all=(v+' '+rest).trim();
+  const W=words(all),first=w1(v),lw=all.toLowerCase();
+  if(!v&&!rest){if(d>0)add('chk','Empty','Write what this function does, as a verb and a noun, or delete the box.');return F}
+  if(!v)add('fix','No verb','Start with an action verb. Use the format verb and noun: "Slide along one axis".');
+  let verbExplained=false;
+  const obj=Object.keys(OBJ).find(k=>k.includes(' ')?lw.includes(k):W.includes(k));
+  if(obj){add('fix','Objective, not a function',`"${cap(obj)}" describes how well, not what. A mechanism does not "do" ${obj}. ${OBJ[obj]}`);return F}
+  const userPart=S.parts.find(p=>p.name&&new RegExp('^'+p.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(lw));
+  if(PART2FN[first]||(FORM.test(v)&&!VERBS.has(first))||userPart&&!VERBS.has(first)){const sg=PART2FN[first];
+    add('fix','Part, not a function',`"${cap(v||userPart.name)}" is a part. Ask what the part does${sg?`, for example "${sg}"`:''}, and write that. The part goes in the part tag.`);return F}
+  if(PROCESS.includes(first)){add('fix','Your activity, not a function',`"${cap(first)}" is something you do to make the mechanism. The tree lists what the mechanism does while it works.`);verbExplained=true}
+  if(SUBJECT.includes(first)){add('chk','Has a subject','Drop the subject and start with the verb: "Turn about a fixed pivot", not "The crank turns".');verbExplained=true}
+  if(CONSTRAINT.includes(first)||/\b(less than|more than|no more than|at most|at least|under|within|below|above)\b[^.]*\d/i.test(rest)){add('chk','Constraint, not a function','This is a limit, not something the mechanism does. Part size, volume and part count are project requirements, not functions.');verbExplained=true}
+  if(TARGET.includes(first)){add('chk','Target, not a function',`"${cap(first)}" sets a target. State what the mechanism does, and set the amount later with a dimension.`);verbExplained=true}
+  if(/\b(not|no|don't|doesn't|never|without)\b/i.test(all))add('chk','Negative','State it positively. "Limit slider travel" or "Prevent reverse rotation", not "Not move backward".');
+  if(/^(be|look|feel|seem|appear|become)$/.test(first)){add('chk','Property, not a function',`"${cap(v)} ${nn}" describes a property, not an action. Name what the mechanism does.`);verbExplained=true}
+  if(v&&!nn&&!verbExplained)add('fix','No noun','Add what the verb acts on, or where it acts: "about a fixed pivot", "slider", "rotary input".');
+  if(v&&!verbExplained){
+    if(/ing$/.test(first)&&!VERBS.has(first)){const st=first.slice(0,-3),base=[st+'e',st,st.slice(0,-1)].find(x=>VERBS.has(x));add('chk','Verb form',base?`Use the base form: "${cap(base)}", not "${cap(first)}".`:`Use the base form of the verb, not "${cap(first)}".`)}
+    else if(VAGUE_VERBS.includes(first))add('chk','Vague verb',`"${cap(first)}" could mean almost anything. Use a verb that names the motion or the action: turn, slide, hold, guide, convert.`);
+    else if(!VERBS.has(first)&&/(tion|sion|ment|ness|ity|ance|ence|er|or|ism)$/.test(first))add('chk','Not a verb',`"${cap(first)}" reads as a noun. Start with what happens, for example "Convert" instead of "Conversion".`);
+    else if(!VERBS.has(first))add('nt','Unlisted verb',`"${cap(first)}" is not in the verb list. Check that it names an action, not a part.`);
+  }
+  if(v.split(/\s+/).length>2)add('nt','Long verb','Keep the verb to one word and move the rest into the noun.');
+  if(DESIGN.test(rest)||/^(use|utilize)$/.test(vl))add('fix','How, not what','This says how the function is done. State what must happen, for example "Hold the lid closed", not "Use a magnet".');
+  else if(d<2&&!isLeaf(n)){const m=all.match(FORM);const up=S.parts.find(p=>p.name&&new RegExp('\\b'+p.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(lw));
+    if(m||up)add(d===0?'chk':'nt','Names a part',`"${m?m[0]:up.name}" names a part. ${d===0?'The top function says what the whole mechanism does without naming parts.':'A sub-function reads best when it says what must happen without naming the part that does it.'} Parts appear at the lowest level, in the part tags.`)}
+  const q=[...words(v).slice(1),...words(rest)].filter(w=>QUAL.includes(w));
+  q.forEach(w=>add('chk','Quality word',`"${w}" describes how well, not what. Drop it from the function. How well the mechanism works is what you measure and observe after printing.`));
+  if(/\b(and|while|plus|then)\b|&|\//i.test(rest))add('chk','Two functions','This may hold two functions. Split them into two boxes.');
+  if(VAGUE.test(rest))add('nt','Vague word','Use plain, specific words. A vague word cannot be checked.');
+  if(/\d/.test(all))add(d<2&&!isLeaf(n)?'chk':'nt','Number','Numbers belong in your critical dimensions, not in the function tree.');
+  if(all.split(/\s+/).length>8)add('nt','Long','Shorten it to a verb, a noun, and only the context that matters.');
+  if(d===0&&/\b(needs?|wants?|way to|problem|so that|in order to|because)\b/i.test(all))add('chk','Problem statement','The top function says what the mechanism does: "Convert rotation into straight-line motion", not "A way to turn rotation into motion".');
+  if(n.parent){const p=byId(n.parent);if(p&&fnText(p)&&fnText(p).toLowerCase()===fnText(n).toLowerCase())add('chk','Repeats parent','This repeats the box above it. A lower box says something more specific.');
+    if(fnText(n)&&kids(n.parent).some(k=>k!==n&&fnText(k).toLowerCase()===fnText(n).toLowerCase()))add('chk','Duplicate','The same function appears twice at this level. Merge them.')}
+  const k=kids(n.id).length;
+  if(k===1)add('nt','Single child','Only one function below this one. The functions below a box together do everything that box does, so one child usually repeats its parent or is missing siblings.');
+  if(k>7)add('nt','Many children','More than seven functions below one box. Group some of them under a new sub-function.');
+  if(isLeaf(n)){
+    if(!n.part)add('fix','No part','Every lowest-level function names the part that performs it. Choose the part below.');
+    else if(!partOf(n))add('fix','Missing part','The part tagged here was deleted. Choose another.');
+  }
+  return F;
+}
+const PARTWORDS=/\b(part|piece|thing|component|item)\s*\d*\b|\b(round|square|circular|rectangular|plastic|nylon|small|big|large|top|bottom|left|right|white|black|printed)\b|^\s*(part|piece)\s*\d+\s*$/i;
+function partFlags(p){
+  const F=[],add=(sev,s,msg)=>F.push({sev,s,msg});
+  const nm=String(p.name||'').trim();
+  if(!nm)add('fix','No name','Name the part for what it does: Crank, Slider, Base Plate.');
+  else if(PARTWORDS.test(nm))add('chk','Name by shape or material',`"${nm}" says what the part looks like or is made of. Name what it does.`);
+  if(nm&&S.parts.some(o=>o!==p&&String(o.name||'').trim().toLowerCase()===nm.toLowerCase()))add('fix','Same name twice','Two parts share this name. Every part needs its own name.');
+  if(p.made!=='Purchased'&&S.parts.some(o=>o!==p&&o.made!=='Purchased'&&o.color===p.color))add('chk','Same color twice','Two printed parts share this color, so they read as one part. Give each printed part its own color.');
+  if(nm&&!S.nodes.some(n=>n.part===p.id))add('chk','No function','No function in the tree names this part. If it does something, add that function. If it does nothing, remove it.');
+  return F;
+}
+function treeFlags(){
+  const F=[],add=(sev,s,msg,go)=>F.push({sev,s,msg,go});
+  const r=root(),subs=kids(r.id);
+  if(!fnText(r))add('fix','No top function','Start with one top function written as a verb and a noun, for example "Convert rotation into straight-line motion".',r.id);
+  if(subs.length<2)add('nt','Too few sub-functions','Break the top function into two or more sub-functions until every motion and every connection has a branch.',r.id);
+  const printed=S.parts.filter(p=>p.made!=='Purchased');
+  if(!S.parts.length)add('nt','No parts yet','Add your parts in the Parts view, then tag each lowest-level function with the part that performs it.','parts');
+  else{
+    if(printed.length<3)add('nt','Printed parts','The project needs 3 to 5 printed parts. You have '+printed.length+'.','parts');
+    if(printed.length>5)add('chk','Printed parts','The project allows at most 5 printed parts. You have '+printed.length+'.','parts');
+  }
+  return F;
+}
+function allFlags(){
+  const out=[];
+  S.nodes.forEach(n=>nodeFlags(n).forEach(f=>out.push({...f,id:n.id})));
+  S.parts.forEach(p=>partFlags(p).forEach(f=>out.push({...f,part:p.id})));
+  treeFlags().forEach(f=>out.push(f));
+  return out;
+}
+const SEVN={fix:'Fix',chk:'Check',nt:'Note'};
+const worst=F=>F.some(f=>f.sev==='fix')?'fix':F.some(f=>f.sev==='chk')?'chk':F.length?'nt':'';
+const SEVC={fix:'#b3261e',chk:'#C9A50F',nt:'#1F6FD6'};
+
+/* ================================================================ tree figure (same drawing as the Individual Project figures) */
+function tint(h,k=0.82){const r=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return '#'+r.map(c=>Math.round(c+(255-c)*k).toString(16).padStart(2,'0')).join('')}
+function wrap(t,max){const w=String(t).split(/\s+/).filter(Boolean),L=[];let l='';w.forEach(x=>{if(l&&(l+' '+x).length>max){L.push(l);l=x}else l=l?l+' '+x:x});if(l)L.push(l);return L.length?L:['']}
+function treeSVG(opt={}){
+  const ui=!!opt.ui, o=[], a=x=>o.push(x);
+  const T=(x,y,t,size,extra='')=>a(`<text x="${x}" y="${y}" font-family="Roboto Flex, Roboto, Arial, sans-serif" font-size="${size}" ${extra}>${esc(t)}</text>`);
+  const lines=(x,y,ts,size,lh,extra)=>ts.forEach((t,i)=>T(x,y+i*lh,t,size,extra));
+  const r=root(),subs=kids(r.id);
+  const LW=196,LG=24,SW=300,BG=40,M=40;
+  const label=n=>fnText(n)?cap(fnText(n)):'';
+  // widths of each sub block
+  const GW=58;
+  const blocks=subs.map(s=>{const k=kids(s.id);const n=k.length;return {s,k,w:Math.max(SW,(n?n*LW+(n-1)*LG:LW)+(ui&&n?LG+GW:0)*2)}});
+  if(ui)blocks.push({ghost:true,w:150});
+  let W=blocks.reduce((t,b)=>t+b.w,0)+BG*Math.max(0,blocks.length-1)+2*M; W=Math.max(W,960);
+  const fsizeS=18,fsizeL=17;
+  const subLines=blocks.filter(b=>!b.ghost).map(b=>wrap(label(b.s)||' ',b.k.length?26:19));
+  const subH=Math.max(66,...subLines.map(L=>L.length*24+22));
+  const leafLines=blocks.filter(b=>!b.ghost).flatMap(b=>b.k.map(k=>wrap(label(k)||' ',19)));
+  const leafRowLines=Math.max(2,...leafLines.map(L=>L.length));
+  const leafH=leafRowLines*23+28;
+  const topL=wrap(label(r)||' ',46), topW=Math.min(W-2*M,Math.max(500,Math.max(...topL.map(l=>l.length))*11+60)), topH=Math.max(62,topL.length*26+30);
+  const yTop=24,yBar=yTop+topH+36,ySub=yBar+28,yBar2=ySub+subH+34,yLeaf=yBar2+32;
+  const anyLeafRow=blocks.some(b=>!b.ghost&&(b.k.length||ui))||blocks.some(b=>!b.ghost&&!b.k.length);
+  const H=subs.length?yLeaf+leafH+(ui?56:52):(ui?ySub+subH+28:yTop+topH+24);
+  const pill=(cx,y,t,c,size=15,dashed=false)=>{const w=t.length*size*0.56+28;a(`<rect x="${cx-w/2}" y="${y}" width="${w}" height="${size+14}" rx="${(size+14)/2}" fill="${dashed?'#fff':tint(c,0.35)}" stroke="${c}" stroke-width="1.6"${dashed?' stroke-dasharray="5 4"':''}/>`);T(cx,y+size+3,t,size,`font-weight="${dashed?500:700}" fill="${dashed?'#5E6773':INK}" text-anchor="middle"`)};
+  const nodeOpen=(n,x,y,w,h)=>{if(!ui)return;const F=nodeFlags(n),sv=worst(F);a(`<g class="node${n.id===sel?' sel':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(lvlName(n)+': '+(label(n)||'empty')+(F.length?', '+F.length+' to review':''))}">`);a(`<rect class="ring" x="${x-6}" y="${y-6}" width="${w+12}" height="${h+12}" rx="12"/>`);return sv};
+  const nodeClose=(n,x,y,w,sv)=>{if(!ui)return;if(sv){const F=nodeFlags(n);a(`<circle cx="${x+w-4}" cy="${y+4}" r="11" fill="${SEVC[sv]}" stroke="#fff" stroke-width="2"/>`);T(x+w-4,y+9,String(F.length),13,'font-weight="700" fill="#fff" text-anchor="middle"')}a('</g>')};
+  const leafCard=(n,x,y,w,h,L)=>{const p=partOf(n),c=pColor(p);const sv=nodeOpen(n,x,y,w,h+50);
+    a(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c?tint(c):'#fff'}" stroke="${c||'#9AA2AD'}" stroke-width="${c?3:2}"${c?'':' stroke-dasharray="6 5"'}/>`);
+    const y0=y+h/2-(L.length-1)*11.5+6;lines(x+w/2,y0,L,fsizeL,23,`text-anchor="middle" fill="${label(n)?INK:'#9AA2AD'}"`);
+    if(p)pill(x+w/2,y+h+14,p.name||'Unnamed part',c);else if(ui)pill(x+w/2,y+h+14,'Choose a part','#9AA2AD',14,true);
+    nodeClose(n,x,y,w,sv)};
+  a(`<rect width="${W}" height="${H}" fill="white"/>`);
+  // top
+  const tx=(W-topW)/2;let sv=nodeOpen(r,tx,yTop,topW,topH);
+  a(`<rect x="${tx}" y="${yTop}" width="${topW}" height="${topH}" rx="8" fill="${LIGHT}" stroke="${INK}" stroke-width="2.4"/>`);
+  lines(W/2,yTop+topH/2-(topL.length-1)*13+7,topL.map(t=>t===' '?'':t),21,26,`font-weight="700" text-anchor="middle" fill="${label(r)?INK:'#9AA2AD'}"`);
+  if(!label(r)&&ui)T(W/2,yTop+topH/2+7,'Top function: click to write it',19,'text-anchor="middle" fill="#9AA2AD" font-style="italic"');
+  nodeClose(r,tx,yTop,topW,sv);
+  // sub row
+  let x=M+(W-2*M-(blocks.reduce((t,b)=>t+b.w,0)+BG*Math.max(0,blocks.length-1)))/2;
+  const centers=[];
+  blocks.forEach(b=>{b.x=x;b.cx=x+b.w/2;centers.push(b.cx);x+=b.w+BG});
+  const real=blocks.filter(b=>!b.ghost);
+  if(real.length){const xs=real.map(b=>b.cx);a(`<line x1="${W/2}" y1="${yTop+topH}" x2="${W/2}" y2="${yBar}" stroke="${INK}" stroke-width="1.6"/>`);
+    a(`<line x1="${Math.min(W/2,...xs)}" y1="${yBar}" x2="${Math.max(W/2,...xs)}" y2="${yBar}" stroke="${INK}" stroke-width="1.6"/>`)}
+  blocks.forEach((b,bi)=>{
+    if(b.ghost){a(`<g class="ghost" data-add="sub" tabindex="0" role="button" aria-label="Add a sub-function"><title>Add a sub-function</title><rect x="${b.x}" y="${ySub}" width="${b.w}" height="${subH}" rx="8"/>`);T(b.cx,ySub+subH/2+5,'+ Sub-function',15,'text-anchor="middle"');a('</g>');return}
+    const s=b.s,L=wrap(label(s)||' ',b.k.length?26:19);
+    a(`<line x1="${b.cx}" y1="${yBar}" x2="${b.cx}" y2="${ySub}" stroke="${INK}" stroke-width="1.6"/>`);
+    if(!b.k.length){ // a sub-function with nothing below is itself lowest level: drawn as a part card
+      const w=Math.min(b.w,260);leafCard(s,b.cx-w/2,ySub,w,subH,L);
+      if(ui){a(`<g class="ghost" data-add="leaf" data-p="${s.id}" tabindex="0" role="button" aria-label="Add a function below ${esc(label(s)||'this sub-function')}"><rect x="${b.cx-98}" y="${yLeaf}" width="196" height="${leafH}" rx="8"/>`);T(b.cx,yLeaf+leafH/2+5,'+ Function below',15,'text-anchor="middle"');a('</g>')}
+      return}
+    sv=nodeOpen(s,b.cx-SW/2,ySub,SW,subH);
+    a(`<rect x="${b.cx-SW/2}" y="${ySub}" width="${SW}" height="${subH}" rx="8" fill="white" stroke="${INK}" stroke-width="2"/>`);
+    lines(b.cx,ySub+subH/2-(L.length-1)*12+7,L,fsizeS,24,`text-anchor="middle" fill="${label(s)?INK:'#9AA2AD'}"`);
+    nodeClose(s,b.cx-SW/2,ySub,SW,sv);
+    const n=b.k.length,span=n*LW+(n-1)*LG,x0=b.cx-span/2+LW/2;
+    const lx=b.k.map((k,i)=>x0+i*(LW+LG));
+    a(`<line x1="${b.cx}" y1="${ySub+subH}" x2="${b.cx}" y2="${yBar2}" stroke="${INK}" stroke-width="1.6"/>`);
+    a(`<line x1="${Math.min(b.cx,...lx)}" y1="${yBar2}" x2="${Math.max(b.cx,...lx)}" y2="${yBar2}" stroke="${INK}" stroke-width="1.6"/>`);
+    b.k.forEach((k,i)=>{const cx=lx[i];a(`<line x1="${cx}" y1="${yBar2}" x2="${cx}" y2="${yLeaf}" stroke="${INK}" stroke-width="1.6"/>`);
+      leafCard(k,cx-(LW-0)/2,yLeaf,LW,leafH,wrap(label(k)||' ',19))});
+    if(ui){const gx=x0+(b.k.length-1)*(LW+LG)+LW/2+LG;a(`<g class="ghost" data-add="leaf" data-p="${s.id}" tabindex="0" role="button" aria-label="Add a function below ${esc(label(s)||'this sub-function')}"><title>Add a function</title><rect x="${gx}" y="${yLeaf}" width="${GW}" height="${leafH}" rx="8"/>`);T(gx+GW/2,yLeaf+leafH/2+9,'+',26,'text-anchor="middle"');a('</g>')}
+  });
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o.join('')}</svg>`,W,H};
+}
+
+/* ================================================================ text versions */
+function textVersion(){
+  const r=root(),L=[];
+  L.push('Text version of the function tree');
+  L.push('');
+  L.push('Top function: '+(cap(fnText(r))||'(not written yet)')+'.');
+  kids(r.id).forEach(s=>{const k=kids(s.id);const ps=p=>p?` (${p.name}${p.made==='Purchased'?', purchased':''})`:'';
+    if(!k.length){L.push('* '+(cap(fnText(s))||'(empty)')+ps(partOf(s))+'.');return}
+    L.push('* '+(cap(fnText(s))||'(empty)')+'. Then: '+k.map(n=>(cap(fnText(n))||'(empty)')+ps(partOf(n))).join('; ')+'.')});
+  return L.join('\n');
+}
+
+/* ================================================================ rendering */
+const $=id=>document.getElementById(id);
+function card(sev,title,msg,extra=''){return `<div class="nc ${sev}${extra}"><b>${esc(title)}.</b>${msg}</div>`}
+function renderSummary(){
+  const F=allFlags(),c={fix:0,chk:0,nt:0};F.forEach(f=>c[f.sev]++);
+  const lf=leaves().length,pc=S.parts.length;
+  $('sum').innerHTML=`<span class="t"><b>${lf}</b> lowest-level function${lf===1?'':'s'}, <b>${pc}</b> part${pc===1?'':'s'}</span>`+
+   (F.length?`${c.fix?`<span class="chip fix">${c.fix} to fix</span>`:''}${c.chk?`<span class="chip chk">${c.chk} to check</span>`:''}${c.nt?`<span class="chip nt">${c.nt} note${c.nt>1?'s':''}</span>`:''}<button class="btn" id="next">Next item</button>`:`<span class="chip ok">No issues found</span>`);
+  const nb=$('next');if(nb)nb.onclick=()=>{const order={fix:0,chk:1,nt:2};const L=F.slice().sort((a,b)=>order[a.sev]-order[b.sev]);
+    const ids=L.map(f=>f.id||f.part||f.go);const cur=ids.indexOf(sel);const f=L[(cur+1)%L.length]||L[0];go(f)};
+}
+function go(f){if(f.part||f.go==='parts'){setView('parts');return}const id=f.id||f.go;if(id&&byId(id)){setView('tree');select(id)}}
+function renderTree(){
+  const {svg,W}=treeSVG({ui:true});
+  const st=$('stage');const sx=st.scrollLeft;st.innerHTML=svg;
+  const el=st.querySelector('svg');const avail=st.clientWidth-8;const sc=Math.max(Math.min(avail/W,1),0.46);
+  el.setAttribute('width',Math.round(W*sc));el.removeAttribute('height');el.style.height='auto';st.scrollLeft=sx;
+  st.querySelectorAll('.node').forEach(g=>{g.onclick=()=>select(g.dataset.id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(g.dataset.id,true)}}});
+  st.querySelectorAll('.ghost').forEach(g=>{const f=()=>{g.dataset.add==='sub'?addChild(root().id):addChild(g.dataset.p)};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+}
+function renderEditor(){
+  const n=byId(sel);const ed=$('ed'),nn=$('nnotes');
+  if(!n){ed.innerHTML='';nn.innerHTML='';return}
+  const d=depth(n),leaf=isLeaf(n),r=root();
+  const partOpts=S.parts.map(p=>`<option value="${p.id}"${p.id===n.part?' selected':''}>${esc(p.name||'Unnamed part')}${p.made==='Purchased'?' (purchased)':''}</option>`).join('');
+  ed.innerHTML=`<p class="lvl">${lvlName(n)}</p>
+   <p class="stmt">${fnText(n)?esc(cap(fnText(n))):'<span class="ph">Write the function as a verb and a noun</span>'}${leaf&&partOf(n)?` <span style="color:var(--ink2);font-weight:500">(${esc(partOf(n).name)})</span>`:''}</p>
+   <div class="fields">
+     <label>Verb<input id="fV" value="${esc(n.verb)}" placeholder="${d===0?'Convert':leaf?'Slide':'Produce'}" autocomplete="off"></label>
+     <label>Noun<input id="fN" value="${esc(n.noun)}" placeholder="${d===0?'rotation':leaf?'along one axis':'linear motion'}" autocomplete="off"></label>
+     <label>Context (optional)<input id="fC" value="${esc(n.ctx)}" placeholder="${d===0?'into straight-line motion':''}" autocomplete="off"></label>
+     ${leaf?`<label>Part that performs it<select id="fP"><option value="">Choose a part</option>${partOpts}<option value="__new">+ New part...</option></select></label>`:'<span></span>'}
+   </div>
+   <div class="acts">
+     ${d<2?`<button class="btn" id="aChild">+ Function below</button>`:''}
+     ${d>0?`<button class="btn" id="aSib">+ ${d===1?'Sub-function':'Function'} beside</button><button class="btn" id="mL" aria-label="Move left">Move left</button><button class="btn" id="mR" aria-label="Move right">Move right</button><button class="btn del" id="del">Delete</button>`:''}
+   </div>`;
+  const upd=()=>{n.verb=$('fV').value;n.noun=$('fN').value;n.ctx=$('fC').value;persist();renderTree();renderSummary();renderNotes();
+    ed.querySelector('.stmt').innerHTML=fnText(n)?esc(cap(fnText(n)))+(leaf&&partOf(n)?` <span style="color:var(--ink2);font-weight:500">(${esc(partOf(n).name)})</span>`:''):'<span class="ph">Write the function as a verb and a noun</span>'};
+  ['fV','fN','fC'].forEach(i=>{$(i).oninput=upd;$(i).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const nx={fV:'fN',fN:'fC',fC:null}[i];nx?$(nx).focus():$(i).blur()}}});
+  if($('fP'))$('fP').onchange=e=>{if(e.target.value==='__new'){const p=newPart();n.part=p.id;persist();setView('parts');setTimeout(()=>{const inp=document.querySelector(`[data-pn="${p.id}"]`);if(inp)inp.focus()},30);return}n.part=e.target.value;persist();refresh()};
+  if($('aChild'))$('aChild').onclick=()=>addChild(n.id);
+  if($('aSib'))$('aSib').onclick=()=>addChild(n.parent,n.id);
+  if($('mL'))$('mL').onclick=()=>move(n,-1);
+  if($('mR'))$('mR').onclick=()=>move(n,1);
+  if($('del'))$('del').onclick=()=>del(n);
+  renderNotes();
+}
+function renderNotes(){
+  const n=byId(sel),nn=$('nnotes');if(!n){nn.innerHTML='';return}
+  const F=nodeFlags(n);let h='';
+  F.forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg)));
+  if(!F.length&&fnText(n))h+=card('ok','Looks good',' This function reads as a verb and a noun.');
+  if(isLeaf(n)){const k=cdKind(n);if(k){const r=CDROWS[k];h+=card('pro','Critical dimensions',` This reads as "${esc(r.name.toLowerCase())}". Fit: ${esc(r.fit.toLowerCase())}. Motion or location: ${esc(r.mot.charAt(0).toLowerCase()+r.mot.slice(1))}. <button class="lk" data-v="cd">Fill in the critical dimensions</button>`)}}
+  if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Write one top function: what the whole mechanism does, as a verb and a noun.</li><li>Add sub-functions until every motion and every connection has a branch.</li><li>Add the lowest-level functions below each one, and tag each with the part that performs it.</li><li>Fill in the critical dimensions for each lowest-level function, then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`);
+  const T=treeFlags();if(T.length)h+='<h2 class="sub" style="margin:6px 0 0">Whole tree</h2>'+T.map(f=>card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg),' go')).join('');
+  nn.innerHTML=h;
+  nn.querySelectorAll('.lk[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  if($('ex1'))$('ex1').onclick=loadExample;
+  nn.querySelectorAll('.nc.go').forEach((c,i)=>c.onclick=()=>go(T[i]));
+}
+function renderParts(){
+  const tb=$('ptb');
+  tb.innerHTML=S.parts.map(p=>{const c=pColor(p),fns=S.nodes.filter(n=>n.part===p.id).map(n=>cap(fnText(n))||'(empty function)');
+    return `<tr><td><button class="sw" data-sw="${p.id}" style="background:${c}" aria-label="Color for ${esc(p.name||'this part')}" ${p.made==='Purchased'?'disabled title="Purchased hardware is gray"':''}></button>
+      ${p.made==='Purchased'?'':`<div class="pal" data-pal="${p.id}" hidden>${PALETTE.map(([nm,h])=>`<button data-c="${h}" style="background:${h}" title="${nm}" aria-label="${nm}" aria-pressed="${h===p.color}"></button>`).join('')}<input type="color" value="${p.color}" aria-label="Other color" style="width:26px;height:26px;padding:0;border:0"></div>`}</td>
+      <td><input data-pn="${p.id}" value="${esc(p.name)}" placeholder="Crank" aria-label="Term"></td>
+      <td><input data-pd="${p.id}" value="${esc(p.does||'')}" placeholder="Turns about a fixed pivot" aria-label="What it does"></td>
+      <td><select data-pm="${p.id}" aria-label="Made by"><option${p.made!=='Purchased'?' selected':''}>Printed</option><option${p.made==='Purchased'?' selected':''}>Purchased</option></select></td>
+      <td class="hide fnlist">${fns.length?fns.map(esc).join('<br>'):'None yet'}</td>
+      <td><button class="btn del" data-px="${p.id}" aria-label="Delete ${esc(p.name||'part')}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="6" style="color:var(--ink3)">No parts yet. Add one, or load the slider crank example from the Export view.</td></tr>';
+  tb.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const pal=tb.querySelector(`[data-pal="${b.dataset.sw}"]`);if(pal)pal.hidden=!pal.hidden});
+  tb.querySelectorAll('[data-pal]').forEach(pal=>{const p=S.parts.find(x=>x.id===pal.dataset.pal);
+    pal.querySelectorAll('button').forEach(b=>b.onclick=()=>{p.color=b.dataset.c;persist();renderParts();renderSummary()});
+    pal.querySelector('input').onchange=e=>{p.color=e.target.value.toUpperCase();persist();renderParts();renderSummary()}});
+  tb.querySelectorAll('[data-pn]').forEach(i=>i.oninput=()=>{S.parts.find(x=>x.id===i.dataset.pn).name=i.value;persist();renderSummary();renderPartNotes()});
+  tb.querySelectorAll('[data-pd]').forEach(i=>i.oninput=()=>{S.parts.find(x=>x.id===i.dataset.pd).does=i.value;persist()});
+  tb.querySelectorAll('[data-pm]').forEach(i=>i.onchange=()=>{S.parts.find(x=>x.id===i.dataset.pm).made=i.value;persist();renderParts();renderSummary()});
+  tb.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{const p=S.parts.find(x=>x.id===b.dataset.px);const used=S.nodes.filter(n=>n.part===p.id).length;
+    if(used&&!confirm(`${p.name||'This part'} is tagged on ${used} function${used>1?'s':''}. Delete it anyway?`))return;
+    S.parts=S.parts.filter(x=>x!==p);S.nodes.forEach(n=>{if(n.part===p.id)n.part=''});persist();renderParts();renderSummary()});
+  renderPartNotes();
+}
+function renderPartNotes(){
+  let h='';S.parts.forEach(p=>partFlags(p).forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+(p.name||'Unnamed part')+', '+f.s.toLowerCase(),' '+esc(f.msg))));
+  treeFlags().filter(f=>f.go==='parts').forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg)));
+  $('pnotes').innerHTML=h;
+}
+function cdNotes(n){const c=n.cd||{},o=[];
+  if(!String(c.ifc||'').trim())o.push(['nt','Name the interface: both features that meet.']);
+  else if(!/\b(and|with|on|in|between)\b|,|\//i.test(c.ifc))o.push(['chk','Name both mating features, never just one. A clearance needs both.']);
+  if(!String(c.fit||'').trim())o.push(['nt','Name the fit: clearance, interference or contact, and between what.']);
+  if(['slide','turn','follow','convert'].includes(cdKind(n))&&!String(c.mot||'').trim())o.push(['nt','This function moves something. Name the travel and the dimension that sets it.']);
+  if(!String(c.intent||'').trim())o.push(['nt','Say what the fit must allow, and what goes wrong if it is too small or too large.']);
+  else if(!/\b(too|more|less|larger|smaller|wobble|play|bind|rock|loose|tight)\b/i.test(c.intent))o.push(['nt','Also say what too much or too little would cost, so a reader knows why you did not simply make it bigger.']);
+  return o}
+function renderCd(){
+  const L=leaves();
+  $('cdb').innerHTML=L.map(n=>{const p=partOf(n),c=pColor(p),k=cdKind(n),r=CDROWS[k]||{fit:'Clearance, interference or contact between the two features',mot:'The distance or angle it travels, if it moves something'};const cd=n.cd||{};
+    const ta=(f,ph,lab)=>`<td><textarea data-cd="${n.id}" data-f="${f}" placeholder="${esc(ph)}" aria-label="${lab} for ${esc(cap(fnText(n))||'this function')}">${esc(cd[f]||'')}</textarea></td>`;
+    const notes=cdNotes(n);
+    return `<tr><td class="fn">${c?`<i style="background:${c}"></i>`:''}${esc(cap(fnText(n))||'(empty function)')}<div style="font-weight:500;color:var(--ink2)">${p?esc(p.name):'<span style="color:var(--red)">No part yet</span>'}</div>${k?`<div class="rown" style="font-weight:500;color:var(--ink2)">Reads as: ${esc(r.name.toLowerCase())}</div>`:''}
+      <div class="rown">${notes.map(([s,m])=>`<div class="nc ${s}" style="padding:2px 7px">${esc(m)}</div>`).join('')}</div></td>
+      ${ta('ifc',p?`${p.name} feature and the feature it meets`:'Feature A and feature B','Interface')}${ta('fit',r.fit,'Fit')}${ta('mot',r.mot,'Motion')}${ta('intent','What it must allow, and what too small or too large would cost','Intent')}</tr>`}).join('')||'<tr><td colspan="5" style="color:var(--ink3)">Add lowest-level functions in the Tree view first.</td></tr>';
+  $('cdb').querySelectorAll('textarea').forEach(t=>{const g=()=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};g();t.addEventListener('input',g);t.oninput=()=>{const n=byId(t.dataset.cd);n.cd=n.cd||{};n.cd[t.dataset.f]=t.value;persist()};t.onblur=()=>{renderCd();renderSummary()}});
+}
+async function renderExport(){
+  $('txt').textContent=textVersion();
+  const url=await pngURL(1);$('prev').src=url;$('prev').alt=textVersion().replace(/\n+/g,' ');
+}
+function renderAll(){renderSummary();if(view==='tree'){renderTree();renderEditor()}if(view==='parts')renderParts();if(view==='cd')renderCd();if(view==='export')renderExport()}
+const refresh=renderAll;
+
+/* ================================================================ actions */
+function select(id,focus){sel=id;renderTree();renderEditor();if(focus!==false){const f=$('fV');if(f&&focus)f.focus()}}
+function addChild(pid,afterId){const n={id:uid('n'),parent:pid,verb:'',noun:'',ctx:'',part:'',cd:{}};
+  if(afterId){const i=S.nodes.findIndex(x=>x.id===afterId);S.nodes.splice(i+1+fnDescendants(afterId).length,0,n)}else S.nodes.push(n);
+  persist();sel=n.id;renderSummary();renderTree();renderEditor();const f=$('fV');if(f)f.focus()}
+function fnDescendants(id){const out=[];const w=i=>kids(i).forEach(k=>{out.push(k);w(k.id)});w(id);return out}
+function move(n,dir){const sib=kids(n.parent),i=sib.indexOf(n),j=i+dir;if(j<0||j>=sib.length)return;
+  const a=S.nodes.indexOf(n),b=S.nodes.indexOf(sib[j]);[S.nodes[a],S.nodes[b]]=[S.nodes[b],S.nodes[a]];persist();renderTree();renderEditor()}
+function del(n){const d=fnDescendants(n.id);if(d.length&&!confirm(`Delete this function and the ${d.length} below it?`))return;
+  const gone=new Set([n.id,...d.map(x=>x.id)]);const par=n.parent;S.nodes=S.nodes.filter(x=>!gone.has(x.id));sel=par;persist();refresh()}
+function newPart(){const used=new Set(S.parts.map(p=>p.color));const c=(PALETTE.find(([,h])=>!used.has(h))||PALETTE[S.parts.length%5])[1];
+  const p={id:uid('p'),name:'',does:'',made:'Printed',color:c};S.parts.push(p);return p}
+function setView(v){view=v;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));renderAll()}
+function loadExample(){if(fnText(root())&&!confirm('Replace your tree with the slider crank example? Save yours as a file first if you want to keep it.'))return;
+  S=example();sel=root().id;persist();setView('tree');toast('Slider crank example loaded')}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function pngURL(scale=2){return new Promise(res=>{const {svg,W,H}=treeSVG();const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;const x=c.getContext('2d');x.scale(scale,scale);x.drawImage(img,0,0);res(c.toDataURL('image/png'))};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+async function copyRich(htmlStr,plain){try{if(window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([htmlStr],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})})]);return true}
+  await navigator.clipboard.writeText(plain);return true}catch(e){return false}}
+const TB='border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt',TD='border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left';
+function cdTable(){const L=leaves();const h=['Function (part)','Interface','Fit','Motion','Intent'];
+  const rows=L.map(n=>{const p=partOf(n),cd=n.cd||{};return [(cap(fnText(n))||'')+(p?` (${p.name})`:''),cd.ifc||'',cd.fit||'',cd.mot||'',cd.intent||'']});
+  return {html:`<table style="${TB}"><thead><tr>${h.map(x=>`<th style="${TD}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td style="${TD}">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+    plain:[h,...rows].map(r=>r.join('\t')).join('\n')}}
+function termTable(){const h=['Color','Term','What it does','Made by'];
+  const rows=S.parts.map(p=>[pColor(p),p.name||'',p.does||'',p.made==='Purchased'?'Purchased':'Printed']);
+  return {html:`<table style="${TB}"><thead><tr>${h.map(x=>`<th style="${TD}">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td style="${TD};background:${r[0]};width:40px">&nbsp;</td>${r.slice(1).map(x=>`<td style="${TD}">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
+    plain:[h.slice(1),...rows.map(r=>r.slice(1))].map(r=>r.join('\t')).join('\n')}}
+
+/* ================================================================ wiring */
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('addPart').onclick=()=>{const p=newPart();persist();renderParts();renderSummary();const i=document.querySelector(`[data-pn="${p.id}"]`);if(i)i.focus()};
+$('copyCd').onclick=async()=>{const t=cdTable();toast(await copyRich(t.html,t.plain)?'Table copied. Paste it into Word.':'Copy failed. Select the table and copy it.')};
+$('cpTerm').onclick=async()=>{const t=termTable();toast(await copyRich(t.html,t.plain)?'Terminology table copied':'Copy failed')};
+$('cpTxt').onclick=async()=>{toast(await copyRich('<p>'+esc(textVersion()).replace(/\n/g,'<br>')+'</p>',textVersion())?'Text version copied':'Copy failed')};
+$('dlPng').onclick=async()=>{const u=await pngURL(2);const b=await (await fetch(u)).blob();download('function-tree.png',b)};
+$('dlSvg').onclick=()=>download('function-tree.svg',new Blob([treeSVG().svg],{type:'image/svg+xml'}));
+$('save').onclick=()=>download('function-tree.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.nodes)||!Array.isArray(d.parts)||!d.nodes.some(n=>!n.parent))throw 0;S=d;sel=root().id;persist();setView('tree');toast('Opened '+f.name)}catch(x){toast('That file is not a function tree')}});e.target.value=''};
+$('example').onclick=loadExample;
+$('reset').onclick=()=>{if(!confirm('Clear the tree and the parts and start over? Save as a file first if you want to keep them.'))return;S=blank();sel=root().id;persist();setView('tree')};
+document.addEventListener('keydown',e=>{if(view!=='tree'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='Delete'||e.key==='Backspace'){const n=byId(sel);if(n&&n.parent){e.preventDefault();del(n)}}});
+// full screen, shown only where the browser allows it (as in the click-through player)
+const app=$('app'),fsb=$('fs'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){fsb.hidden=false;fsb.onclick=()=>{fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(app.requestFullscreen||app.webkitRequestFullscreen).call(app)};
+  document.addEventListener('fullscreenchange',()=>{fsb.textContent=fsEl()?'Exit full screen':'Full screen';renderTree()})}
+window.addEventListener('resize',()=>{if(view==='tree')renderTree()});
+renderAll();
+</script>
+</body>
+</html>
