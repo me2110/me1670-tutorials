@@ -31,17 +31,15 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <header><p class="kicker">ME1670 &middot; Best practices</p><h1>Engineering Drawing Best Practices</h1></header>
 <article>
 <h2>Who reads your drawing?</h2>
-<p>Write every drawing as if it is going to a vendor who has never seen your model. They will quote, make, and inspect your part using only what is on the page.</p>
-<p>Drafting conventions exist to reduce the vendor's cognitive load. When every view and dimension is where they expect it, they can read the part without stopping to figure out what you meant. If they have to stop, they have to call you, and that costs time and money. A drawing that asks for better precision than the vendor can hold or that does not say how tightly an important feature has to be held looks naive at best, or leads to you overpaying for parts to be made more precisely than your design requires.</p>
-<p>In this course the vendor is a specific one: The Woodruff School's in-house 3D printing service. But every drawing is made with a specific vendor in mind.</p>
-<p>The vendor's capabilities set the expectations for each drawing. In ME1670, the SLS printing process has specific design requirements and capabilities which should be considered for each feature:</p>
+<p>All communication starts with understanding your audience. For a drawing, that audience is the vendor who will make the part. For the individual project, that vendor is the Woodruff School's in-house 3D printing service. They will quote, make, and inspect your part using only what is on the page.</p>
+<p>Their SLS printing process sets these limits for each feature:</p>
 <ul>
 <li>Smallest feature: about 0.5 mm (.020 in).</li>
 <li>Tolerance (variability, not clearance): about ±0.1 mm (±.004 in) in both size AND position (and don't forget that size and location tolerances stack).</li>
 <li>Wall thickness: 1 to 4 mm (.039 to .156 in)</li>
 </ul>
 <h2>A drawing is a design</h2>
-<p>You designed the part. Now you are designing the page that explains it. Every view you choose and every dimension you place is a decision about what the reader needs to know and what you want them to notice first. Your design intent, meaning what the part has to do and which features make it do that, should be visible on the sheet.</p>
+<p>Your design intent, meaning what the part has to do and which features make it do that, should be visible on the sheet.</p>
 <p>An experienced reader picks up a drawing in a predictable way.</p>
 <ol>
 <li><strong>First impression.</strong> They take in the whole sheet. What is this part? Is the page clean or cluttered? Where are the features that matter?</li>
@@ -58,6 +56,9 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <li><strong>Dimension what the function depends on.</strong> When two features work together, such as two shaft holes that set a gear center distance, give that relationship directly as one dimension. <em>Ask yourself: what are the two or three values this part's job depends on, and is each one a single dimension on the sheet?</em></li>
 <li><strong>Match precision to the vendor.</strong> Decide which sizes and locations have to be controlled, and say how tightly. Everything else gets a clean, rounded value. <em>Ask yourself: does the drawing tell the vendor which features matter?</em></li>
 </ol>
+
+<p>More dimensions do not make a better drawing. When every possible dimension is on the sheet, the few that matter get buried, and the reader cannot even see the shape of the part. If the drawing fails to communicate, none of its dimensions get communicated, including the important ones. Every view must communicate. If the part needs more views to be fully defined, use more views. A small but complex part may need several sheets, and that is fine. What is not fine is letting the complexity erase the usefulness of the drawing.<br><img style="max-width: 100%; height: auto;" src="img/dimension_spam_knight.png" alt="Two drawings of the same classic chess knight in side view, facing right. The first, marked avoid, carries a dimension from the left edge and from the base to every vertex of the profile, plus radii and an angle on every curve, stacked above, below, beside and through the part until the outline can barely be seen. The second, marked preferred, gives only the base width 40, overall width 47 to the muzzle, overall height 68 to the ear tip, base rim height 4, and the eye hole, diameter 3 thru, located 33 from the left edge and 55 from the base, with a detail circle labeled A around the head and the note: head profile dimensioned in Detail A, on sheet 2." width="900" height="682" loading="lazy"></p>
+<p>The preferred view shows only the overall sizes and the eye hole, because that is all one view can show clearly. The head profile still needs to be defined. Give it its own views, such as enlarged details, sections, or a second sheet, and make each one as readable as this one. "Per CAD model" is not a substitute for dimensioning the part.</p>
 
 <h2>Detailed Practices</h2>
 <p><span style="color: #03893d;"><span>When in doubt, reference ANSI/ASME Y14.5 or the </span><a href="https://www.gtri.gatech.edu/pdfs/MSD_Drafting_Standards_for_GTRI_9_1_2011_updated_12_16.pdf" target="_blank"><span>GTRI Drafting Guidelines</span></span></a><span>&nbsp;(which are based on ANSI Y14.5).</span></span></p>

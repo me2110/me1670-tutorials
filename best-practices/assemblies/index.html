@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SolidWorks Assembly Dos and Don'ts | ME1670</title>
+<title>SolidWorks Assembly Dos and Don&#39;ts | ME1670</title>
 <meta name="description" content="SolidWorks Assembly Dos and Don'ts, a best practices reference for ME1670 Introduction to Engineering Graphics and Design at Georgia Tech.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <article>
 <p><img src="img/swi_standard__new.png" alt="New icon" width="20" height="20" style="vertical-align: middle; margin-right: 4px;" loading="lazy"><strong>New to mates?</strong> Start with <a href="../../best-practices/mates/">Introduction to Mates</a>, which shows what each mate removes and how to pick faces well.</p>
 <p>An assembly is a second layer of design intent. Mates say how parts relate, and good mates keep saying it when the parts change. The same habits from the <strong>Part Modeling Dos and Don'ts</strong> apply here. Keep it simple, tie things to stable references, and test what you built. Parts that were modeled with their origins where the function is will mate quickly and reliably.</p>
-<h2>1. Placing Parts</h2>
+<h2>Placing Parts</h2>
 <h3>1. Anchor the base part to the assembly planes</h3>
 <p>Mate the first component's Front, Top and Right planes to the assembly's planes, or its origin to the assembly origin. That fully defines it with no Fix needed, and you can move it later by editing a mate.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_anchor.png" alt="Avoid, a base plate Fixed at an angle, its own origin and planes shown in orange well away from the assembly origin and planes shown in blue, with an empty Mates folder. Preferred, the part origin and planes coincide with the assembly origin and planes, held by three Coincident mates to the Front, Top and Right planes." width="900" height="390" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
@@ -49,7 +49,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <h3>5. Fully define everything except the motion you want</h3>
 <p>No component should show (-) unless it is meant to move. A moving part keeps exactly the degrees of freedom the mechanism needs, and no more.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_dof.png" alt="A hinge with two leaves whose knuckles sit side by side on the pin. Avoid, held only by a Concentric mate, with a green arrow showing it rotates and red arrows showing the moving leaf can also slide along the pin, shown slid apart. Preferred, Concentric plus Coincident between the knuckle ends, with only the rotation arrow." width="900" height="390" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
-<h2>2. Mates</h2>
+<h2>Mates</h2>
 <h3>6. Select faces, planes or axes, never edges</h3>
 <p>When you apply a mate, pick faces, planes or axes. An edge is a thin target that is easy to miss, and it is replaced whenever a chamfer or fillet touches it, which breaks every mate that used it. A face is a large target and survives those edits. Press X to turn on the <img src="img/swi_selection_filter__filter_faces.png" alt="" width="20" height="20" style="vertical-align: middle; margin-right: 4px;">Faces filter, and check that Mate Selections says Face, not Edge.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_edge_face.png" alt="Two views of a stepped ring like the Spring Seat. Avoid, the circular edge of its hole is selected for a mate, shown as a thin blue line and circled in red, and Mate Selections lists Edge&lt;1&gt;@Spring Seat-1 in red. Preferred, the round face of the hole is selected, shaded blue, and Mate Selections lists Face&lt;1&gt;@Spring Seat-1 in green." width="900" height="403" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
@@ -71,7 +71,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <h3>12. No redundant or conflicting mates</h3>
 <p>Each mate removes degrees of freedom once. Duplicates make the assembly over defined and fragile. Fix mate errors as soon as they appear, and never suppress a mate to hide a conflict.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_redundant.png" alt="Avoid, a Mates folder with three Coincident mates plus a Parallel1 mate in red, and the assembly Over Defined. Preferred, the same three Coincident mates only, Fully Defined." width="900" height="349" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
-<h2>3. Structure</h2>
+<h2>Structure</h2>
 <h3>13. Use subassemblies for things that move or ship together</h3>
 <p>The coilover is a subassembly inside the suspension. Make it Flexible when its internal motion needs to work in the top-level assembly.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_subassemblies.png" alt="Avoid, a suspension tree with twelve parts and 34 mates all at the top level. Preferred, the six coilover parts and their 14 mates grouped in a Flexible Coilover subassembly, leaving 12 mates at the top level." width="900" height="416" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
@@ -87,7 +87,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_in_context_move.png" alt="Three steps. 1, a bracket whose hole was converted in context from a shaft in another part. 2, the bracket dragged 20 mm to the right, its hole moving with it. 3, after rebuild, the hole jumps back onto the shaft and sits off center in the bracket, circled in red, with a dashed circle where it was. Labeled Bracket.SLDPRT itself changed." width="900" height="376" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_in_context.png" alt="Avoid, a tree where the Bracket and its features show external reference arrows, one with a question mark because the referenced part is not open. Preferred, the same tree with no external references, and a shared global variable Shaft_D equal to 12." width="900" height="336" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
 <div style="border-left: 6px solid #1f5fbf; padding: 8px 14px; background-color: #E8F0FB; margin-bottom: 18px;"><p style="margin: 0;"><strong>Pro tip.</strong> When you do model in context, keep the components those references come from fully defined, so they never move. To see the mechanism move, insert another copy of the moving part and give it only the mates its motion needs. That copy can be dragged freely without touching the references that drive the other parts.</p></div>
-<h2>4. Check It</h2>
+<h2>Check It</h2>
 <h3>17. Test it before you trust it</h3>
 <p>Drag moving parts through their full range, then run <img src="img/swi_assembly__interference_detection.png" alt="Interference Detection icon" width="20" height="20" style="vertical-align: middle; margin-right: 4px;" loading="lazy"><strong>Interference Detection</strong>. An assembly that only looks right in one position isn't done.</p>
 <p style="margin: 6px 0 18px 0;"><img src="img/asm_motion_test.png" alt="A slider-crank shown at 180, 90 and 0 degrees. The first two positions look fine. At 0 degrees the slider overlaps the stop block, shaded red and labeled 1 interference found." width="900" height="376" style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" loading="lazy"></p>
