@@ -134,6 +134,33 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cov .no b{color:var(--ink3)}
 
 .view{display:none}.view.on{display:block}
+/* glossary */
+.gdet{display:grid;grid-template-columns:minmax(260px,1.1fr) 1fr;gap:14px;padding:12px 14px;border-bottom:1px solid var(--rule)}
+.gdet .vw{position:relative;background:var(--fill);border-radius:10px;height:270px;overflow:hidden}
+.gdet .vw canvas{display:block;cursor:grab}
+.gdet .vw .vc{position:absolute;left:8px;bottom:8px;display:flex;gap:4px;flex-wrap:wrap}
+.gdet .vw .vc button{min-height:26px;font-size:12.5px;padding:0 9px;background:#fff}
+.gdet .vw .vc button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gdet .vw .none{display:grid;place-items:center;height:100%;color:var(--ink3);font-size:13.5px;text-align:center;padding:20px}
+.gdet h2{margin:0;font-size:22px;line-height:1.2}
+.gdet .fam{font-size:12.5px;font-weight:650;color:var(--ink2);margin:0 0 2px}
+.gdet p{margin:6px 0;font-size:14px}
+.gdet .ex{color:var(--ink2);font-size:13.5px}
+.gbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px 4px}
+.gbar input{border:1px solid #cfd4da;border-radius:8px;padding:5px 10px;min-height:32px;flex:0 1 260px}
+.gfam{display:flex;gap:4px;flex-wrap:wrap}
+.gfam button{border:1px solid var(--rule);background:#fff;border-radius:99px;padding:1px 10px;font-size:12.5px;cursor:pointer;min-height:26px;color:var(--ink2)}
+.gfam button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px 14px 14px}
+.gcard{border:1px solid var(--rule);background:#fff;border-radius:9px;padding:6px 8px 8px;cursor:pointer;text-align:left;display:grid;gap:3px;align-content:start}
+.gcard:hover{border-color:var(--ink3)}
+.gcard[aria-pressed=true]{border-color:var(--pur);box-shadow:0 0 0 2px var(--pur)}
+.gcard img{width:100%;height:84px;object-fit:contain;background:var(--fill);border-radius:6px}
+.gcard .noimg{height:84px;border-radius:6px;background:var(--fill);display:grid;place-items:center;color:var(--ink3);font-size:12px}
+.gcard b{font-size:14px}
+.gcard span{font-size:12px;color:var(--ink2);line-height:1.3}
+.gh{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink2);margin:6px 0 0}
+@media(max-width:760px){.gdet{grid-template-columns:1fr}}
 .pane{padding:12px 14px}
 .pane p{margin:0 0 8px}
 .exp img{display:block;max-width:100%;height:auto;border:1px solid var(--rule);background:#fff;margin:6px 0 10px}
@@ -147,6 +174,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <h1>Function Tree Builder <span>ME1670</span></h1>
   <div class="seg" role="group" aria-label="View">
     <button data-v="tree" aria-pressed="true">Tree</button>
+    <button data-v="gloss" aria-pressed="false">Glossary</button>
     <button data-v="ifc" aria-pressed="false">Interfaces</button>
     <button data-v="export" aria-pressed="false">Export</button>
   </div>
@@ -162,6 +190,12 @@ button,input,select,textarea{font:inherit;color:inherit}
     <div class="stage" id="tstage"><div class="world" id="tworld"></div>
       <div class="zoom"><button class="btn" data-z="-1" aria-label="Zoom out">-</button><button class="btn" data-z="0">Fit</button><button class="btn" data-z="1" aria-label="Zoom in">+</button></div></div>
     <div class="notes" id="tnotes"></div>
+  </section>
+
+  <section class="view" id="v-gloss" aria-label="Glossary">
+    <div class="gdet" id="gdet"></div>
+    <div class="gbar"><input type="search" id="gq" placeholder="Find a verb: slide, hold, convert" aria-label="Find a verb"><div class="gfam" id="gfam" role="group" aria-label="Verb families"></div></div>
+    <div class="ggrid" id="ggrid"></div>
   </section>
 
   <section class="view" id="v-ifc" aria-label="Interfaces">
@@ -188,6 +222,198 @@ button,input,select,textarea{font:inherit;color:inherit}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script>
+/* ===== Vendored from me2110/me2110-design-tools (MIT License), src/function-tree/lib.js (verb library, FT_FAM, FT_ROWS, FT_LIB) and src/function-tree/mech.js (FTM, animated mechanism viewer, Three.js r128 loaded on demand from cdnjs). Copied unchanged on Dec 12, 2026. To update, copy those two files' sections again. ===== */
+/* ---------- Function Tree: verb library (families follow the NIST functional basis, Hirtz et al. 2002) ---------- */
+const FT_FAM=[
+ {id:'guide',name:'Guide motion',desc:'Let a part move in a controlled way. These verbs define degrees of freedom.'},
+ {id:'transmit',name:'Transmit and convert motion',desc:'Carry motion from one place to another, or change its speed, direction, or type.'},
+ {id:'secure',name:'Connect and secure',desc:'Join parts, hold them in place, or remove motion.'},
+ {id:'energy',name:'Store and supply energy',desc:'Hold energy for later, give it back, or deliver it where it is needed.'},
+ {id:'control',name:'Control magnitude',desc:'Start, stop, limit, or adjust a flow of energy, material, or motion.'},
+ {id:'convert',name:'Convert energy',desc:'Change energy from one form to another.'},
+ {id:'material',name:'Move material',desc:'Bring material in, carry it, deliver it, or release it.'},
+ {id:'branch',name:'Separate and combine',desc:'Split, sort, gather, or mix material.'},
+ {id:'signal',name:'Sense and signal',desc:'Detect, measure, decide, and communicate information.'},
+ {id:'support',name:'Support and protect',desc:'Carry loads, keep things steady, and shield them from harm.'}
+];
+/* [label, verb, default noun, family, definition, mechanisms, dof ('' = none free, null = not a motion function), flow (in>out, E energy, M material, S signal), example nouns] */
+const FT_ROWS=[
+ ['Rotate','Rotate','load','guide','Turn about one fixed axis.','revolute,lever','rx',null,'arm, lid, door, flap, wheel'],
+ ['Pivot','Pivot','gate','guide','Turn about a point or pin, usually through part of a turn.','revolute,lever','rx',null,'lever, arm, gate, paddle'],
+ ['Swing','Swing','gate','guide','Turn back and forth about a pin.','revolute','rx',null,'arm, door, pendulum'],
+ ['Translate','Translate','carriage','guide','Move along a straight line without turning.','prismatic','tx',null,'carriage, plunger, platform, gate'],
+ ['Slide','Slide','platform','guide','Move along a guide or surface in one direction.','prismatic','tx',null,'drawer, platform, block, door'],
+ ['Guide','Guide','payload along one axis','guide','Constrain motion to a path.','prismatic,cylindrical','tx',null,'payload, ball, rod, cable'],
+ ['Rotate and slide','Allow','axial and rotational motion','guide','Let a shaft both slide along and turn about one axis.','cylindrical','tx,rx',null,'shaft, rod, plunger'],
+ ['Orient','Orient','view in any direction','guide','Point a part in any direction about a point.','spherical','rx,ry,rz',null,'sensor, nozzle, camera, mirror'],
+ ['Swivel','Swivel','mount','guide','Turn freely about a point.','spherical','rx,ry,rz',null,'mount, joint, head'],
+ ['Tilt','Tilt','platform','guide','Lean about one or two axes.','spherical,revolute','rx,rz',null,'platform, tray, panel'],
+ ['Position in a plane','Position','base on the floor','guide','Move across a flat surface and turn on it.','planar','tx,tz,ry',null,'base, puck, robot, tray'],
+ ['Roll','Roll','vehicle across ground','guide','Turn and travel together without slipping.','wheel','rz,tx',null,'vehicle, ball, cart, robot'],
+ ['Transmit rotation','Transmit','rotation','transmit','Carry turning motion from one part to another.','gear,belt,ujoint','ry',null,'rotation, torque, power'],
+ ['Change speed','Change','output speed','transmit','Make the output turn faster or slower than the input.','gear,belt','ry',null,'speed, rotation rate'],
+ ['Increase torque','Increase','output torque','transmit','Trade speed for turning force.','gear,lever','ry',null,'torque, force, grip'],
+ ['Reverse direction','Reverse','rotation direction','transmit','Make the output turn the opposite way.','gear','ry',null,'direction, rotation'],
+ ['Transmit rotation over a distance','Transmit','rotation to a remote shaft','transmit','Move turning motion between shafts that are far apart.','belt','rz',null,'rotation, drive'],
+ ['Transmit rotation at an angle','Transmit','rotation between angled shafts','transmit','Pass turning motion around a bend.','ujoint','rx',null,'rotation, drive'],
+ ['Convert rotation to translation','Convert','rotation to translation','transmit','Turn a rotation into straight-line motion.','screw,rack,crank,spool','rx,tx',null,'rotation, input motion'],
+ ['Advance','Advance','carriage','transmit','Push forward a set distance for each turn.','screw','rx,tx',null,'carriage, jaw, plunger'],
+ ['Convert rotation to reciprocation','Convert','rotation to back and forth motion','transmit','Turn constant rotation into motion that repeats back and forth.','crank,cam','rz,tx',null,'rotation, input motion'],
+ ['Time a motion','Time','follower motion','transmit','Set when and how far a part moves in each cycle.','cam','rz,ty',null,'release, motion, stroke'],
+ ['Amplify force','Amplify','input force','transmit','Trade distance for force.','lever,gear,screw','rz',null,'force, push, grip'],
+ ['Lift','Lift','payload','transmit','Raise a load against gravity.','spool,screw,lever','rx,ty',null,'payload, load, platform'],
+ ['Lower','Lower','payload to the ground','transmit','Let a load down in a controlled way.','spool,screw','rx,ty',null,'payload, platform, bucket'],
+ ['Pull','Pull','load','transmit','Draw a part or load toward the system.','spool','rx,ty',null,'cable, load, latch'],
+ ['Index','Index','tray one step','transmit','Move in fixed steps.','ratchet','rz',null,'wheel, tray, magazine'],
+ ['Prevent reverse motion','Prevent','reverse rotation','transmit','Allow motion in one direction only.','ratchet','rz',null,'rotation, back-drive'],
+ ['Fasten','Fasten','cover to base','secure','Join two parts so nothing moves between them.','fixed','',null,'bracket, panel, cover'],
+ ['Hold','Hold','payload','secure','Keep a part from moving until released.','fixed','',null,'payload, ball, door, part'],
+ ['Locate','Locate','part on base','secure','Put a part in a known position every time.','fixed','',null,'part, tool, sensor'],
+ ['Mount','Mount','payload to frame','secure','Attach a part to a frame.','fixed','',null,'sensor, motor, board'],
+ ['Join','Join','frame members','secure','Connect parts into one body.','fixed','',null,'frame, members, sections'],
+ ['Couple','Couple','input to output','secure','Connect two parts so they move together.','fixed','',null,'shaft, hub, arm'],
+ ['Release','Release','payload','secure','Let go of something that was held.',null,null,'M>M','payload, latch, ball'],
+ ['Store energy','Store','energy','energy','Hold energy for later use.','spring','ty','E>E','energy, elastic energy, charge'],
+ ['Return','Return','part to start position','energy','Bring a part back after it moves.','spring','ty',null,'arm, lever, plunger'],
+ ['Absorb','Absorb','impact','energy','Take in a shock so it does not pass through.','spring','ty','E>E','impact, shock, vibration'],
+ ['Supply','Supply','electrical energy','energy','Provide energy where the system needs it.',null,null,'E>E','electrical energy, power, air'],
+ ['Provide','Provide','power','energy','Make energy available to a subsystem.',null,null,'E>E','power, energy, pressure'],
+ ['Start','Start','motion','control','Begin a flow or motion.',null,null,'S>E','motion, sequence, flow'],
+ ['Stop','Stop','motion','control','End a flow or motion.','brake','rz','S>E','motion, rotation, flow'],
+ ['Slow','Slow','descent','control','Reduce speed in a controlled way.','brake','rz','E>E','descent, rotation, payload'],
+ ['Regulate','Regulate','speed','control','Keep a quantity within limits.',null,null,'S>E','speed, flow, temperature'],
+ ['Limit','Limit','travel','control','Keep motion or force from going past a set point.',null,null,'E>E','travel, force, angle'],
+ ['Actuate','Actuate','release','control','Make a mechanism move on command.',null,null,'S>E','mechanism, latch, arm'],
+ ['Steer','Steer','vehicle','control','Change the direction of travel.',null,null,'S>E','vehicle, robot, drone'],
+ ['Convert electrical to mechanical','Convert','electrical energy to rotation','convert','Turn electrical energy into motion.',null,null,'E>E','electrical energy, power'],
+ ['Generate','Generate','thrust','convert','Produce a force or energy flow.',null,null,'E>E','thrust, lift, heat, pressure'],
+ ['Propel','Propel','vehicle','convert','Push the system forward.',null,null,'E>E','vehicle, robot, projectile'],
+ ['Launch','Launch','projectile','convert','Give an object speed and send it on its way.',null,null,'E>M','projectile, ball, payload'],
+ ['Heat','Heat','food','convert','Raise temperature.',null,null,'E>E','food, air, surface'],
+ ['Cool','Cool','electronics','convert','Lower temperature.',null,null,'E>E','electronics, motor, contents'],
+ ['Dissipate','Dissipate','heat','convert','Get rid of unwanted energy.',null,null,'E>E','heat, energy, vibration'],
+ ['Import','Import','payload','material','Bring material into the system.',null,null,'M>M','payload, ball, water'],
+ ['Load','Load','payload','material','Put material into place for the next step.',null,null,'M>M','payload, ball, magazine'],
+ ['Transport','Transport','payload','material','Carry material from one place to another.','wheel','rz,tx','M>M','payload, people, food'],
+ ['Deliver','Deliver','payload to target','material','Bring material to its destination.',null,null,'M>M','payload, food, package'],
+ ['Export','Export','waste','material','Send material out of the system.',null,null,'M>M','waste, water, debris'],
+ ['Dispense','Dispense','one item at a time','material','Release material in measured amounts.',null,null,'M>M','item, liquid, ball'],
+ ['Feed','Feed','balls to the next step','material','Supply material to the next step at a steady rate.',null,null,'M>M','balls, parts, paper'],
+ ['Contain','Contain','payload','material','Keep material inside a boundary.',null,null,'M>M','payload, liquid, contents'],
+ ['Separate','Separate','items by size','branch','Divide material into parts.',null,null,'M>M','items, mixture, layers'],
+ ['Sort','Sort','balls by color','branch','Separate items by a property.',null,null,'M>M','balls, parts, items'],
+ ['Collect','Collect','debris','branch','Gather material in one place.',null,null,'M>M','debris, balls, water'],
+ ['Distribute','Distribute','load across frame','branch','Spread material or energy across an area.',null,null,'E>E','load, heat, fluid'],
+ ['Mix','Mix','ingredients','branch','Combine materials into one.',null,null,'M>M','ingredients, fluids'],
+ ['Sense','Sense','position','signal','Take in information about the system or its surroundings.',null,null,'E>S','position, obstacle, contact'],
+ ['Detect','Detect','obstacle','signal','Notice when something is present.',null,null,'E>S','obstacle, wall, line, payload'],
+ ['Measure','Measure','distance','signal','Find the size of a quantity.',null,null,'E>S','distance, speed, temperature'],
+ ['Decide','Decide','next action','signal','Choose what to do from the inputs.',null,null,'S>S','next action, path, timing'],
+ ['Indicate','Indicate','status','signal','Show information to a person.',null,null,'S>S','status, battery level, error'],
+ ['Communicate','Communicate','commands','signal','Send or receive information.',null,null,'S>S','commands, data, location'],
+ ['Track','Track','location','signal','Follow how something changes over time.',null,null,'S>S','location, heading, progress'],
+ ['Support','Support','payload','support','Carry a load.','fixed','',null,'payload, weight, frame'],
+ ['Stabilize','Stabilize','vehicle','support','Keep the system steady and upright.',null,null,'E>E','vehicle, platform, payload'],
+ ['Balance','Balance','load','support','Keep forces even so nothing tips.',null,null,'E>E','load, arm, platform'],
+ ['Protect','Protect','electronics','support','Keep something from harm.',null,null,'E>E','electronics, user, payload'],
+ ['Enclose','Enclose','mechanism','support','Surround a part with a boundary.',null,null,'M>M','mechanism, wiring, contents'],
+ ['Insulate','Insulate','food','support','Slow the flow of heat.',null,null,'E>E','food, contents, user']
+];
+const FT_LIB=FT_ROWS.map(([label,verb,noun,fam,def,mech,dof,flow,ex])=>({id:label.toLowerCase().replace(/[^a-z]+/g,'-'),label,verb,noun,fam,def,mech:mech?mech.split(','):[],dof:dof===null?null:(dof?dof.split(','):[]),flow,ex}));
+/* ---------- Function Tree: animated mechanism viewer (Three.js r128, loaded on demand) ---------- */
+const FTM=(()=>{
+const C={frame:0x4E77A3,frameD:0x3B5E86,cu:0xB4704F,cuD:0x8E5239,steel:0xA3ABB5,green:0x7FA070,arrow:0xF08A00,edge:0x1B2633,ground:0xC9D1DA};
+let T=null;
+function g(){return T}
+function mat(c){return new T.MeshLambertMaterial({color:c,flatShading:true})}
+function edged(geo,c,thr){const m=new T.Mesh(geo,mat(c));const e=new T.LineSegments(new T.EdgesGeometry(geo,thr||28),new T.LineBasicMaterial({color:C.edge}));m.add(e);return m}
+function box(w,h,d,c,x=0,y=0,z=0){const m=edged(new T.BoxGeometry(w,h,d),c);m.position.set(x,y,z);return m}
+function cyl(r,h,c,axis='y',seg=28,x=0,y=0,z=0,r2){const m=edged(new T.CylinderGeometry(r2??r,r,h,seg),c,40);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);return m}
+function grp(...k){const G=new T.Group();k.forEach(o=>o&&G.add(o));return G}
+function gearGeo(n,r,th,depth=0.16){const s=new T.Shape(),N=n*4;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,k=i%4,rr=(k===1||k===2)?r:r-depth;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?s.lineTo(x,y):s.moveTo(x,y)}const h=new T.Path();h.absarc(0,0,r*0.18,0,Math.PI*2,true);s.holes.push(h);const geo=new T.ExtrudeGeometry(s,{depth:th,bevelEnabled:false,curveSegments:6});geo.translate(0,0,-th/2);return geo}
+function gear(n,r,th,c,axis='z'){const m=edged(gearGeo(n,r,th),c,35);if(axis==='y')m.rotation.x=-Math.PI/2;if(axis==='x')m.rotation.y=Math.PI/2;const G=new T.Group();G.add(m);return G}
+function ratchetGeo(n,r,th){const s=new T.Shape();for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;const p=(a,rr)=>[Math.cos(a)*rr,Math.sin(a)*rr];const A=p(a0,r*0.78),B=p(a1,r);i?s.lineTo(...A):s.moveTo(...A);s.lineTo(...B);s.lineTo(...p(a1,r*0.78))}const geo=new T.ExtrudeGeometry(s,{depth:th,bevelEnabled:false});geo.translate(0,0,-th/2);return geo}
+/* arrows */
+const AM=()=>new T.MeshBasicMaterial({color:C.arrow,transparent:true,opacity:1});
+function head(p,dir,m,s=1){const h=new T.Mesh(new T.ConeGeometry(0.09*s,0.26*s,14),m);h.position.copy(p);h.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.clone().normalize());return h}
+function arrowLine(p0,p1,both=true){const m=AM(),G=new T.Group(),a=new T.Vector3(...p0),b=new T.Vector3(...p1),d=b.clone().sub(a).normalize();const L=a.distanceTo(b);
+ const t=new T.Mesh(new T.CylinderGeometry(0.03,0.03,L-0.4,8),m);t.position.copy(a.clone().add(b).multiplyScalar(.5));t.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);G.add(t);
+ G.add(head(b.clone().sub(d.clone().multiplyScalar(.13)),d,m));if(both)G.add(head(a.clone().add(d.clone().multiplyScalar(.13)),d.clone().negate(),m));G.userData.m=m;return G}
+function arrowArc(c,axis,r,a0=0.3,a1=5.4,both=false){const m=AM(),G=new T.Group(),inner=new T.Group();
+ const t=new T.Mesh(new T.TorusGeometry(r,0.03,8,48,a1-a0),m);t.rotation.z=a0;inner.add(t);
+ const P=a=>new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,0),Tg=a=>new T.Vector3(-Math.sin(a),Math.cos(a),0);
+ inner.add(head(P(a1),Tg(a1),m));if(both)inner.add(head(P(a0),Tg(a0).negate(),m));
+ inner.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...axis).normalize());G.add(inner);G.position.set(...c);G.userData.m=m;return G}
+/* motion helpers */
+const S=(t,f=1,ph=0)=>Math.sin(t*f*Math.PI*2/4+ph);
+/* each mechanism: build() returns {root, parts, dof:[{k,label,arrow}], step(t,on)}; coupled DOF share one key */
+const M={};
+M.fixed={name:'Fixed joint',dof:0,note:'Removes all six. Nothing moves between the parts.',build(){const root=grp(box(3,.3,2,C.frame,0,-.15,0));const br=grp(box(.25,1.4,1.6,C.cu,-.7,.7,0),box(1.6,.22,1.6,C.cu,.05,.11,0));root.add(br);[[.35,-.4],[.35,.4]].forEach(([x,z])=>root.add(cyl(.17,.3,C.steel,'y',20,x,.35,z)));return{root,dof:[],step(){}}}};
+M.revolute={name:'Revolute joint (pin)',dof:1,build(){const root=grp(box(2.6,.3,1.8,C.frame,0,-.15,0),box(.4,1.6,1.4,C.frame,-.8,.8,0),cyl(.08,1.1,C.steel,'x',16,-.15,1.15,0));const L=new T.Group();L.position.set(.05,1.15,0);L.add(box(.2,.44,1.9,C.cu,0,0,.75),cyl(.22,.2,C.cu,'x',24,0,0,0),cyl(.22,.2,C.cu,'x',24,0,0,1.7));root.add(L);const a=arrowArc([.35,1.15,0],[1,0,0],1.05,.4,2.9,true);root.add(a);
+ return{root,dof:[{k:'rx',label:'Turn X',arrow:a}],step(t,on){L.rotation.x=on.rx?-.6+S(t,1)*.9:-.6}}}};
+M.prismatic={name:'Prismatic joint (slider)',dof:1,build(){const root=grp(box(4,.3,1.6,C.frame,0,-.15,0),box(4,.5,.25,C.frame,0,.25,-.68),box(4,.5,.25,C.frame,0,.25,.68));const b=box(.9,.55,1,C.cu,0,.28,0);root.add(b);const a=arrowLine([-1.6,1.05,0],[1.6,1.05,0]);root.add(a);return{root,dof:[{k:'tx',label:'Slide X',arrow:a}],step(t,on){b.position.x=on.tx?S(t)*1.3:0}}}};
+M.cylindrical={name:'Cylindrical joint',dof:2,build(){const root=grp(box(1.6,.3,1.4,C.frame,0,-.15,0),box(1.2,.5,1,C.frame,0,.25,0),cyl(.6,1.1,C.frame,'x',32,0,.9,0));const sh=new T.Group();sh.add(cyl(.28,3.4,C.cu,'x',24,0,0,0),box(.1,.3,.08,C.cuD,1.6,.2,0));sh.position.set(0,.9,0);root.add(sh);const a1=arrowLine([-1.5,1.9,0],[1.5,1.9,0]);const a2=arrowArc([1.9,.9,0],[1,0,0],.48,.3,5.6,true);root.add(a1,a2);
+ return{root,dof:[{k:'tx',label:'Slide X',arrow:a1},{k:'rx',label:'Turn X',arrow:a2}],step(t,on){sh.position.x=on.tx?S(t,.8)*.7:0;sh.rotation.x=on.rx?t*1.6:0}}}};
+M.screw={name:'Screw joint (helical)',dof:1,coupled:true,note:'Turn and slide are linked: one turn advances one lead. That is one DOF.',build(){const root=grp(box(.9,1.8,1.6,C.frame,-1.9,.9,0));const rod=grp(cyl(.24,3.4,C.steel,'x',24,0,0,0));for(let i=0;i<9;i++){const r=new T.Mesh(new T.TorusGeometry(.25,.045,6,24),mat(C.steel));r.rotation.y=Math.PI/2;r.position.x=-1.2+i*.22;rod.add(r)}rod.position.set(-.1,.9,0);root.add(rod);const nut=grp(cyl(.5,.42,C.cu,'x',6,0,0,0));nut.position.set(0,.9,0);root.add(nut);const a1=arrowLine([-.9,1.85,0],[1.1,1.85,0]);const a2=arrowArc([0,.9,0],[1,0,0],.7,.3,5.3);root.add(a1,a2);
+ return{root,dof:[{k:'rx',label:'Turn X',arrow:a2,with:'tx'},{k:'tx',label:'Slide X',arrow:a1,coupled:'rx'}],step(t,on){const u=on.rx?S(t,.6):0;nut.rotation.x=u*7;nut.position.x=u*.8}}}};
+M.spherical={name:'Spherical joint (ball)',dof:3,build(){const root=grp(box(2,.25,2,C.frame,0,-.12,0),cyl(.75,.6,C.frame,'y',32,0,.3,0));const ball=new T.Group();ball.add(edged(new T.SphereGeometry(.55,20,14),C.cu,50),cyl(.16,1.4,C.cu,'y',18,0,.9,0));ball.position.set(0,.65,0);root.add(ball);
+ const ax=arrowArc([0,1.4,0],[1,0,0],.95,.5,2.6),ay=arrowArc([0,1.1,0],[0,1,0],1.05,.3,5.6),az=arrowArc([0,1.4,0],[0,0,1],.95,.5,2.6);root.add(ax,ay,az);
+ return{root,dof:[{k:'rx',label:'Turn X',arrow:ax},{k:'ry',label:'Turn Y',arrow:ay},{k:'rz',label:'Turn Z',arrow:az}],step(t,on){ball.rotation.set(on.rx?S(t,.9)*.45:0,on.ry?t*1.2:0,on.rz?S(t,1.3,1)*.45:0)}}}};
+M.planar={name:'Planar joint',dof:3,build(){const root=grp(box(3.4,.25,2.6,C.frame,0,-.12,0));const p=grp(box(.9,.35,.7,C.cu,0,0,0),box(.15,.1,.5,C.cuD,.3,.22,0));p.position.y=.18;root.add(p);const a1=arrowLine([-1.4,.95,0],[1.4,.95,0]),a2=arrowLine([0,.95,-1.1],[0,.95,1.1]),a3=arrowArc([0,.18,0],[0,1,0],.85,.4,5.5);root.add(a1,a2,a3);
+ return{root,dof:[{k:'tx',label:'Slide X',arrow:a1},{k:'tz',label:'Slide Z',arrow:a2},{k:'ry',label:'Turn Y',arrow:a3}],step(t,on){p.position.x=on.tx?S(t,.7)*1:0;p.position.z=on.tz?S(t,.5,1)*.7:0;p.rotation.y=on.ry?S(t,.4)*1.6:0}}}};
+M.gear={name:'Gear pair',dof:1,coupled:true,note:'Turning one gear sets the other. The ratio of teeth sets speed and torque, and the direction reverses.',build(){const root=grp(box(3.6,.25,2.4,C.frame,0,-.12,0));const g1=gear(16,.85,.3,C.cu,'y'),g2=gear(10,.55,.3,C.green,'y');g1.position.set(-.55,.2,0);g2.position.set(.82,.2,0);g2.rotation.y=Math.PI/10;root.add(g1,g2);const a1=arrowArc([-.55,.5,0],[0,1,0],1.05,.6,2.6),a2=arrowArc([.82,.5,0],[0,1,0],.75,3.6,5.6);root.add(a1,a2);
+ return{root,dof:[{k:'ry',label:'Turn Y',arrow:a1,with:'out'}],extra:[a2],step(t,on){const a=on.ry?t*.8:0;g1.rotation.y=a;g2.rotation.y=-a*16/10+Math.PI/10}}}};
+M.rack={name:'Rack and pinion',dof:1,coupled:true,note:'Pinion rotation and rack travel are linked.',build(){const root=grp(box(4,.25,1.6,C.frame,0,-.12,0));const rack=grp(box(3.6,.3,.5,C.steel,0,0,0));for(let i=0;i<16;i++)rack.add(box(.1,.14,.5,C.steel,-1.7+i*.226,.22,0));rack.position.y=.25;root.add(rack);const p=gear(12,.6,.4,C.cu,'z');p.position.set(0,1.13,0);root.add(p);const a1=arrowArc([0,1.13,.35],[0,0,1],.85,.3,2.8),a2=arrowLine([-1.6,.0,1],[1.6,.0,1]);root.add(a1,a2);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a1,with:'tx'},{k:'tx',label:'Slide X',arrow:a2,coupled:'rz'}],step(t,on){const u=on.rz?S(t,.5):0;p.rotation.z=-u*2;rack.position.x=u*1.2}}}};
+M.belt={name:'Belt and pulleys',dof:1,coupled:true,note:'Moves rotation across a distance. Pulley size sets the speed ratio.',build(){const root=grp(box(4,.25,1.4,C.frame,0,-.12,0),box(.25,1.6,.25,C.frame,-1.3,.8,-.4),box(.25,1.3,.25,C.frame,1.3,.65,-.4));const p1=grp(cyl(.65,.35,C.cu,'z',32),cyl(.08,.6,C.steel,'z',12)),p2=grp(cyl(.38,.35,C.green,'z',28),cyl(.08,.6,C.steel,'z',12));p1.position.set(-1.3,1.55,0);p2.position.set(1.3,1.25,0);root.add(p1,p2);
+ const pts=[];const A=new T.Vector2(-1.3,1.55),B=new T.Vector2(1.3,1.25);for(let i=0;i<=24;i++){const a=Math.PI/2+i/24*Math.PI;pts.push(new T.Vector3(A.x+Math.cos(a)*.67,A.y+Math.sin(a)*.67,0))}for(let i=0;i<=24;i++){const a=-Math.PI/2+i/24*Math.PI;pts.push(new T.Vector3(B.x+Math.cos(a)*.4,B.y+Math.sin(a)*.4,0))}pts.push(pts[0].clone());const belt=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),120,.045,6,true),mat(0x3A3F46));root.add(belt);
+ const marks=[p1,p2].map(p=>{const m=box(.08,.3,.38,C.cuD,0,0,0);m.position.set(0,.4*(p===p1?1.3:.7),0);p.add(m);return m});const a1=arrowArc([-1.3,1.55,.4],[0,0,1],.95,1,3);root.add(a1);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a1}],step(t,on){const a=on.rz?t*1.2:0;p1.rotation.z=a;p2.rotation.z=a*.65/.38}}}};
+M.ujoint={name:'Universal joint',dof:1,coupled:true,note:'Passes rotation between shafts that meet at an angle.',build(){const root=grp(box(4,.25,1.6,C.frame,0,-.12,0),box(.4,1.1,.6,C.frame,-1.5,.55,0));const s1=grp(cyl(.13,1.5,C.cu,'x',16,-.75,0,0),box(.12,.55,.12,C.cu,0,.22,0),box(.12,.55,.12,C.cu,0,-.22,0));s1.position.set(0,1.1,0);const cross=grp(cyl(.06,.5,C.steel,'y',10),cyl(.06,.5,C.steel,'z',10));const s2w=new T.Group();s2w.position.set(0,1.1,0);s2w.rotation.z=.4;const s2=grp(cyl(.13,1.5,C.green,'x',16,.75,0,0),box(.12,.12,.55,C.green,0,0,.22),box(.12,.12,.55,C.green,0,0,-.22));s2w.add(s2);cross.position.set(0,1.1,0);root.add(s1,s2w,cross);const a=arrowArc([-1.05,1.1,0],[1,0,0],.45,.3,5.4);root.add(a);
+ return{root,dof:[{k:'rx',label:'Turn X',arrow:a}],step(t,on){const th=on.rx?t*1.3:0;s1.rotation.x=th;s2.rotation.x=Math.atan2(Math.sin(th),Math.cos(th)*Math.cos(.4));cross.rotation.x=th}}}};
+M.cam={name:'Cam and follower',dof:1,coupled:true,note:'Cam shape sets when and how far the follower moves.',build(){const root=grp(box(2.2,3.4,.3,C.frame,0,1.1,-.3));const camG=new T.Group();camG.add(cyl(.75,.35,C.cu,'z',36,.28,0,0),cyl(.07,.6,C.steel,'z',10));camG.position.set(0,0,.3);root.add(camG);const fol=grp(cyl(.07,1.4,C.green,'y',12,0,.7,0),cyl(.18,.1,C.green,'y',18,0,0,0),box(.4,.3,.4,C.frame,0,1.1,0));fol.position.set(0,1.05,.3);root.add(box(.5,.25,.5,C.frame,0,2.25,.15));root.add(fol);const a=arrowArc([0,0,.65],[0,0,1],1.15,.8,2.8),a2=arrowLine([.6,1.4,.3],[.6,2.4,.3]);root.add(a,a2);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a,with:'ty'},{k:'ty',label:'Slide Y',arrow:a2,coupled:'rz'}],step(t,on){const th=on.rz?t*1.2:0;camG.rotation.z=th;fol.position.y=.8+.28*Math.sin(th)}}}};
+M.crank={name:'Slider-crank',dof:1,coupled:true,note:'Turns constant rotation into back and forth sliding.',build(){const root=grp(box(4.4,.25,1.4,C.frame,.4,-.12,0),box(2.4,.3,.2,C.frame,1.3,.28,-.45),box(2.4,.3,.2,C.frame,1.3,.28,.45));const crank=grp(cyl(.6,.2,C.cu,'z',32),cyl(.09,.5,C.steel,'z',10));crank.position.set(-1.2,.75,0);root.add(crank,box(.3,.75,.3,C.frame,-1.2,.37,-.3));const pin=cyl(.07,.4,C.steel,'z',10,.42,0,.15);crank.add(pin);const rod=box(1,.12,.1,C.steel,0,0,.25);root.add(rod);const sl=box(.6,.4,.6,0xE2B33C,0,.5,0);root.add(sl);const a=arrowArc([-1.2,.75,.3],[0,0,1],.85,.4,5.4),a2=arrowLine([.6,1.25,0],[2.2,1.25,0]);root.add(a,a2);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a,with:'tx'},{k:'tx',label:'Slide X',arrow:a2,coupled:'rz'}],step(t,on){const th=on.rz?t*1.3:0,r=.42,L=1.6;crank.rotation.z=th;const px=-1.2+r*Math.cos(th),py=.75+r*Math.sin(th);const sx=px+Math.sqrt(L*L-(py-.5)**2);sl.position.x=sx;rod.position.set((px+sx)/2,(py+.5)/2,.25);rod.scale.x=Math.hypot(sx-px,.5-py);rod.rotation.z=Math.atan2(.5-py,sx-px)}}}};
+M.lever={name:'Lever',dof:1,note:'A long side and a short side trade distance for force.',build(){const root=grp(box(4,.25,1.4,C.frame,0,-.12,0));const tri=new T.Shape();tri.moveTo(-.45,0);tri.lineTo(.45,0);tri.lineTo(0,.6);tri.lineTo(-.45,0);const tg=new T.ExtrudeGeometry(tri,{depth:.9,bevelEnabled:false});tg.translate(0,0,-.45);const fu=edged(tg,C.frame);fu.position.set(-.6,0,0);root.add(fu);const beam=new T.Group();beam.position.set(-.6,.67,0);beam.add(box(3.6,.14,.5,C.cu,.6,0,0),box(.4,.4,.45,C.green,-.95,.27,0));root.add(beam);const a=arrowArc([-.6,.67,0],[0,0,1],1.4,.15,.9,true);root.add(a);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a}],step(t,on){beam.rotation.z=on.rz?S(t,.8)*.2:0}}}};
+M.spring={name:'Spring',dof:1,note:'Stores energy as it deflects and gives it back.',build(){const root=grp(box(2,.25,2,C.frame,0,-.12,0),box(.3,2.6,.3,C.frame,-.7,1.3,-.7));const pts=[];for(let i=0;i<=240;i++){const u=i/240,a=u*Math.PI*2*7;pts.push(new T.Vector3(Math.cos(a)*.45,u,Math.sin(a)*.45))}const sp=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),400,.05,6),mat(C.steel));sp.scale.y=1.4;root.add(sp);const top=box(1.2,.3,1.2,C.cu,0,1.55,0);root.add(top);const a=arrowLine([.95,1,0],[.95,2.2,0]);root.add(a);
+ return{root,dof:[{k:'ty',label:'Slide Y',arrow:a}],step(t,on){const h=on.ty?1.4+S(t,1.1)*.45:1.4;sp.scale.y=h;top.position.y=h+.15}}}};
+M.ratchet={name:'Ratchet and pawl',dof:1,note:'Turns one way only. The pawl blocks the reverse.',build(){const root=grp(box(3,.25,1.6,C.frame,0,-.12,0),box(.3,1.3,.3,C.frame,0,.65,-.4));const w=new T.Group();w.add(edged(ratchetGeo(12,.85,.3),C.cu,35),cyl(.08,.6,C.steel,'z',10));w.position.set(0,1.3,0);root.add(w);const pawl=new T.Group();pawl.position.set(1.15,2.15,0);pawl.add(box(.9,.16,.25,C.green,-.4,0,0),cyl(.08,.4,C.steel,'z',10));pawl.rotation.z=-.62;root.add(pawl);const a=arrowArc([0,1.3,.3],[0,0,1],1.15,3.4,5.4);root.add(a);
+ return{root,dof:[{k:'rz',label:'Turn Z, one way',arrow:a}],step(t,on){if(!on.rz){w.rotation.z=0;pawl.rotation.z=-.62;return}const st=Math.PI*2/12,ph=(t*1.2)%1;const n=Math.floor(t*1.2);w.rotation.z=-(n+Math.min(1,ph*1.6))*st;pawl.rotation.z=-.62+Math.sin(Math.min(1,ph*1.6)*Math.PI)*.18}}}};
+M.wheel={name:'Rolling wheel',dof:1,coupled:true,note:'Rolling without slip links turning and travel.',build(){const root=grp(box(4.4,.2,1.6,C.ground,0,-.1,0));const w=grp(cyl(.6,.35,C.cu,'z',32),cyl(.2,.4,C.steel,'z',16),box(.08,.5,.37,C.cuD,0,.32,0));w.position.set(0,.6,0);root.add(w);const a=arrowArc([0,.6,.35],[0,0,1],.85,.4,2.6),a2=arrowLine([-1.6,1.65,0],[1.6,1.65,0]);root.add(a,a2);
+ return{root,dof:[{k:'rz',label:'Turn Z',arrow:a,with:'tx'},{k:'tx',label:'Slide X',arrow:a2,coupled:'rz'}],step(t,on){const x=on.rz?S(t,.4)*1.4:0;w.position.x=x;w.rotation.z=-x/.6}}}};
+M.spool={name:'Winch spool',dof:1,coupled:true,note:'Winding the cable lifts or pulls the load.',build(){const root=grp(box(2.6,.25,1.8,C.frame,0,-.12,0),box(.2,2.8,.3,C.frame,-1,1.4,0),box(.2,2.8,.3,C.frame,1,1.4,0));const d=grp(cyl(.4,1.7,C.cu,'x',28),cyl(.55,.1,C.cu,'x',28,-.8),cyl(.55,.1,C.cu,'x',28,.8),box(1.5,.08,.06,C.cuD,0,.41,0));d.position.set(0,2.6,0);root.add(d);const cab=cyl(.02,1,0x2E3440,'y',6);root.add(cab);const load=box(.6,.5,.6,C.green,0,1,.4);root.add(load);const a=arrowArc([1.25,2.6,0],[1,0,0],.6,.3,5.4),a2=arrowLine([.75,.7,.4],[.75,1.9,.4]);root.add(a,a2);
+ return{root,dof:[{k:'rx',label:'Turn X',arrow:a,with:'ty'},{k:'ty',label:'Slide Y',arrow:a2,coupled:'rx'}],step(t,on){const u=on.rx?S(t,.5):0;d.rotation.x=-u*2;const y=1.15+u*.75;load.position.y=y-.25;cab.position.set(0,(y+2.6)/2,.4);cab.scale.y=2.6-y}}}};
+M.brake={name:'Brake',dof:1,note:'Resists motion and turns it into heat.',build(){const root=grp(box(2.6,.25,1.6,C.frame,0,-.12,0),box(.4,1.2,.4,C.frame,0,.6,-.45));const d=grp(cyl(.95,.14,C.steel,'z',36),cyl(.3,.3,C.cu,'z',20),box(.08,.5,.16,0x6B737D,0,.6,0));d.position.set(0,1.3,0);root.add(d);const cal=grp(box(.5,.55,.18,C.cu,0,0,.17),box(.5,.55,.18,C.cu,0,0,-.17),box(.5,.2,.52,C.cu,0,.3,0));cal.position.set(.62,1.95,0);cal.rotation.z=-.6;root.add(cal);const a=arrowArc([0,1.3,.2],[0,0,1],1.2,3.2,5);root.add(a);
+ return{root,dof:[{k:'rz',label:'Turn Z, resisted',arrow:a}],v:0,step(t,on){if(!on.rz){return}const ph=(t*.25)%1;const w=ph<.5?1:Math.max(0,1-(ph-.5)*3);d.rotation.z-=w*.12}}}};
+const LIST=Object.keys(M);
+const DOFK=['tx','ty','tz','rx','ry','rz'],DOFL={tx:'Slide X',ty:'Slide Y',tz:'Slide Z',rx:'Turn X',ry:'Turn Y',rz:'Turn Z'};
+/* loader */
+let loading=null;
+function load(){if(window.THREE){T=window.THREE;return Promise.resolve(T)}if(loading)return loading;loading=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>{T=window.THREE;res(T)};s.onerror=()=>{loading=null;rej(new Error('offline'))};document.head.appendChild(s)});return loading}
+function scene(w,h){const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x8892A0,.75));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(3,6,4);sc.add(dl);const cam=new T.OrthographicCamera(-1,1,1,-1,.1,100);return{sc,cam}}
+function frameCam(cam,root,w,h,az,el){const bb=new T.Box3().setFromObject(root),c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3());const R=Math.max(sz.x,sz.y,sz.z)*.72+.3;const asp=w/h;cam.left=-R*asp;cam.right=R*asp;cam.top=R;cam.bottom=-R;cam.position.set(c.x+Math.cos(el)*Math.sin(az)*12,c.y+Math.sin(el)*12,c.z+Math.cos(el)*Math.cos(az)*12);cam.lookAt(c);cam.updateProjectionMatrix();return c}
+/* live viewer */
+function view(el,id,opt={}){let alive=true;let host=el;host.innerHTML='';const W=()=>host.clientWidth||420,H=()=>host.clientHeight||300;
+ const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(W(),H());host.appendChild(r.domElement);r.domElement.setAttribute('aria-hidden','true');
+ const {sc,cam}=scene();const mk=M[id].build();sc.add(mk.root);let az=opt.az??.72,elv=opt.el??.55,c=frameCam(cam,mk.root,W(),H(),az,elv);
+ const on={};const keys=[...new Set(mk.dof.map(d=>d.k))];keys.forEach(k=>on[k]=true);if(opt.on)Object.keys(on).forEach(k=>on[k]=!!opt.on[k]);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let play=opt.play??!reduce,t=0,last=performance.now();
+ function paint(){mk.dof.forEach(d=>{const k=d.coupled||d.k;const lit=!!on[k];d.arrow.visible=true;d.arrow.traverse(o=>{if(o.material&&o.material.transparent){o.material.opacity=lit?1:.18}})});(mk.extra||[]).forEach(a=>a.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=on[keys[0]]?1:.18}))}
+ paint();
+ function loop(now){if(!alive)return;const dt=Math.min(.05,(now-last)/1000);last=now;if(play)t+=dt;mk.step(t,on);r.render(sc,cam);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+ let drag=null;const cv=r.domElement;cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,az,elv};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag)return;az=drag.az-(e.clientX-drag.x)*.01;elv=clamp(drag.elv+(e.clientY-drag.y)*.01,-.2,1.45);frameCam(cam,mk.root,W(),H(),az,elv)});cv.addEventListener('pointerup',()=>drag=null);
+ const ro=new ResizeObserver(()=>{r.setSize(W(),H());frameCam(cam,mk.root,W(),H(),az,elv)});ro.observe(host);
+ return{id,dof:mk.dof,keys,rehost(el2){host=el2;el2.innerHTML='';el2.appendChild(r.domElement);ro.disconnect();ro.observe(el2);r.setSize(W(),H());frameCam(cam,mk.root,W(),H(),az,elv)},set(k,v){on[k]=v;paint()},get on(){return{...on}},play(v){play=v;if(v)last=performance.now()},get playing(){return play},turn(d){az+=d;frameCam(cam,mk.root,W(),H(),az,elv)},reset(){t=0;mk.step(0,on)},destroy(){alive=false;ro.disconnect();r.dispose();sc.traverse(o=>{o.geometry&&o.geometry.dispose()});host.innerHTML=''}}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* static thumbnails */
+const thumbs={};
+function thumb(id,w=240,h=170){if(thumbs[id])return thumbs[id];const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(2);r.setSize(w,h);const {sc,cam}=scene();const mk=M[id].build();sc.add(mk.root);const on={};mk.dof.forEach(d=>on[d.k]=true);mk.step(.6,on);frameCam(cam,mk.root,w,h,.72,.55);r.render(sc,cam);thumbs[id]=r.domElement.toDataURL('image/png');r.dispose();return thumbs[id]}
+return{M,LIST,DOFK,DOFL,load,view,thumb,get ready(){return !!T}};
+})();
+</script>
 <script>
 'use strict';
 /* ================================================================ colors: printed parts spaced evenly along one gradient */
@@ -495,13 +721,15 @@ function renderNotes(){
     h+=`<h2>${lvlName(n)}${fnText(n)?': '+esc(cap(fnText(n))):''}</h2>`;
     F.forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg)));
     if(!F.length&&fnText(n))h+=card('ok','Looks good',' This function reads as a verb and a noun.');
+    {const g=glossFor(n);if(g)h+=card('pro','Glossary: '+g.label,` ${esc(g.def)} <button class="lk" data-gl="${g.id}">${g.mech.length?'See it move':'Open the glossary'}</button>`)}
     if(isLeaf(n)){const k=cdKind(n);if(k){const r=CDROWS[k];h+=card('pro','Where parts meet',` This reads as "${esc(r.name.toLowerCase())}". Its fit: ${esc(r.fit.toLowerCase())}. Its motion or location: ${esc(r.mot.charAt(0).toLowerCase()+r.mot.slice(1))}. <button class="lk" data-v="ifc">Show it in Interfaces</button>`)}}
-    if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Type the top function straight into the box: a verb, a noun, and context if it needs it. Enter moves to the next line.</li><li>Click the <b>+</b> under any box to add a branch below it, or the <b>+</b> on its right edge to add one beside it. From the keyboard, Tab on the last line adds a branch below and Enter adds one beside.</li><li>Keep breaking functions down until each one is done by a single part, then click <b>Choose a part</b> under it.</li><li>Read the notes here as you type, then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`)}
+    if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Type the top function straight into the box: a verb, a noun, and context if it needs it. Enter moves to the next line.</li><li>Click the <b>+</b> under any box to add a branch below it, or the <b>+</b> on its right edge to add one beside it. From the keyboard, Tab on the last line adds a branch below and Enter adds one beside.</li><li>Keep breaking functions down until each one is done by a single part, then click <b>Choose a part</b> under it.</li><li>Read the notes here as you type. Stuck for a verb? The <b>Glossary</b> shows each one with an animated mechanism. Then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`)}
   const T=treeFlags();if(T.length)h+='<h2>Whole tree</h2>'+T.map(f=>card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg),' go')).join('');
   const PF=[];S.parts.forEach(p=>partFlags(p).forEach(f=>PF.push({...f,part:p.id,pname:p.name})));
   if(PF.length)h+='<h2>Parts</h2>'+PF.map(f=>card(f.sev,SEVN[f.sev]+': '+(f.pname||'Unnamed part')+', '+f.s.toLowerCase(),' '+esc(f.msg),' go')).join('');
   nn.innerHTML=h;
   nn.querySelectorAll('.lk[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  nn.querySelectorAll('.lk[data-gl]').forEach(b=>b.onclick=()=>openGloss(b.dataset.gl));
   if($('ex1'))$('ex1').onclick=loadExample;
   const gos=[...T,...PF];nn.querySelectorAll('.nc.go').forEach((c,i)=>c.onclick=()=>go(gos[i]));
 }
@@ -614,6 +842,50 @@ function ifcFlags(){const out=[];S.links.forEach(l=>out.push(...linkFlags(l)));
 function renderIfcNotes(){const F=ifcFlags();$('inotes').innerHTML=F.map(f=>card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg),f.link?' go':'')).join('');
   const gs=F.filter(f=>f.link);$('inotes').querySelectorAll('.nc.go').forEach((c,i)=>c.onclick=()=>{selLink=gs[i].link;renderIfc();linkPop(S.links.find(l=>l.id===selLink),$('iworld').querySelector(`[data-l="${selLink}"]`))})}
 
+/* ================================================================ glossary: the ME2110 verb library with animated mechanisms */
+FT_LIB.forEach(x=>VERBS.add(x.verb.toLowerCase()));
+let gSel=null,gFam='',gQ='',gV=null,gMech=0,gAnim=true;
+const famName=id=>(FT_FAM.find(f=>f.id===id)||{}).name||'';
+function glossFor(n){const v=w1(n&&n.verb);if(!v)return null;return FT_LIB.find(x=>x.verb.toLowerCase()===v&&x.mech.length)||FT_LIB.find(x=>x.verb.toLowerCase()===v)||FT_LIB.find(x=>x.label.toLowerCase()===v)||null}
+function openGloss(id){gSel=id;gMech=0;setView('gloss');const c=document.querySelector(`.gcard[data-g="${id}"]`);if(c)c.scrollIntoView({block:'nearest'})}
+function gKind(x){return cdKind({verb:x.verb,noun:x.noun,ctx:''})}
+function renderGloss(){
+  if(!gSel)gSel=(FT_LIB.find(x=>x.mech.length)||FT_LIB[0]).id;
+  $('gfam').innerHTML=`<button data-f="" aria-pressed="${!gFam}">All</button>`+FT_FAM.map(f=>`<button data-f="${f.id}" data-anim="${FT_LIB.some(x=>x.fam===f.id&&x.mech.length)?1:0}" aria-pressed="${gFam===f.id}" title="${esc(f.desc)}">${esc(f.name)}</button>`).join('');
+  $('gfam').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{gFam=b.dataset.f;renderGlossGrid();$('gfam').querySelectorAll('button[data-f]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  $('gfam').insertAdjacentHTML('beforeend',`<button id="ganim" aria-pressed="${!gAnim}" title="Also show verbs without an animation, such as sensing and moving material">Show all verbs</button>`);
+  $('ganim').onclick=()=>{gAnim=!gAnim;$('ganim').setAttribute('aria-pressed',String(!gAnim));renderGlossGrid()};
+  const q=$('gq');q.value=gQ;q.oninput=()=>{gQ=q.value;renderGlossGrid()};
+  renderGlossDet();renderGlossGrid();
+}
+function renderGlossGrid(){const q=gQ.trim().toLowerCase();
+  const L=FT_LIB.filter(x=>(!gAnim||q||x.mech.length||x.id===gSel)&&(!gFam||x.fam===gFam)&&(!q||[x.label,x.verb,x.def,x.ex||''].join(' ').toLowerCase().includes(q)));
+  let h='';FT_FAM.forEach(f=>{const g=L.filter(x=>x.fam===f.id);if(!g.length)return;h+=`<div class="gh">${esc(f.name)}</div>`+g.map(x=>`<button class="gcard" data-g="${x.id}" aria-pressed="${x.id===gSel}">${x.mech.length?`<img data-thumb="${x.mech[0]}" alt="">`:'<div class="noimg">No animation</div>'}<b>${esc(x.label)}</b><span>${esc(x.def)}</span></button>`).join('')});
+  $('ggrid').innerHTML=h||`<p style="color:var(--ink2)">No verb with an animation here. ${gAnim?'Click Show all verbs.':'Try a shorter word.'}</p>`;
+  $('ggrid').querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{gSel=b.dataset.g;gMech=0;$('ggrid').querySelectorAll('.gcard').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderGlossDet();$('gdet').scrollIntoView({block:'nearest'})});
+  const imgs=[...$('ggrid').querySelectorAll('img[data-thumb]')];
+  if(imgs.length)FTM.load().then(()=>{let i=0;const step=()=>{imgs.slice(i,i+4).forEach(im=>{if(document.body.contains(im))try{im.src=FTM.thumb(im.dataset.thumb)}catch(e){}});i+=4;if(i<imgs.length)requestAnimationFrame(step)};step()}).catch(()=>{imgs.forEach(im=>im.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:'Needs a connection'})))})}
+function renderGlossDet(){const x=FT_LIB.find(y=>y.id===gSel);if(!x)return;const n=byId(sel);const k=gKind(x),r=CDROWS[k];
+  const mid=x.mech[gMech]||x.mech[0];
+  $('gdet').innerHTML=`<div class="vw" id="gvw">${mid?'':'<div class="none">This verb has no animated mechanism. The definition and examples still describe it.</div>'}</div>
+   <div><p class="fam">${esc(famName(x.fam))}</p><h2>${esc(x.label)}</h2><p>${esc(x.def)}</p>
+   <p class="ex"><b>Write it as:</b> ${esc(x.verb)} ${esc(x.noun)}${x.ex?`. <b>Nouns that fit:</b> ${esc(x.ex)}`:''}.</p>
+   ${x.mech.length?`<p class="ex"><b>Mechanisms that can do it:</b> ${x.mech.map(m=>esc((FTM.M[m]||{}).name||m)).join(', ')}. These are only examples. The function stays the same whatever part ends up doing it.</p>`:''}
+   ${r?`<div class="hint">Where parts meet: ${esc(r.name.toLowerCase())}. Fit: ${esc(r.fit.toLowerCase())}. Motion: ${esc(r.mot.charAt(0).toLowerCase()+r.mot.slice(1))}.</div>`:''}
+   <div class="acts" style="margin-top:10px">${n?`<button class="btn pri" id="guse">Use "${esc(x.verb)}" in the selected box</button>`:''}<button class="btn" id="gback">Back to the tree</button></div>
+   ${n?`<p class="ex" style="margin-top:4px">Selected box: ${esc(cap(fnText(n))||'(empty)')}</p>`:''}</div>`;
+  if($('guse'))$('guse').onclick=()=>{snap();const nn=byId(sel);nn.verb=x.verb;if(!String(nn.noun||'').trim())nn.noun='';persist();setView('tree');select(nn.id);const f=document.querySelector(`input[data-id="${nn.id}"][data-f="noun"]`);if(f)f.focus()};
+  $('gback').onclick=()=>setView('tree');
+  if(gV){try{gV.destroy()}catch(e){}gV=null}
+  if(!mid)return;const host=$('gvw');
+  FTM.load().then(()=>{if(!document.body.contains(host))return;gV=FTM.view(host,mid,{play:true});
+    const c=document.createElement('div');c.className='vc';
+    c.innerHTML=`<button class="btn" id="gplay" aria-pressed="${gV.playing}">${gV.playing?'Pause':'Play'}</button>`+(x.mech.length>1?x.mech.map((m,i)=>`<button class="btn" data-m="${i}" aria-pressed="${i===gMech}">${esc((FTM.M[m]||{}).name||m)}</button>`).join(''):`<span class="btn" style="display:inline-flex;align-items:center;cursor:default">${esc((FTM.M[mid]||{}).name||mid)}</span>`);
+    host.appendChild(c);
+    $('gplay').onclick=()=>{gV.play(!gV.playing);$('gplay').textContent=gV.playing?'Pause':'Play';$('gplay').setAttribute('aria-pressed',gV.playing)};
+    c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{gMech=+b.dataset.m;renderGlossDet()});
+  }).catch(()=>{host.innerHTML='<div class="none">The animation needs an internet connection the first time it loads.</div>'})}
+
 /* ================================================================ figure export (Individual Project figure style, any depth) */
 function wrap(t,max){const w=String(t).split(/\s+/).filter(Boolean),L=[];let l='';w.forEach(x=>{if(l&&(l+' '+x).length>max){L.push(l);l=x}else l=l?l+' '+x:x});if(l)L.push(l);return L.length?L:['']}
 function treeSVG(){const o=[],a=x=>o.push(x);const T=(x,y,t,size,extra='')=>a(`<text x="${x}" y="${y}" font-family="Roboto Flex, Roboto, Arial, sans-serif" font-size="${size}" ${extra}>${esc(t)}</text>`);
@@ -664,7 +936,7 @@ function loadExample(){if(fnText(root())&&!confirm('Replace your work with the s
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 async function renderExport(){$('txt').textContent=textVersion();$('prev').src=await pngURL(1);$('prev').alt=textVersion().replace(/\n+/g,' ')}
-function renderAll(){PC=partColors();renderSummary();if(view==='tree'){renderParts();renderTree(false);renderNotes()}if(view==='ifc')renderIfc();if(view==='export')renderExport()}
+function renderAll(){PC=partColors();renderSummary();if(view!=='gloss'&&gV){try{gV.destroy()}catch(e){}gV=null}if(view==='gloss')renderGloss();if(view==='tree'){renderParts();renderTree(false);renderNotes()}if(view==='ifc')renderIfc();if(view==='export')renderExport()}
 
 /* ================================================================ wiring */
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
