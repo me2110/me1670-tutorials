@@ -77,6 +77,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tag.none{background:#fff;border-style:dashed;border-color:var(--ink3);color:var(--ink2);font-weight:500}
 .hbtn{position:absolute;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--pur);background:#fff;color:var(--pur);font-weight:800;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;z-index:3}
 .hbtn[hidden]{display:none}
+.hbtn.soft{width:22px;height:22px;font-size:15px;border-color:#B9A6CF;color:#8A6BB0;background:#fff;opacity:.75}
+.hbtn.soft:hover,.hbtn.soft:focus-visible{opacity:1;border-color:var(--pur);background:var(--pur);color:#fff}
 .hbtn:hover{background:var(--pur);color:#fff}
 .hbtn.x{border-color:var(--red);color:var(--red)}.hbtn.x:hover{background:var(--red);color:#fff}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:5}
@@ -398,7 +400,7 @@ function layout(ui){
     let cx=x;const k=kids(n.id);const tot=k.reduce((t,c)=>t+W[c.id],0)+HG*Math.max(0,k.length-1);cx=x+(W[n.id]-tot)/2;
     k.forEach(c=>{place(c,cx,d+1);cx+=W[c.id]+HG})};
   place(r,0,0);
-  return {pos,W:W[r.id],H:(maxD+1)*rowH-VG+10,rowH};
+  return {pos,W:W[r.id]+16,H:(maxD+1)*rowH-VG+40,rowH};
 }
 
 /* ================================================================ tree view */
@@ -426,10 +428,12 @@ function renderTree(keepFocus){
       (sv?`<span class="badge" style="background:${SEVC[sv]}" title="${F.length} to review">${F.length}</span>`:'')+
       (leaf?`<button class="tag${p?'':' none'}" data-tag="${n.id}" style="top:${P.h+8}px;${p?`background:${tint(c,0.35)};border-color:${c}`:''}">${p?esc(p.name||'Unnamed part'):'Choose a part'}</button>`:'')+
       `</div>`});
+  S.nodes.forEach(n=>{const P=pos[n.id];const below=P.y+P.h+(isLeaf(n)?TAGH:0)+(isLeaf(n)?2:8);const nm=esc(cap(fnText(n))||'this box');
+    h+=`<button class="hbtn soft" data-addc="${n.id}" title="Add a branch below" aria-label="Add a branch below ${nm}" style="left:${P.x+P.w/2-11}px;top:${below}px">+</button>`;
+    if(n.parent)h+=`<button class="hbtn soft" data-adds="${n.id}" title="Add a branch beside" aria-label="Add a branch beside ${nm}" style="left:${P.x+P.w-11}px;top:${P.y+P.h/2-11}px">+</button>`});
   const s=byId(sel);
-  if(s){const P=pos[s.id];const below=P.y+P.h+(isLeaf(s)?TAGH:0)+6;
-    h+=`<button class="hbtn" data-add="child" title="Add a function below (Tab on the last line)" style="left:${P.x+P.w/2-13}px;top:${below}px">+</button>`;
-    if(s.parent){h+=`<button class="hbtn" data-add="sib" title="Add a function beside (Enter on the last line)" style="left:${P.x+P.w-13}px;top:${P.y+P.h/2-13}px">+</button>`;
+  if(s){const P=pos[s.id];
+    if(s.parent){
       const sib=kids(s.parent),i=sib.indexOf(s);let tx=P.x+P.w/2-46;
       h+=`<button class="hbtn" data-mv="-1" title="Move left" style="left:${tx}px;top:${P.y-34}px" ${i>0?'':'disabled hidden'}>&lsaquo;</button>`;
       h+=`<button class="hbtn x" data-del="1" title="Delete this function" style="left:${tx+33}px;top:${P.y-34}px">&times;</button>`;
@@ -443,7 +447,8 @@ function renderTree(keepFocus){
     inp.onblur=()=>{inp.dataset.snap='1';setTimeout(()=>{if(!document.activeElement||!document.activeElement.dataset||!document.activeElement.dataset.f)renderTree()},0)};
     inp.onkeydown=e=>keyIn(e,inp)});
   wd.querySelectorAll('[data-tag]').forEach(b=>b.onclick=e=>{e.stopPropagation();select(b.dataset.tag,false);tagPop(byId(b.dataset.tag),wd.querySelector(`[data-tag="${b.dataset.tag}"]`))});
-  wd.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const s=byId(sel);b.dataset.add==='child'?addNode(s.id):addNode(s.parent,s.id)});
+  wd.querySelectorAll('[data-addc]').forEach(b=>b.onclick=()=>addNode(b.dataset.addc));
+  wd.querySelectorAll('[data-adds]').forEach(b=>{const n=byId(b.dataset.adds);b.onclick=()=>addNode(n.parent,n.id)});
   wd.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>move(byId(sel),+b.dataset.mv));
   wd.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(byId(sel)));
   if(fk&&keepFocus!==false){const [id,f]=fk.split('|');const i=wd.querySelector(`input[data-id="${id}"][data-f="${f}"]`);if(i){i.focus();try{i.setSelectionRange(cs,cs)}catch(e){}}}
@@ -484,7 +489,7 @@ function renderNotes(){
     F.forEach(f=>h+=card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg)));
     if(!F.length&&fnText(n))h+=card('ok','Looks good',' This function reads as a verb and a noun.');
     if(isLeaf(n)){const k=cdKind(n);if(k){const r=CDROWS[k];h+=card('pro','Where parts meet',` This reads as "${esc(r.name.toLowerCase())}". Its fit: ${esc(r.fit.toLowerCase())}. Its motion or location: ${esc(r.mot.charAt(0).toLowerCase()+r.mot.slice(1))}. <button class="lk" data-v="ifc">Show it in Interfaces</button>`)}}
-    if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Type the top function straight into the box: a verb, a noun, and context if it needs it. Enter moves to the next line.</li><li>Press Tab on the last line, or click the + below a box, to add a function below it. Enter on the last line adds one beside it.</li><li>Keep breaking functions down until each one is done by a single part, then click <b>Choose a part</b> under it.</li><li>Read the notes here as you type, then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`)}
+    if(depth(n)===0&&!kids(n.id).length)h+=card('nt','How it works',` <ol class="steps"><li>Type the top function straight into the box: a verb, a noun, and context if it needs it. Enter moves to the next line.</li><li>Click the <b>+</b> under any box to add a branch below it, or the <b>+</b> on its right edge to add one beside it. From the keyboard, Tab on the last line adds a branch below and Enter adds one beside.</li><li>Keep breaking functions down until each one is done by a single part, then click <b>Choose a part</b> under it.</li><li>Read the notes here as you type, then export the figure.</li></ol> <button class="lk" id="ex1">Or start from the slider crank example</button>`)}
   const T=treeFlags();if(T.length)h+='<h2>Whole tree</h2>'+T.map(f=>card(f.sev,SEVN[f.sev]+': '+f.s,' '+esc(f.msg),' go')).join('');
   const PF=[];S.parts.forEach(p=>partFlags(p).forEach(f=>PF.push({...f,part:p.id,pname:p.name})));
   if(PF.length)h+='<h2>Parts</h2>'+PF.map(f=>card(f.sev,SEVN[f.sev]+': '+(f.pname||'Unnamed part')+', '+f.s.toLowerCase(),' '+esc(f.msg),' go')).join('');
@@ -641,7 +646,7 @@ function ifcTable(){const h=['Function (part)','Interface','Fit','Motion','Inten
 function select(id,focus){sel=id;closePop();renderTree(false);renderNotes();if(focus){const f=document.querySelector(`input[data-id="${id}"][data-f="verb"]`);if(f)f.focus()}}
 function addNode(pid,afterId){snap();const n={id:uid('n'),parent:pid,verb:'',noun:'',ctx:'',part:''};
   if(afterId){const sib=kids(pid);const i=S.nodes.indexOf(sib[sib.indexOf(byId(afterId))+1]);i<0?S.nodes.push(n):S.nodes.splice(i,0,n)}else S.nodes.push(n);
-  persist();sel=n.id;renderSummary();renderTree(false);renderNotes();const f=document.querySelector(`input[data-id="${n.id}"][data-f="verb"]`);if(f){f.focus();f.scrollIntoView({block:'nearest',inline:'nearest'})}}
+  persist();sel=n.id;renderSummary();renderTree(false);{const st=$('tstage'),W=parseFloat($('tworld').style.width)||0;if(W*ZOOM>st.clientWidth-24){fitZoom();applyZoom()}}renderNotes();const f=document.querySelector(`input[data-id="${n.id}"][data-f="verb"]`);if(f){f.focus();f.scrollIntoView({block:'nearest',inline:'nearest'})}}
 const desc=id=>{const out=[];const w=i=>kids(i).forEach(k=>{out.push(k);w(k.id)});w(id);return out};
 function move(n,dir){const sib=kids(n.parent),i=sib.indexOf(n),j=i+dir;if(j<0||j>=sib.length)return;snap();const a=S.nodes.indexOf(n),b=S.nodes.indexOf(sib[j]);[S.nodes[a],S.nodes[b]]=[S.nodes[b],S.nodes[a]];persist();renderTree(false)}
 function del(n,quiet){const d=desc(n.id);if(!quiet&&d.length&&!confirm(`Delete this function and the ${d.length} below it?`))return;snap();
