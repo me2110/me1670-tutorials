@@ -80,7 +80,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hbtn.soft{width:22px;height:22px;font-size:15px;border-color:#B9A6CF;color:#8A6BB0;background:#fff;opacity:.75}
 .hbtn.soft:hover,.hbtn.soft:focus-visible{opacity:1;border-color:var(--pur);background:var(--pur);color:#fff}
 .hbtn:hover{background:var(--pur);color:#fff}
-.hbtn.x{border-color:var(--red);color:var(--red)}.hbtn.x:hover{background:var(--red);color:#fff}
+.hbtn.x{border-color:var(--red);color:var(--red);transition:width .12s}
+.hbtn.x.armed{width:auto;padding:0 10px;border-radius:13px;background:var(--red);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;transform:translateX(calc(-50% + 13px))}.hbtn.x:hover{background:var(--red);color:#fff}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;z-index:5}
 .zoom .btn{min-height:28px;padding:0 9px;background:#fff}
 
@@ -450,9 +451,15 @@ function renderTree(keepFocus){
   wd.querySelectorAll('[data-addc]').forEach(b=>b.onclick=()=>addNode(b.dataset.addc));
   wd.querySelectorAll('[data-adds]').forEach(b=>{const n=byId(b.dataset.adds);b.onclick=()=>addNode(n.parent,n.id)});
   wd.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>move(byId(sel),+b.dataset.mv));
-  wd.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(byId(sel)));
+  wd.querySelectorAll('[data-del]').forEach(b=>{if(armed===sel)armBtn(b);b.onclick=()=>{const n=byId(sel);if(!n)return;
+    if(armed===n.id){disarm();del(n,false,true);return}armed=n.id;armBtn(b);clearTimeout(armT);armT=setTimeout(()=>{disarm();const x=$('tworld').querySelector('[data-del]');if(x)unarmBtn(x)},3500)}});
   if(fk&&keepFocus!==false){const [id,f]=fk.split('|');const i=wd.querySelector(`input[data-id="${id}"][data-f="${f}"]`);if(i){i.focus();try{i.setSelectionRange(cs,cs)}catch(e){}}}
 }
+let armed=null,armT=null;
+function armBtn(b){const k=desc(sel).length;b.classList.add('armed');b.textContent=k?`Delete ${k+1} boxes?`:'Delete?';b.title='Click again to delete';b.setAttribute('aria-label',b.textContent+' Click again to confirm.')}
+function unarmBtn(b){b.classList.remove('armed');b.innerHTML='&times;';b.title='Delete this function';b.removeAttribute('aria-label')}
+function disarm(){armed=null;clearTimeout(armT)}
+document.addEventListener('mousedown',e=>{if(armed&&!(e.target.closest&&e.target.closest('[data-del]'))){disarm();const x=document.querySelector('#tworld [data-del]');if(x)unarmBtn(x)}},true);
 function liveBadge(n){const b=document.querySelector(`.box[data-id="${n.id}"]`);if(!b)return;const F=nodeFlags(n),sv=worst(F);let bd=b.querySelector('.badge');
   if(!sv){if(bd)bd.remove();return}if(!bd){bd=document.createElement('span');bd.className='badge';b.appendChild(bd)}bd.style.background=SEVC[sv];bd.textContent=F.length}
 function keyIn(e,inp){const n=byId(inp.dataset.id),f=inp.dataset.f,order=['verb','noun','ctx'],i=order.indexOf(f);
@@ -649,7 +656,7 @@ function addNode(pid,afterId){snap();const n={id:uid('n'),parent:pid,verb:'',nou
   persist();sel=n.id;renderSummary();renderTree(false);{const st=$('tstage'),W=parseFloat($('tworld').style.width)||0;if(W*ZOOM>st.clientWidth-24){fitZoom();applyZoom()}}renderNotes();const f=document.querySelector(`input[data-id="${n.id}"][data-f="verb"]`);if(f){f.focus();f.scrollIntoView({block:'nearest',inline:'nearest'})}}
 const desc=id=>{const out=[];const w=i=>kids(i).forEach(k=>{out.push(k);w(k.id)});w(id);return out};
 function move(n,dir){const sib=kids(n.parent),i=sib.indexOf(n),j=i+dir;if(j<0||j>=sib.length)return;snap();const a=S.nodes.indexOf(n),b=S.nodes.indexOf(sib[j]);[S.nodes[a],S.nodes[b]]=[S.nodes[b],S.nodes[a]];persist();renderTree(false)}
-function del(n,quiet){const d=desc(n.id);if(!quiet&&d.length&&!confirm(`Delete this function and the ${d.length} below it?`))return;snap();
+function del(n,quiet,confirmed){const d=desc(n.id);if(!quiet&&!confirmed&&d.length&&!confirm(`Delete this function and the ${d.length} below it?`))return;snap();
   const gone=new Set([n.id,...d.map(x=>x.id)]);S.nodes=S.nodes.filter(x=>!gone.has(x.id));S.links.forEach(l=>{if(gone.has(l.fn))l.fn='';if(gone.has(l.fn2))l.fn2=''});sel=n.parent;persist();if(!quiet)renderAll()}
 function newPart(name,made){const p={id:uid('p'),name:name||'',made:made||'Printed'};S.parts.push(p);PC=partColors();return p}
 function setView(v){view=v;closePop();document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));renderAll()}
