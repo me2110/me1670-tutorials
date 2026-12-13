@@ -646,7 +646,8 @@ function dvApply() { const {W, H, k0} = dvFrame(), k = k0 * dvV.z, vw = W / k, v
 function dvFit() { const {W, H, k0} = dvFrame(); dvV = {z: 1, x: (DWG.w - W / k0) / 2, y: (DWG.h - H / k0) / 2}; dvApply(); }
 function dvZoom(f, px, py) { const {W, H, k0} = dvFrame(); if (px == null) { px = W / 2; py = H / 2; }
   const k = k0 * dvV.z, ux = dvV.x + px / k, uy = dvV.y + py / k;
-  dvV.z = Math.min(30, Math.max(.6, dvV.z * f)); const k2 = k0 * dvV.z; dvV.x = ux - px / k2; dvV.y = uy - py / k2; dvApply(); }
+  const zmax = DWG.raster ? Math.max(2, 3 / k0) : 30;   // a PNG stops at 3 screen px per image px; past that it only blurs
+  dvV.z = Math.min(zmax, Math.max(.6, dvV.z * f)); const k2 = k0 * dvV.z; dvV.x = ux - px / k2; dvV.y = uy - py / k2; dvApply(); }
 function dvPan(dx, dy) { const k = dvFrame().k0 * dvV.z; dvV.x -= dx / k; dvV.y -= dy / k; dvApply(); }
 function dvHint() {
   dvSvg.querySelectorAll('rect.halo').forEach(r => r.remove());
