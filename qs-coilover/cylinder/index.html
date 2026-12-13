@@ -47,20 +47,24 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
 .dv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--rule)}
 .dv-bar h2{font-size:15px;font-weight:650;margin:0 6px 0 2px;flex:1 1 auto}
 .dv-leg{font-size:13.5px;color:var(--ink2)}
-.dv-leg b{color:var(--red)}
+.dv-leg b{color:#C25400}
 .dv-bar .btn{min-height:34px}
 .dv-bar .zb{min-width:38px;padding:0;font-size:18px;line-height:1}
-#dvHint[aria-pressed=true]{background:#FBEAE8;border-color:var(--red);color:var(--red);font-weight:600}
+#dvHint[aria-pressed=true]{background:#FFF1E6;border-color:#C25400;color:#B34E00;font-weight:600}
 .dv-view{position:relative;flex:1 1 auto;overflow:hidden;background:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .dv-view.drag{cursor:grabbing}
 .dv-view>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dv-help{margin:0;padding:5px 10px;font-size:12.5px;color:var(--ink3);border-top:1px solid var(--rule)}
 .dv.dk .dv-view svg text{font-family:"Roboto Flex",Roboto,Arial,sans-serif}
-.dv-view g.dim.hi line,.dv-view g.dim.hi path,.dv-view g.dim.hi circle{stroke:var(--red)}
-.dv-view g.dim.hi polygon,.dv-view g.dim.hi text{fill:var(--red)}
-.dv-view rect.halo{fill:var(--org);fill-opacity:.16;stroke:var(--org);stroke-width:2;vector-effect:non-scaling-stroke;animation:halo 1.2s ease-out}
-.dv-view rect.halo.bx{fill-opacity:.14;stroke:var(--red);stroke-width:2.5}
-@keyframes halo{0%{fill-opacity:.55}100%{fill-opacity:.18}}
+/* Hint (Marty, Dec 12): the lit dimension's own text, leaders, extension lines and arrows turn orange; no glow.
+   A deeper orange than the drag arrows so the text reads on white. A PDF or PNG drawing gets an orange box instead. */
+.dv-view{--hi:#C25400}
+.dv-view g.dim.hi line,.dv-view g.dim.hi path,.dv-view g.dim.hi circle{stroke:var(--hi)}
+.dv-view g.dim.hi polygon,.dv-view g.dim.hi text{fill:var(--hi)}
+.dv-view g.dim.hi text{font-weight:600}
+.dv-view g.dim.hi{animation:hiIn .5s ease-out}
+@keyframes hiIn{from{opacity:.25}}
+.dv-view rect.halo{fill:none;stroke:var(--hi);stroke-width:2.5;vector-effect:non-scaling-stroke}
 @media(max-width:640px){.dv-bar h2{flex-basis:100%}.dv-leg{flex-basis:100%;order:9}.dbtn{padding:3px 9px}}
 </style>
 <div class="tools">
@@ -208,8 +212,9 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
     <button class="btn" id="dvFit" title="Fit the sheet (0)">Fit</button>
     <button class="btn pri" id="dvX">Close</button>
   </div>
-  <div class="dv-view" id="dvView" role="img" aria-label="Part drawing"></div>
-  <p class="dv-help">Scroll or pinch to zoom. Drag to pan. Double-click to zoom in. Esc closes.</p>
+  <div class="dv-view" id="dvView" role="img" aria-label="Part drawing" aria-describedby="dvDesc"></div>
+  <p class="sr" id="dvDesc"></p>
+  <p class="dv-help">Scroll or pinch to zoom, or use + and &#8722;. Drag to pan, or click a spot to center it. Arrow keys pan. Esc closes.</p>
 </div>
 
 <script>
@@ -650,16 +655,18 @@ function dvHint() {
   const usable = DWG.dims.filter(d => d.box || dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`));
   if (!usable.length) { $('dvHint').hidden = true; $('dvLeg').textContent = ''; return; }
   if (!dvHintOn) { $('dvLeg').textContent = ''; return; }
-  let back = dvSvg.querySelector('g.halos'); if (!back) { back = document.createElementNS('http://www.w3.org/2000/svg', 'g'); back.setAttribute('class', 'halos');
-    const bg = dvSvg.querySelector(':scope > rect'); bg ? bg.after(back) : dvSvg.prepend(back); }
   const want = featDims(cur), left = usable.filter(d => want.has(d.id)), pad = Math.max(DWG.w, DWG.h) * .004, NSS = 'http://www.w3.org/2000/svg';
   left.forEach(d => { const g = dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`); let b;
-    if (g) { g.classList.add('hi'); const r = g.getBBox(); b = [r.x, r.y, r.x + r.width, r.y + r.height]; } else b = d.box;
-    const h = document.createElementNS(NSS, 'rect'); h.setAttribute('class', 'halo' + (g ? '' : ' bx'));
+    if (g) { g.classList.add('hi'); return; } b = d.box;
+    const h = document.createElementNS(NSS, 'rect'); h.setAttribute('class', 'halo');
     Object.entries({x: b[0] - pad, y: b[1] - pad, width: b[2] - b[0] + 2 * pad, height: b[3] - b[1] + 2 * pad, rx: pad}).forEach(([k, v]) => h.setAttribute(k, v));
-    if (g) back.appendChild(h); else dvSvg.appendChild(h); });   // a dimension's glow sits behind every line; a box goes on top
+    if (!g) dvSvg.appendChild(h); });   // a tagged dimension just turns orange; a box only where there is no tag
   const sec = (S[cur].sec || '').replace(/<[^>]+>/g, '');
-  $('dvLeg').innerHTML = left.length ? `<b>${left.length === 1 ? '1 dimension' : left.length + ' dimensions'}</b> for ${sec}` : (/^Feature/.test(sec) ? `${sec} adds no new dimensions.` : 'The hint lights the dimensions for each feature once you start it.');
+  const nn = left.filter(d => d.id.startsWith('n')).length, nd = left.length - nn, pl = (k, w) => k === 1 ? `1 ${w}` : `${k} ${w}s`;
+  const what = [nd ? pl(nd, 'dimension') : '', nn ? pl(nn, 'note') : ''].filter(Boolean).join(' and ');
+  const names = left.filter(d => !d.id.startsWith('n')).map(d => d.label).concat(left.filter(d => d.id.startsWith('n')).map(d => d.id === 'n-units' ? 'units note' : 'note ' + d.id.slice(1)));
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  $('dvLeg').innerHTML = left.length ? `<b>${what}</b> for ${esc(sec)}: ${esc(names.join(', '))}` : (/^Feature/.test(sec) ? `${sec} adds no new dimensions.` : 'The hint lights the dimensions for each feature once you start it.');
 }
 async function dvLoad() {
   if (dvSvg) return true;
@@ -667,7 +674,10 @@ async function dvLoad() {
   if (!dvText) { dvView.innerHTML = '<p style="padding:20px">The drawing could not be loaded. Use the drawing in the steps instead.</p>'; return false; }
   dvView.innerHTML = dvText; dvSvg = dvView.querySelector('svg');
   dvSvg.removeAttribute('width'); dvSvg.removeAttribute('height'); dvSvg.setAttribute('preserveAspectRatio', 'none');
-  dv.classList.toggle('dk', !!DWG.tagged); return true;
+  dv.classList.toggle('dk', !!DWG.tagged);
+  const dl = DWG.dims.filter(d => !d.id.startsWith('n')).map(d => d.label), nl = DWG.dims.filter(d => /^n\d/.test(d.id)).map(d => d.label);
+  $('dvDesc').textContent = `Engineering drawing of the ${DWG.title || 'part'}.` + (dl.length ? ` Dimensions: ${dl.join(', ')}.` : '') + (nl.length ? ` Notes: ${nl.join(' ')}` : '');
+  return true;
 }
 async function dvOpen() {
   if (!DWG || dvIsOpen()) return;
@@ -696,6 +706,11 @@ if (DWG) {
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (pinch) dvZoom(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; } });
+  let downAt = null, moved = 0;
+  dvView.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; moved = 0; });
+  dvView.addEventListener('pointermove', e => { if (downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1])); });
+  dvView.addEventListener('click', e => { if (!dvSvg || moved > 4 || dvV.z <= 1.01 || e.detail > 1) return;   // a click centers there, for anyone who cannot drag
+    const r = dvView.getBoundingClientRect(); dvPan(r.width / 2 - (e.clientX - r.left), r.height / 2 - (e.clientY - r.top)); });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) dvView.classList.remove('drag'); };
   dvView.addEventListener('pointerup', up); dvView.addEventListener('pointercancel', up);
   dvView.addEventListener('dblclick', e => { if (!dvSvg) return; const r = dvView.getBoundingClientRect(); dvZoom(e.shiftKey ? 1 / 2 : 2, e.clientX - r.left, e.clientY - r.top); });
