@@ -15,7 +15,9 @@ html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:15px/1.4 va
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:clamp(14px,2.4vw,18px);font-weight:560;pointer-events:none}
 #cap span{display:inline-block;padding:3px 12px;border-radius:7px;background:rgba(255,255,255,.9)}
-#pp{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.vp{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#5E6773;pointer-events:none;display:none;text-align:center}
+.vp i{display:block;width:9px;height:9px;margin:0 auto 2px;border-radius:50%;background:#D0218F}
+#pp{position:absolute;left:12px;bottom:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}
 #pp:hover{background:#EEF0F3}
 #pp:focus-visible{outline:2px solid #7B3FBF;outline-offset:2px}
 #pp svg{width:18px;height:18px}
@@ -23,8 +25,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div id="stage" role="img" aria-label="Animation: a 2 by 2 by 2 cube. A 1.6 cube is subtracted from one corner, then another from the opposite corner, leaving a twisted loop of square bars. Inside corners get R.5 fillets and outside corners R.9 fillets, giving the ribbon.">
+<div id="stage" role="img" aria-label="Animation: a 2 by 2 by 2 cube. A 1.6 cube is subtracted from one corner, then another from the opposite corner, leaving a twisted loop of square bars. Inside corners get R.5 fillets and outside corners R.9 fillets, giving the ribbon. Then the same ribbon is drawn in two-point perspective: horizon and vanishing points, the cube in construction lines, the two cubes to remove, the bars, ellipse arcs for the rounds, then object lines and outlines.">
   <canvas id="cv"></canvas>
+  <div class="vp" id="vpl"><i></i>VP</div><div class="vp" id="vpr"><i></i>VP</div>
   <p id="cap" aria-live="off"><span id="capt"></span></p>
   <button id="pp" aria-label="Pause"></button>
 </div>
@@ -105,7 +108,7 @@ function boxEdges(b){const [p,q]=b,c=[];for(const x of [p[0],q[0]])for(const y o
 /* ---------- timeline (seconds) ---------- */
 const T={cut1:[2.2,3,5,5.6],cut2:[5.6,6.6,8.6,9.2],fin:[9.4,11.4],fout:[11.6,13.6],end:19};
 const C1=[[0,0,0],[CB,CB,CB]],C2=[[S-CB,S-CB,S-CB],[S,S,S]];
-const yawAt=t=>t<5.4?225:t<6.6?225+165*ease(seg(t,5.4,6.6)):t<9.4?390:390+195*ease(seg(t,9.4,T.end));   // ends at 585, the same view as the start
+const yawAt=t=>t<5.4?225:t<6.6?225+165*ease(seg(t,5.4,6.6)):t<9.4?390:390+100*ease(seg(t,9.4,T.end));   // ends at 490 (130), the side the perspective drawing is made from
 function pose(t){const d={tint:[],cutter:null,cop:0};
   const s1=seg(t,T.cut1[1],T.cut1[2]),s2=seg(t,T.cut2[1],T.cut2[2]);
   if(t<T.fin[0]){const cuts=[];
@@ -132,7 +135,7 @@ scene.add(mesh,tmesh,cmesh);
 const lm=new LineMaterial({color:COL.ink,linewidth:1.6}),cl2=new LineMaterial({color:COL.cut,linewidth:2.2,transparent:true,depthTest:false});
 const lines=new LineSegments2(new LineSegmentsGeometry(),lm),clines=new LineSegments2(new LineSegmentsGeometry(),cl2);clines.renderOrder=5;scene.add(lines,clines);
 const CEN=new THREE.Vector3(1,1,1),PITCH=24;
-function draw(t){const d=pose(t),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+function draw3(t){const d=pose(t),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   if(cv.width!==Math.round(w*R.getPixelRatio()))R.setSize(w,h,false);
   const y=d.yaw*D2R,p=PITCH*D2R,dir=new THREE.Vector3(Math.cos(p)*Math.sin(y),Math.sin(p),Math.cos(p)*Math.cos(y));
   cam.position.copy(CEN).addScaledVector(dir,20);cam.lookAt(CEN);
@@ -147,15 +150,79 @@ function draw(t){const d=pose(t),w=cv.clientWidth,h=cv.clientHeight;if(!w)return
   lm.resolution.set(w,h);cl2.resolution.set(w,h);R.render(scene,cam);
   if($('capt').textContent!==d.cap)$('capt').textContent=d.cap;}
 
+
+/* ---------- drawing phase: the same ribbon constructed in two-point perspective (HD course colors and line weights) ---------- */
+const DT={hz:[.6,1.8],cube:[2,5.2],cuts:[5.6,8.2],bars:[8.6,10.4],arcs:[10.8,13.4],ink:[13.8,16.8],end:22};
+const TOTAL=T.end+DT.end;
+const HZ=0xD0218F,LEN=0x1F6FD6,WID=0xEF8A00,VRT=0x1A9E3A,CRV=0x7B3FBF,CONS=0x9AA0A8;
+const sc2=new THREE.Scene(),pcam=new THREE.PerspectiveCamera(60,1,.05,3000);
+const occ=new THREE.Mesh(bendBody(RI,RO).g,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));sc2.add(occ);
+const mkL=(c,w,depth)=>{const m=new LineMaterial({color:c,linewidth:w,transparent:true,depthTest:!!depth});const o=new LineSegments2(new LineSegmentsGeometry(),m);o.renderOrder=depth?3:5;sc2.add(o);return o;};
+const LP={hz:mkL(HZ,1.6),a:mkL(LEN,1.1),b:mkL(WID,1.1),v:mkL(VRT,1.1),g:mkL(CONS,1.1),arc:mkL(CRV,1.7),obj:mkL(0x5E6773,2,1),out:mkL(0x1E2329,3.4,1)};
+const setL=(o,arr,op=1)=>{o.geometry.dispose();o.visible=arr.length>0&&op>.01;o.geometry=new LineSegmentsGeometry().setPositions(arr.length?arr:[0,0,0,0,0,0]);o.material.opacity=op;};
+function partial(arr,f){const n=arr.length/6,k=cl(f)*n,o=[];for(let i=0;i<Math.floor(k);i++)o.push(...arr.slice(i*6,i*6+6));const r=k-Math.floor(k),i=Math.floor(k);
+  if(r>1e-3&&i<n){const a=arr.slice(i*6,i*6+3),b=arr.slice(i*6+3,i*6+6);o.push(...a,...a.map((v,j)=>v+(b[j]-v)*r));}return o;}
+/* camera: eye 3.3 above the ground, looking level, so verticals stay vertical and the horizon is at eye height */
+const EYE=3.1,DIST=3.9,YAW=130*D2R,EPOS=new THREE.Vector3(1+DIST*Math.sin(YAW),EYE,1+DIST*Math.cos(YAW));
+const FWD=new THREE.Vector3(-Math.sin(YAW),0,-Math.cos(YAW)),AX=new THREE.Vector3(Math.sign(FWD.x),0,0),AZ=new THREE.Vector3(0,0,Math.sign(FWD.z));   // directions away from the eye, toward each VP
+const cubeE=(()=>{const x=[],z=[],v=[],nx=AX.x>0?0:2,nz=AZ.z>0?0:2;   // receding edges start at the near face and run on to their VP
+  for(const a of [0,2])for(const b of [0,2]){x.push(nx,a,b,nx+AX.x*400,a,b);z.push(a,b,nz,a,b,nz+AZ.z*400);v.push(a,0,b,a,2,b);}return {x,z,v};})();
+const boxE=b=>{const [p,q]=b,x=[],y=[],z=[];for(const a of [p[1],q[1]])for(const c of [p[2],q[2]])x.push(p[0],a,c,q[0],a,c);for(const a of [p[0],q[0]])for(const c of [p[2],q[2]])y.push(a,p[1],c,a,q[1],c);
+  for(const a of [p[0],q[0]])for(const c of [p[1],q[1]])z.push(a,c,p[2],a,c,q[2]);return {x,y,z};};
+const cutE=[boxE(C1),boxE(C2)];
+const barsE=bendBody(0,0).E;
+const arcsE=(()=>{const pr=profile(RI,RO),o=[];for(const B of BENDS)for(const w of [0,WT])for(const idx of [pr.oa,pr.ia])for(let k=0;k<idx.length-1;k++){const p=pr.P[idx[k]],q=pr.P[idx[k+1]];o.push(...ap(B.M,[p[0],p[1],w]),...ap(B.M,[q[0],q[1],w]));}return o;})();
+const inkE=(()=>{const pr=profile(RI,RO),P=pr.P,n=P.length;let A=0;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];}
+  const endA=P.findIndex(p=>p[0]===0&&p[1]===1),skip=i=>i===n-1||i===endA;
+  const nrm=i=>{const p=P[i],q=P[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return A>0?[dy/l,-dx/l]:[-dy/l,dx/l];};
+  const obj=[],out=[],E=EPOS;
+  for(const B of BENDS){const e=B.M.elements,U=new THREE.Vector3(e[0],e[1],e[2]),V=new THREE.Vector3(e[4],e[5],e[6]),Wd=new THREE.Vector3(e[8],e[9],e[10]);
+    const nW=i=>{const v=nrm(i);return U.clone().multiplyScalar(v[0]).addScaledVector(V,v[1]);};
+    const front=(N,pt)=>N.dot(E.clone().sub(new THREE.Vector3(...pt)))>0;
+    for(const w of [0,WT]){const cap=Wd.clone().multiplyScalar(w?1:-1);
+      for(let i=0;i<n;i++){if(skip(i))continue;const p=P[i],q=P[(i+1)%n],a=ap(B.M,[p[0],p[1],w]),b=ap(B.M,[q[0],q[1],w]),m=a.map((v,j)=>(v+b[j])/2);
+        const f1=front(nW(i),m),f2=front(cap,m);if(f1!==f2)out.push(...a,...b);else if(f1)obj.push(...a,...b);}}
+    for(let i=1;i<n;i++){if(skip(i)||skip(i-1))continue;const n0=nrm(i-1),n1=nrm(i);if(n0[0]*n1[0]+n0[1]*n1[1]<Math.cos(15*D2R))continue;   // smooth vertices only
+      const pt=ap(B.M,[P[i][0],P[i][1],WT/2]);if(front(nW(i-1),pt)!==front(nW(i),pt))out.push(...ap(B.M,[P[i][0],P[i][1],0]),...ap(B.M,[P[i][0],P[i][1],WT]));}}
+  return {obj,out};})();
+function drawP(t){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  if(cv.width!==Math.round(w*R.getPixelRatio()))R.setSize(w,h,false);
+  const asp=w/h;pcam.aspect=asp;pcam.fov=2*Math.atan(1.42/asp)/D2R;pcam.position.copy(EPOS);pcam.lookAt(EPOS.clone().add(FWD));pcam.clearViewOffset();pcam.updateProjectionMatrix();pcam.updateMatrixWorld();
+  /* fit: horizon (and both VPs) in frame, cube bottom just above the caption. Widen the lens if the drawing is too tall. */
+  let bot=Math.min(...[0,2].flatMap(x=>[0,2].map(z=>new THREE.Vector3(x,0,z).project(pcam).y)));const k=Math.max(1,-bot/1.48);
+  if(k>1){pcam.fov=2*Math.atan(Math.tan(pcam.fov*D2R/2)*k)/D2R;pcam.updateProjectionMatrix();bot/=k;}
+  pcam.setViewOffset(w,h,0,(-.7-bot)*h/2,w,h);pcam.updateProjectionMatrix();
+  const sx=p=>{const v=p.clone().project(pcam);return [(v.x+1)/2*w,(1-v.y)/2*h];};
+  const vx=sx(EPOS.clone().addScaledVector(AX,2000)),vz=sx(EPOS.clone().addScaledVector(AZ,2000)),xLeft=vx[0]<vz[0];
+  const right=new THREE.Vector3().crossVectors(FWD,new THREE.Vector3(0,1,0)).normalize(),hc=EPOS.clone().addScaledVector(FWD,50);
+  const hz=ease(seg(t,...DT.hz)),cu=seg(t,...DT.cube),ct=seg(t,...DT.cuts),br=ease(seg(t,...DT.bars)),ar=seg(t,...DT.arcs),ik=ease(seg(t,...DT.ink));
+  const fade=1-.6*ik,cutFade=1-.75*br;
+  setL(LP.hz,[...hc.clone().addScaledVector(right,-400).toArray(),...hc.clone().addScaledVector(right,400).toArray()],hz);
+  const colX=xLeft?LP.a:LP.b,colZ=xLeft?LP.b:LP.a;
+  const cubeX=partial(cubeE.x,seg(cu,.25,.6)),cubeZ=partial(cubeE.z,seg(cu,.6,.95));
+  const cx=ct>0?[...partial(cutE[0].x,seg(ct,0,.5)),...partial(cutE[1].x,seg(ct,.5,1))]:[],cz=ct>0?[...partial(cutE[0].z,seg(ct,0,.5)),...partial(cutE[1].z,seg(ct,.5,1))]:[],cy=ct>0?[...partial(cutE[0].y,seg(ct,0,.5)),...partial(cutE[1].y,seg(ct,.5,1))]:[];
+  setL(colX,[...cubeX,...cx],fade*(ct>0&&br>0?1:1));setL(colZ,[...cubeZ,...cz],fade);setL(LP.v,[...partial(cubeE.v,seg(cu,0,.25)),...cy],fade);
+  if(br>0){colX.material.opacity=fade*cutFade;colZ.material.opacity=fade*cutFade;LP.v.material.opacity=fade*cutFade;}
+  setL(LP.g,br>0?partial(barsE,br):[],fade);
+  setL(LP.arc,ar>0?partial(arcsE,ar):[],fade);
+  setL(LP.obj,ik>0?inkE.obj:[],ik);setL(LP.out,ik>0?inkE.out:[],ik);
+  occ.visible=ik>0;
+  for(const o of Object.values(LP))o.material.resolution.set(w,h);
+  R.render(sc2,pcam);
+  for(const [id,p] of [['vpl',xLeft?vx:vz],['vpr',xLeft?vz:vx]]){const el=$(id);el.style.display=hz>.3?'block':'none';el.style.left=p[0]+'px';el.style.top=(p[1]+7)+'px';el.style.opacity=hz;}
+  const cap=t<DT.hz[0]?'Now draw it in two-point perspective':t<DT.cube[0]?'Horizon and vanishing points':t<DT.cuts[0]?'Construct the 2 × 2 × 2 cube':t<DT.bars[0]?'Mark the two 1.6 cubes to remove':
+    t<DT.arcs[0]?'Keep the 0.4 bars':t<DT.ink[0]?'Round each bend with ellipse arcs':t<DT.ink[1]?'Object lines, then outlines':'Simple solids, on paper too';
+  if($('capt').textContent!==cap)$('capt').textContent=cap;}
+function draw(t){if(t<T.end){for(const id of ['vpl','vpr'])$(id).style.display='none';draw3(t);}else drawP(t-T.end);}
 /* ---------- play / pause ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON={pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg>',
   play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5.5 3.5v11l9-5.5z"/></svg>'};
-let t=RM?T.end-.01:0,playing=!RM,last=performance.now();
+let t=RM?TOTAL-.01:0,playing=!RM,last=performance.now();
 const setBtn=()=>{$('pp').innerHTML=playing?ICON.pause:ICON.play;$('pp').setAttribute('aria-label',playing?'Pause':'Play');};
 $('pp').onclick=()=>{playing=!playing;setBtn();};
 addEventListener('keydown',e=>{if(e.key===' '){$('pp').click();e.preventDefault();}});
-function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){t+=dt;if(t>=T.end)t=0;}draw(t);requestAnimationFrame(tick);}
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){t+=dt;if(t>=TOTAL)t=0;}draw(t);requestAnimationFrame(tick);}
 new ResizeObserver(()=>draw(t)).observe($('stage'));
 setBtn();requestAnimationFrame(tick);
 }
