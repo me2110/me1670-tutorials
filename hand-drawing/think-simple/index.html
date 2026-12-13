@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:15px/1.4 var(--font);overflow:hidden}
 #stage{position:relative;width:100%;height:100%;min-height:240px}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:clamp(14px,2.4vw,18px);font-weight:560;pointer-events:none}
+#cap{position:absolute;left:58px;right:58px;bottom:14px;text-align:center;font-size:clamp(14px,2.4vw,18px);font-weight:560;pointer-events:none}
 #cap span{display:inline-block;padding:3px 12px;border-radius:7px;background:rgba(255,255,255,.9)}
 .vp{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#5E6773;pointer-events:none;display:none;text-align:center}
 .vp i{display:block;width:9px;height:9px;margin:0 auto 2px;border-radius:50%;background:#D0218F}
@@ -108,7 +108,7 @@ function boxEdges(b){const [p,q]=b,c=[];for(const x of [p[0],q[0]])for(const y o
 /* ---------- timeline (seconds) ---------- */
 const T={cut1:[2.2,3,5,5.6],cut2:[5.6,6.6,8.6,9.2],fin:[9.4,11.4],fout:[11.6,13.6],end:19};
 const C1=[[0,0,0],[CB,CB,CB]],C2=[[S-CB,S-CB,S-CB],[S,S,S]];
-const yawAt=t=>t<5.4?225:t<6.6?225+165*ease(seg(t,5.4,6.6)):t<9.4?390:390+100*ease(seg(t,9.4,T.end));   // ends at 490 (130), the side the perspective drawing is made from
+const yawAt=t=>t<5.4?225:t<6.6?225+165*ease(seg(t,5.4,6.6)):t<9.4?390:390+(PYAW+360-390)*ease(seg(t,9.4,T.end));   // ends on the side the perspective drawing is made from (PYAW)
 function pose(t){const d={tint:[],cutter:null,cop:0};
   const s1=seg(t,T.cut1[1],T.cut1[2]),s2=seg(t,T.cut2[1],T.cut2[2]);
   if(t<T.fin[0]){const cuts=[];
@@ -152,26 +152,31 @@ function draw3(t){const d=pose(t),w=cv.clientWidth,h=cv.clientHeight;if(!w)retur
 
 
 /* ---------- drawing phase: the same ribbon constructed in two-point perspective (HD course colors and line weights) ---------- */
-const DT={hz:[.6,1.8],cube:[2,5.2],cuts:[5.6,8.2],bars:[8.6,10.4],arcs:[10.8,13.4],ink:[13.8,16.8],end:22};
+const DT={hz:[.6,1.6],cube:[2.2,5.8],cubeF:[6.8,7.6],c1:[8.6,10.4],c1F:[11.4,12.2],c2:[13.2,15],c2F:[16,16.8],
+  bars:[17.8,19.8],barsF:[20.8,21.6],arcs:[22.6,25.4],arcsF:[26.4,27.2],obj:[28.2,29.6],out:[29.8,31.2],end:36};
 const TOTAL=T.end+DT.end;
-const HZ=0xD0218F,LEN=0x1F6FD6,WID=0xEF8A00,VRT=0x1A9E3A,CRV=0x7B3FBF,CONS=0x9AA0A8;
-const sc2=new THREE.Scene(),pcam=new THREE.PerspectiveCamera(60,1,.05,3000);
+const HZ=0xD0218F,LEN=0x1F6FD6,WID=0xEF8A00,VRT=0x1A9E3A,CRV=0x7B3FBF,GRAY=0xC4C9D0;
+const sc2=new THREE.Scene(),pcam=new THREE.PerspectiveCamera(30,1,.05,5000);
 const occ=new THREE.Mesh(bendBody(RI,RO).g,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));sc2.add(occ);
 const mkL=(c,w,depth)=>{const m=new LineMaterial({color:c,linewidth:w,transparent:true,depthTest:!!depth});const o=new LineSegments2(new LineSegmentsGeometry(),m);o.renderOrder=depth?3:5;sc2.add(o);return o;};
-const LP={hz:mkL(HZ,1.6),a:mkL(LEN,1.1),b:mkL(WID,1.1),v:mkL(VRT,1.1),g:mkL(CONS,1.1),arc:mkL(CRV,1.7),obj:mkL(0x5E6773,2,1),out:mkL(0x1E2329,3.4,1)};
 const setL=(o,arr,op=1)=>{o.geometry.dispose();o.visible=arr.length>0&&op>.01;o.geometry=new LineSegmentsGeometry().setPositions(arr.length?arr:[0,0,0,0,0,0]);o.material.opacity=op;};
 function partial(arr,f){const n=arr.length/6,k=cl(f)*n,o=[];for(let i=0;i<Math.floor(k);i++)o.push(...arr.slice(i*6,i*6+6));const r=k-Math.floor(k),i=Math.floor(k);
   if(r>1e-3&&i<n){const a=arr.slice(i*6,i*6+3),b=arr.slice(i*6+3,i*6+6);o.push(...a,...a.map((v,j)=>v+(b[j]-v)*r));}return o;}
-/* camera: eye 3.3 above the ground, looking level, so verticals stay vertical and the horizon is at eye height */
-const EYE=3.1,DIST=3.9,YAW=130*D2R,EPOS=new THREE.Vector3(1+DIST*Math.sin(YAW),EYE,1+DIST*Math.cos(YAW));
+/* camera: a level eye far back with a long lens, so verticals stay vertical, the horizon sits at eye height and the
+   vanishing points spread wide (off the page). The view matches the end of the 3D turn. */
+const PYAW=40,EYE=3.6,DIST=8.2,YAW=PYAW*D2R,EPOS=new THREE.Vector3(1+DIST*Math.sin(YAW),EYE,1+DIST*Math.cos(YAW));
 const FWD=new THREE.Vector3(-Math.sin(YAW),0,-Math.cos(YAW)),AX=new THREE.Vector3(Math.sign(FWD.x),0,0),AZ=new THREE.Vector3(0,0,Math.sign(FWD.z));   // directions away from the eye, toward each VP
-const cubeE=(()=>{const x=[],z=[],v=[],nx=AX.x>0?0:2,nz=AZ.z>0?0:2;   // receding edges start at the near face and run on to their VP
-  for(const a of [0,2])for(const b of [0,2]){x.push(nx,a,b,nx+AX.x*400,a,b);z.push(a,b,nz,a,b,nz+AZ.z*400);v.push(a,0,b,a,2,b);}return {x,z,v};})();
+const cubeE=(()=>{const x=[],z=[],y=[],nx=AX.x>0?0:2,nz=AZ.z>0?0:2;   // receding edges start at the near face and run on toward their VP
+  for(const a of [0,2])for(const b of [0,2]){x.push(nx,a,b,nx+AX.x*60,a,b);z.push(a,b,nz,a,b,nz+AZ.z*60);y.push(a,0,b,a,2,b);}return {x,y,z};})();
 const boxE=b=>{const [p,q]=b,x=[],y=[],z=[];for(const a of [p[1],q[1]])for(const c of [p[2],q[2]])x.push(p[0],a,c,q[0],a,c);for(const a of [p[0],q[0]])for(const c of [p[2],q[2]])y.push(a,p[1],c,a,q[1],c);
   for(const a of [p[0],q[0]])for(const c of [p[1],q[1]])z.push(a,c,p[2],a,c,q[2]);return {x,y,z};};
-const cutE=[boxE(C1),boxE(C2)];
-const barsE=bendBody(0,0).E;
+const byAxis=E=>{const o={x:[],y:[],z:[]};for(let i=0;i<E.length;i+=6){const d=[0,1,2].map(k=>Math.abs(E[i+3+k]-E[i+k]));o['xyz'[d.indexOf(Math.max(...d))]].push(...E.slice(i,i+6));}return o;};
 const arcsE=(()=>{const pr=profile(RI,RO),o=[];for(const B of BENDS)for(const w of [0,WT])for(const idx of [pr.oa,pr.ia])for(let k=0;k<idx.length-1;k++){const p=pr.P[idx[k]],q=pr.P[idx[k+1]];o.push(...ap(B.M,[p[0],p[1],w]),...ap(B.M,[q[0],q[1],w]));}return o;})();
+/* one element at a time: drawn in its direction colors, held, then faded to light gray before the next one starts */
+const STEPS=[['cube',cubeE,'cube','cubeF'],['c1',boxE(C1),'c1','c1F'],['c2',boxE(C2),'c2','c2F'],['bars',byAxis(bendBody(0,0).E),'bars','barsF']].map(([k,E,d,f])=>({k,E,d:DT[d],f:DT[f],L:{x:mkL(LEN,1.2),y:mkL(VRT,1.2),z:mkL(WID,1.2)}}));
+const ARCS={E:arcsE,d:DT.arcs,f:DT.arcsF,L:mkL(CRV,1.7)};
+const LP={hz:mkL(HZ,1.6),obj:mkL(0x4A5260,2.2,1),out:mkL(0x1E2329,3.4,1)};
+const lerpC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t);
 const inkE=(()=>{const pr=profile(RI,RO),P=pr.P,n=P.length;let A=0;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1];}
   const endA=P.findIndex(p=>p[0]===0&&p[1]===1),skip=i=>i===n-1||i===endA;
   const nrm=i=>{const p=P[i],q=P[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return A>0?[dy/l,-dx/l]:[-dy/l,dx/l];};
@@ -187,31 +192,30 @@ const inkE=(()=>{const pr=profile(RI,RO),P=pr.P,n=P.length;let A=0;for(let i=0;i
   return {obj,out};})();
 function drawP(t){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   if(cv.width!==Math.round(w*R.getPixelRatio()))R.setSize(w,h,false);
-  const asp=w/h;pcam.aspect=asp;pcam.fov=2*Math.atan(1.42/asp)/D2R;pcam.position.copy(EPOS);pcam.lookAt(EPOS.clone().add(FWD));pcam.clearViewOffset();pcam.updateProjectionMatrix();pcam.updateMatrixWorld();
-  /* fit: horizon (and both VPs) in frame, cube bottom just above the caption. Widen the lens if the drawing is too tall. */
-  let bot=Math.min(...[0,2].flatMap(x=>[0,2].map(z=>new THREE.Vector3(x,0,z).project(pcam).y)));const k=Math.max(1,-bot/1.48);
-  if(k>1){pcam.fov=2*Math.atan(Math.tan(pcam.fov*D2R/2)*k)/D2R;pcam.updateProjectionMatrix();bot/=k;}
-  pcam.setViewOffset(w,h,0,(-.7-bot)*h/2,w,h);pcam.updateProjectionMatrix();
+  const asp=w/h;pcam.aspect=asp;pcam.position.copy(EPOS);pcam.lookAt(EPOS.clone().add(FWD));pcam.clearViewOffset();pcam.updateMatrixWorld();
+  /* fit the cube between the edges and just above the caption: tangent-space extents, then lens and offset */
+  const ts=[];for(const x of [0,2])for(const y of [0,2])for(const z of [0,2]){const c=new THREE.Vector3(x,y,z).applyMatrix4(pcam.matrixWorldInverse);ts.push([c.x/-c.z,c.y/-c.z]);}
+  const x0=Math.min(...ts.map(q=>q[0])),x1=Math.max(...ts.map(q=>q[0])),y0=Math.min(...ts.map(q=>q[1])),y1=Math.max(...ts.map(q=>q[1]));
+  const tanV=Math.max((0-y0)/1.5,(x1-x0)/2/.8/asp),   // vertical fit runs from the cube bottom up to the horizon (tangent 0)
+       tanH=tanV*asp;pcam.fov=2*Math.atan(tanV)/D2R;pcam.updateProjectionMatrix();
+  const cy=-.68-y0/tanV,cx=-((x0+x1)/2)/tanH;pcam.setViewOffset(w,h,-cx*w/2,cy*h/2,w,h);pcam.updateProjectionMatrix();
   const sx=p=>{const v=p.clone().project(pcam);return [(v.x+1)/2*w,(1-v.y)/2*h];};
-  const vx=sx(EPOS.clone().addScaledVector(AX,2000)),vz=sx(EPOS.clone().addScaledVector(AZ,2000)),xLeft=vx[0]<vz[0];
+  const vx=sx(EPOS.clone().addScaledVector(AX,4000)),vz=sx(EPOS.clone().addScaledVector(AZ,4000)),xLeft=vx[0]<vz[0];
   const right=new THREE.Vector3().crossVectors(FWD,new THREE.Vector3(0,1,0)).normalize(),hc=EPOS.clone().addScaledVector(FWD,50);
-  const hz=ease(seg(t,...DT.hz)),cu=seg(t,...DT.cube),ct=seg(t,...DT.cuts),br=ease(seg(t,...DT.bars)),ar=seg(t,...DT.arcs),ik=ease(seg(t,...DT.ink));
-  const fade=1-.6*ik,cutFade=1-.75*br;
-  setL(LP.hz,[...hc.clone().addScaledVector(right,-400).toArray(),...hc.clone().addScaledVector(right,400).toArray()],hz);
-  const colX=xLeft?LP.a:LP.b,colZ=xLeft?LP.b:LP.a;
-  const cubeX=partial(cubeE.x,seg(cu,.25,.6)),cubeZ=partial(cubeE.z,seg(cu,.6,.95));
-  const cx=ct>0?[...partial(cutE[0].x,seg(ct,0,.5)),...partial(cutE[1].x,seg(ct,.5,1))]:[],cz=ct>0?[...partial(cutE[0].z,seg(ct,0,.5)),...partial(cutE[1].z,seg(ct,.5,1))]:[],cy=ct>0?[...partial(cutE[0].y,seg(ct,0,.5)),...partial(cutE[1].y,seg(ct,.5,1))]:[];
-  setL(colX,[...cubeX,...cx],fade*(ct>0&&br>0?1:1));setL(colZ,[...cubeZ,...cz],fade);setL(LP.v,[...partial(cubeE.v,seg(cu,0,.25)),...cy],fade);
-  if(br>0){colX.material.opacity=fade*cutFade;colZ.material.opacity=fade*cutFade;LP.v.material.opacity=fade*cutFade;}
-  setL(LP.g,br>0?partial(barsE,br):[],fade);
-  setL(LP.arc,ar>0?partial(arcsE,ar):[],fade);
-  setL(LP.obj,ik>0?inkE.obj:[],ik);setL(LP.out,ik>0?inkE.out:[],ik);
-  occ.visible=ik>0;
-  for(const o of Object.values(LP))o.material.resolution.set(w,h);
+  const hz=ease(seg(t,...DT.hz)),io=ease(seg(t,...DT.obj)),iu=ease(seg(t,...DT.out)),faint=1-.5*ease(seg(t,DT.obj[0],DT.out[1]));
+  setL(LP.hz,[...hc.clone().addScaledVector(right,-4000).toArray(),...hc.clone().addScaledVector(right,4000).toArray()],hz*faint);
+  const AXC={x:xLeft?LEN:WID,y:VRT,z:xLeft?WID:LEN},ORDER={y:[0,.3],x:[.3,.65],z:[.65,1]};
+  for(const S of STEPS){const p=seg(t,...S.d),f=ease(seg(t,...S.f));
+    for(const k of ['x','y','z']){const o=S.L[k];setL(o,p>0?partial(S.E[k],seg(p,...ORDER[k])):[],faint);o.material.color.copy(lerpC(AXC[k],GRAY,f));}}
+  {const p=seg(t,...ARCS.d),f=ease(seg(t,...ARCS.f));setL(ARCS.L,p>0?partial(ARCS.E,p):[],faint);ARCS.L.material.color.copy(lerpC(CRV,GRAY,f));}
+  setL(LP.obj,io>0?inkE.obj:[],io);setL(LP.out,iu>0?inkE.out:[],iu);occ.visible=io>0;
+  sc2.traverse(o=>{if(o.material&&o.material.resolution)o.material.resolution.set(w,h);});
   R.render(sc2,pcam);
-  for(const [id,p] of [['vpl',xLeft?vx:vz],['vpr',xLeft?vz:vx]]){const el=$(id);el.style.display=hz>.3?'block':'none';el.style.left=p[0]+'px';el.style.top=(p[1]+7)+'px';el.style.opacity=hz;}
-  const cap=t<DT.hz[0]?'Now draw it in two-point perspective':t<DT.cube[0]?'Horizon and vanishing points':t<DT.cuts[0]?'Construct the 2 × 2 × 2 cube':t<DT.bars[0]?'Mark the two 1.6 cubes to remove':
-    t<DT.arcs[0]?'Keep the 0.4 bars':t<DT.ink[0]?'Round each bend with ellipse arcs':t<DT.ink[1]?'Object lines, then outlines':'Simple solids, on paper too';
+  for(const [id,p] of [['vpl',xLeft?vx:vz],['vpr',xLeft?vz:vx]]){const el=$(id),on=hz>.3&&p[0]>10&&p[0]<w-10;el.style.display=on?'block':'none';el.style.left=p[0]+'px';el.style.top=(p[1]+7)+'px';el.style.opacity=hz;}
+  const vpIn=[vx,vz].some(p=>p[0]>10&&p[0]<w-10);
+  const cap=t<DT.hz[0]?'Now draw it in two-point perspective':t<DT.cube[0]?(vpIn?'Horizon and vanishing points':'Horizon. The VPs are off the page'):
+    t<DT.c1[0]?'Construct the 2 × 2 × 2 cube':t<DT.c2[0]?'Subtract the first 1.6 cube':t<DT.bars[0]?'Subtract the second 1.6 cube':t<DT.arcs[0]?'Keep the 0.4 bars':
+    t<DT.obj[0]?'Round each bend with ellipse arcs':t<DT.out[0]?'Object lines':t<DT.out[1]+.6?'Then outlines':'Simple solids, on paper too';
   if($('capt').textContent!==cap)$('capt').textContent=cap;}
 function draw(t){if(t<T.end){for(const id of ['vpl','vpr'])$(id).style.display='none';draw3(t);}else drawP(t-T.end);}
 /* ---------- play / pause ---------- */
