@@ -164,7 +164,7 @@ function partial(arr,f){const n=arr.length/6,k=cl(f)*n,o=[];for(let i=0;i<Math.f
   if(r>1e-3&&i<n){const a=arr.slice(i*6,i*6+3),b=arr.slice(i*6+3,i*6+6);o.push(...a,...a.map((v,j)=>v+(b[j]-v)*r));}return o;}
 /* camera: a level eye far back with a long lens, so verticals stay vertical, the horizon sits at eye height and the
    vanishing points spread wide (off the page). The view matches the end of the 3D turn. */
-const PYAW=220,EYE=3.6,DIST=8.2,YAW=PYAW*D2R,EPOS=new THREE.Vector3(1+DIST*Math.sin(YAW),EYE,1+DIST*Math.cos(YAW));
+const PYAW=40,EYE=3.6,DIST=8.2,YAW=PYAW*D2R,EPOS=new THREE.Vector3(1+DIST*Math.sin(YAW),EYE,1+DIST*Math.cos(YAW));
 const FWD=new THREE.Vector3(-Math.sin(YAW),0,-Math.cos(YAW)),AX=new THREE.Vector3(Math.sign(FWD.x),0,0),AZ=new THREE.Vector3(0,0,Math.sign(FWD.z));   // directions away from the eye, toward each VP
 const cubeE=(()=>{const x=[],z=[],y=[],nx=AX.x>0?0:2,nz=AZ.z>0?0:2;   // receding edges start at the near face and run on toward their VP
   for(const a of [0,2])for(const b of [0,2]){x.push(nx,a,b,nx+AX.x*60,a,b);z.push(a,b,nz,a,b,nz+AZ.z*60);y.push(a,0,b,a,2,b);}return {x,y,z};})();
