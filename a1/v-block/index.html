@@ -62,6 +62,7 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
 .dv-view g.dim.hi line,.dv-view g.dim.hi path,.dv-view g.dim.hi circle{stroke:var(--hi)}
 .dv-view g.dim.hi polygon,.dv-view g.dim.hi text{fill:var(--hi)}
 .dv-view g.dim.hi text{font-weight:600}
+.dv-view .hig{fill:var(--hi)!important;stroke:var(--hi);stroke-width:.04}
 .dv-view g.dim.hi{animation:hiIn .5s ease-out}
 @keyframes hiIn{from{opacity:.25}}
 .dv-view rect.halo{fill:none;stroke:var(--hi);stroke-width:2.5;vector-effect:non-scaling-stroke}
@@ -651,14 +652,16 @@ function dvZoom(f, px, py) { const {W, H, k0} = dvFrame(); if (px == null) { px 
 function dvPan(dx, dy) { const k = dvFrame().k0 * dvV.z; dvV.x -= dx / k; dvV.y -= dy / k; dvApply(); }
 function dvHint() {
   dvSvg.querySelectorAll('rect.halo').forEach(r => r.remove());
-  dvSvg.querySelectorAll('g.dim.hi').forEach(g => g.classList.remove('hi'));
+  dvSvg.querySelectorAll('g.dim.hi, .hig').forEach(g => g.classList.remove('hi', 'hig'));
   $('dvHint').setAttribute('aria-pressed', dvHintOn);
-  const usable = DWG.dims.filter(d => d.box || dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`));
+  const usable = DWG.dims.filter(d => d.box || dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`)), glyphs = id => dvSvg.querySelectorAll(`[data-d="${id}"]`);
   if (!usable.length) { $('dvHint').hidden = true; $('dvLeg').textContent = ''; return; }
   if (!dvHintOn) { $('dvLeg').textContent = ''; return; }
   const want = featDims(cur), left = usable.filter(d => want.has(d.id)), pad = Math.max(DWG.w, DWG.h) * .004, NSS = 'http://www.w3.org/2000/svg';
   left.forEach(d => { const g = dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`); let b;
-    if (g) { g.classList.add('hi'); return; } b = d.box;
+    if (g) { g.classList.add('hi'); return; }
+    const gl = glyphs(d.id); if (gl.length) { gl.forEach(e => e.classList.add('hig')); return; }   // SolidWorks PDF: the dimension's text turns orange
+    b = d.box;
     const h = document.createElementNS(NSS, 'rect'); h.setAttribute('class', 'halo');
     Object.entries({x: b[0] - pad, y: b[1] - pad, width: b[2] - b[0] + 2 * pad, height: b[3] - b[1] + 2 * pad, rx: pad}).forEach(([k, v]) => h.setAttribute(k, v));
     if (!g) dvSvg.appendChild(h); });   // a tagged dimension just turns orange; a box only where there is no tag
