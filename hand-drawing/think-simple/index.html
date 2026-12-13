@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Think simple: the ribbon</title>
+<meta name="description" content="A looping animation for ME1670: a 2 by 2 by 2 cube, a 1.6 cube subtracted from one corner, another from the opposite corner, then R.5 fillets on the inside corners and R.9 fillets on the outside corners. The twisted-looking ribbon is only simple solids.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1E2329;--ink2:#5E6773;--rule:#E3E6EA;--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:15px/1.4 var(--font);overflow:hidden}
+#stage{position:relative;width:100%;height:100%;min-height:240px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:clamp(14px,2.4vw,18px);font-weight:560;pointer-events:none}
+#cap span{display:inline-block;padding:3px 12px;border-radius:7px;background:rgba(255,255,255,.9)}
+#pp{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+#pp:hover{background:#EEF0F3}
+#pp:focus-visible{outline:2px solid #7B3FBF;outline-offset:2px}
+#pp svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="Animation: a 2 by 2 by 2 cube. A 1.6 cube is subtracted from one corner, then another from the opposite corner, leaving a twisted loop of square bars. Inside corners get R.5 fillets and outside corners R.9 fillets, giving the ribbon.">
+  <canvas id="cv"></canvas>
+  <p id="cap" aria-live="off"><span id="capt"></span></p>
+  <button id="pp" aria-label="Pause"></button>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
+import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+{
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,TAU=Math.PI*2;
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(u,a,b)=>cl((u-a)/(b-a));
+const COL={solid:0xCBD3DC,ink:0x1E2329,cut:0x1F6FD6,tint:0x9CC3F5};
+const S=2,CB=1.6,WT=.4,RI=.5,RO=.9;
+
+/* ---------- cut phase: the cube minus axis-aligned boxes, on an irregular grid ---------- */
+function boxBody(cuts){
+  const P=[0,1,2].map(a=>{const s=new Set([0,S]);for(const c of cuts)for(const v of [c[0][a],c[1][a]])if(v>0&&v<S)s.add(+v.toFixed(5));return [...s].sort((p,q)=>p-q);});
+  const n=P.map(p=>p.length-1);
+  const occ=(i,j,k)=>{if(i<0||j<0||k<0||i>=n[0]||j>=n[1]||k>=n[2])return 0;
+    const c=[(P[0][i]+P[0][i+1])/2,(P[1][j]+P[1][j+1])/2,(P[2][k]+P[2][k+1])/2];
+    for(const b of cuts)if(c[0]>b[0][0]&&c[0]<b[1][0]&&c[1]>b[0][1]&&c[1]<b[1][1]&&c[2]>b[0][2]&&c[2]<b[1][2])return 0;return 1;};
+  const tri=[],E=[],q=(a,b,c,d)=>tri.push(...a,...b,...c,...a,...c,...d);
+  for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++){if(!occ(i,j,k))continue;
+    const x0=P[0][i],x1=P[0][i+1],y0=P[1][j],y1=P[1][j+1],z0=P[2][k],z1=P[2][k+1];
+    if(!occ(i-1,j,k))q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]);if(!occ(i+1,j,k))q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);
+    if(!occ(i,j-1,k))q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);if(!occ(i,j+1,k))q([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]);
+    if(!occ(i,j,k-1))q([x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]);if(!occ(i,j,k+1))q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);}
+  /* creases: a grid edge is drawn when the four cells around it are not a flat wall */
+  for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3;
+    for(let t=0;t<n[a];t++)for(let u=0;u<=n[b];u++)for(let v=0;v<=n[c];v++){
+      const o=(du,dv)=>{const id=[0,0,0];id[a]=t;id[b]=u+du;id[c]=v+dv;return occ(id[0],id[1],id[2]);};
+      const o00=o(-1,-1),o10=o(0,-1),o01=o(-1,0),o11=o(0,0),s=o00+o10+o01+o11;
+      if(s===1||s===3||(s===2&&o00===o11)){const p=[0,0,0],r=[0,0,0];p[a]=P[a][t];r[a]=P[a][t+1];p[b]=r[b]=P[b][u];p[c]=r[c]=P[c][v];E.push(...p,...r);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));g.computeVertexNormals();
+  return {g,E,L:[]};}
+
+/* ---------- fillet phase: six L-shaped bends, each an extruded profile with rounded corners ---------- */
+const BENDS=(()=>{const V=[[2,0,0],[2,2,0],[0,2,0],[0,2,2],[0,0,2],[2,0,2]];
+  return V.map((P,i)=>{const A=V[(i+1)%6],B=V[(i+5)%6],U=A.map((x,k)=>(x-P[k])/2),Vv=B.map((x,k)=>(x-P[k])/2);
+    const ax=[0,1,2].find(k=>!U[k]&&!Vv[k]),W=[0,0,0];W[ax]=P[ax]===2?-1:1;
+    const M=new THREE.Matrix4().makeBasis(new THREE.Vector3(...U),new THREE.Vector3(...Vv),new THREE.Vector3(...W)).setPosition(...P);
+    return {M,inv:new THREE.Matrix4().makeBasis(new THREE.Vector3(...U),new THREE.Vector3(...Vv),new THREE.Vector3(...W)).invert()};});})();
+const ARC=12;
+function profile(ri,ro){const o=[[1,0]],oa=[],ia=[];
+  if(ro>1e-3){for(let k=0;k<=ARC;k++){const a=-Math.PI/2-Math.PI/2*k/ARC;oa.push(o.length);o.push([ro+ro*Math.cos(a),ro+ro*Math.sin(a)]);}}else{oa.push(o.length);o.push([0,0]);}
+  o.push([0,1],[WT,1]);
+  if(ri>1e-3){for(let k=0;k<=ARC;k++){const a=Math.PI+Math.PI/2*k/ARC;ia.push(o.length);o.push([WT+ri+ri*Math.cos(a),WT+ri+ri*Math.sin(a)]);}}else{ia.push(o.length);o.push([WT,WT]);}
+  o.push([1,WT]);return {P:o,oa,ia};}
+const ap=(m,p)=>new THREE.Vector3(...p).applyMatrix4(m).toArray();
+function bendBody(ri,ro,tintIn,tintOut){
+  const pr=profile(ri,ro),shape=new THREE.Shape(pr.P.map(p=>new THREE.Vector2(p[0],p[1])));
+  const base=new THREE.ExtrudeGeometry(shape,{depth:WT,bevelEnabled:false,curveSegments:1,steps:1});
+  const gs=[],E=[],tints=[],n=pr.P.length;
+  const endA=pr.P.findIndex((p,i)=>p[0]===0&&p[1]===1);
+  const skip=i=>(i===n-1)||(i===endA);   // segment i -> i+1: closing cap (1,WT)->(1,0) and cap (0,1)->(WT,1)
+  const sharp=[];if(ro<=1e-3)sharp.push(pr.oa[0]);if(ri<=1e-3)sharp.push(pr.ia[0]);
+  const strip=(idx,off)=>{const a=[];for(let k=0;k<idx.length-1;k++){const p=pr.P[idx[k]],q=pr.P[idx[k+1]];a.push(p[0],p[1],0,q[0],q[1],0,q[0],q[1],WT,p[0],p[1],0,q[0],q[1],WT,p[0],p[1],WT);}return a;};
+  for(const B of BENDS){const g=base.clone().applyMatrix4(B.M);g.deleteAttribute('uv');gs.push(g);
+    for(const w of [0,WT])for(let i=0;i<n;i++){if(skip(i))continue;const p=pr.P[i],q=pr.P[(i+1)%n];E.push(...ap(B.M,[p[0],p[1],w]),...ap(B.M,[q[0],q[1],w]));}
+    for(const i of sharp){const p=pr.P[i];E.push(...ap(B.M,[p[0],p[1],0]),...ap(B.M,[p[0],p[1],WT]));}
+    for(const [on,idx] of [[tintIn&&ri>1e-3,pr.ia],[tintOut&&ro>1e-3,pr.oa]])if(on){const a=strip(idx);for(let k=0;k<a.length;k+=3){const v=ap(B.M,[a[k],a[k+1],a[k+2]]);tints.push(...v);}}}
+  const g=mergeAll(gs);
+  const limbs=dir=>{const out=[];for(const B of BENDS){const v=dir.clone().applyMatrix4(B.inv);if(Math.hypot(v.x,v.y)<1e-4)continue;
+      for(const idx of [pr.oa,pr.ia]){if(idx.length<3)continue;for(let k=1;k<idx.length-1;k++){const a=pr.P[idx[k-1]],p=pr.P[idx[k]],b=pr.P[idx[k+1]];
+        const d1=(p[1]-a[1])*v.x-(p[0]-a[0])*v.y,d2=(b[1]-p[1])*v.x-(b[0]-p[0])*v.y;if(d1*d2<0)out.push(...ap(B.M,[p[0],p[1],0]),...ap(B.M,[p[0],p[1],WT]));}}}
+    return out;};
+  return {g,E,limbs,tints};}
+function mergeAll(gs){let N=0;for(const g of gs)N+=(g.index?g.index.count:g.attributes.position.count);const pos=new Float32Array(N*3);let o=0;
+  for(const g0 of gs){const g=g0.index?g0.toNonIndexed():g0,a=g.attributes.position.array;pos.set(a,o);o+=a.length;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.computeVertexNormals();return g;}
+function boxEdges(b){const [p,q]=b,c=[];for(const x of [p[0],q[0]])for(const y of [p[1],q[1]])for(const z of [p[2],q[2]])c.push([x,y,z]);
+  const o=[];for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){let d=0;for(let k=0;k<3;k++)if(c[i][k]!==c[j][k])d++;if(d===1)o.push(...c[i],...c[j]);}return o;}
+
+/* ---------- timeline (seconds) ---------- */
+const T={cut1:[2.2,3,5,5.6],cut2:[5.6,6.6,8.6,9.2],fin:[9.4,11.4],fout:[11.6,13.6],end:19};
+const C1=[[0,0,0],[CB,CB,CB]],C2=[[S-CB,S-CB,S-CB],[S,S,S]];
+const yawAt=t=>t<5.4?225:t<6.6?225+165*ease(seg(t,5.4,6.6)):t<9.4?390:390+195*ease(seg(t,9.4,T.end));   // ends at 585, the same view as the start
+function pose(t){const d={tint:[],cutter:null,cop:0};
+  const s1=seg(t,T.cut1[1],T.cut1[2]),s2=seg(t,T.cut2[1],T.cut2[2]);
+  if(t<T.fin[0]){const cuts=[];
+    if(s1>0)cuts.push([[0,0,0],[CB*ease(s1),CB,CB]]);             // cut 1 sweeps in from the left face
+    if(s2>0)cuts.push([[S-CB,S-CB*ease(s2),S-CB],[S,S,S]]);        // cut 2 sweeps down from the top face
+    d.body=boxBody(cuts);
+    if(t>=T.cut1[0]&&t<T.cut1[3]){d.cutter=C1;d.cop=t<T.cut1[1]?seg(t,T.cut1[0],T.cut1[1]):t>T.cut1[2]?1-seg(t,T.cut1[2],T.cut1[3]):1;}
+    if(t>=T.cut2[0]&&t<T.cut2[3]){d.cutter=C2;d.cop=t<T.cut2[1]?seg(t,T.cut2[0],T.cut2[1]):t>T.cut2[2]?1-seg(t,T.cut2[2],T.cut2[3]):1;}
+  }else{const ri=RI*ease(seg(t,T.fin[0],T.fin[1])),ro=RO*ease(seg(t,T.fout[0],T.fout[1]));
+    d.body=bendBody(ri,ro,t<T.fin[1]+1.2,t>=T.fout[0]&&t<T.fout[1]+1.2);}
+  d.cap=t<T.cut1[0]?'Start with a 2 × 2 × 2 cube':t<T.cut2[0]?'Subtract a 1.6 cube from one corner':t<T.fin[0]?'Subtract a 1.6 cube from the opposite corner':
+    t<T.fout[0]?'Fillet the inside corners, R.5':t<T.fout[1]+1?'Fillet the outside corners, R.9':'Simple solids. Think simple!';
+  d.yaw=yawAt(t);return d;}
+
+/* ---------- renderer ---------- */
+const cv=$('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0xffffff,1);
+const scene=new THREE.Scene();scene.add(new THREE.AmbientLight(0xffffff,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.7);scene.add(dl);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+const mat=new THREE.MeshLambertMaterial({color:COL.solid,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+const tmat=new THREE.MeshLambertMaterial({color:COL.tint,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+const cmat=new THREE.MeshBasicMaterial({color:COL.cut,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
+const mesh=new THREE.Mesh(new THREE.BufferGeometry(),mat),tmesh=new THREE.Mesh(new THREE.BufferGeometry(),tmat),cmesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),cmat);
+scene.add(mesh,tmesh,cmesh);
+const lm=new LineMaterial({color:COL.ink,linewidth:1.6}),cl2=new LineMaterial({color:COL.cut,linewidth:2.2,transparent:true,depthTest:false});
+const lines=new LineSegments2(new LineSegmentsGeometry(),lm),clines=new LineSegments2(new LineSegmentsGeometry(),cl2);clines.renderOrder=5;scene.add(lines,clines);
+const CEN=new THREE.Vector3(1,1,1),PITCH=24;
+function draw(t){const d=pose(t),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  if(cv.width!==Math.round(w*R.getPixelRatio()))R.setSize(w,h,false);
+  const y=d.yaw*D2R,p=PITCH*D2R,dir=new THREE.Vector3(Math.cos(p)*Math.sin(y),Math.sin(p),Math.cos(p)*Math.cos(y));
+  cam.position.copy(CEN).addScaledVector(dir,20);cam.lookAt(CEN);
+  const half=2.05,pad=.3,asp=w/h;if(asp>=1){cam.left=-half*asp;cam.right=half*asp;cam.top=half;cam.bottom=-half-pad;}else{cam.left=-half;cam.right=half;cam.top=half/asp;cam.bottom=-half/asp-pad;}   // pad leaves room for the caption
+  cam.updateProjectionMatrix();dl.position.copy(dir).add(new THREE.Vector3(.2,.8,.1));
+  mesh.geometry.dispose();mesh.geometry=d.body.g;
+  const E=[...d.body.E,...(d.body.limbs?d.body.limbs(dir):[])];
+  lines.geometry.dispose();lines.geometry=new LineSegmentsGeometry().setPositions(E.length?E:[0,0,0,0,0,0]);
+  tmesh.geometry.dispose();const tg=new THREE.BufferGeometry();if(d.body.tints&&d.body.tints.length){tg.setAttribute('position',new THREE.Float32BufferAttribute(d.body.tints,3));tg.computeVertexNormals();}tmesh.geometry=tg;
+  if(d.cutter&&d.cop>0){const [a,b]=d.cutter;cmesh.visible=clines.visible=true;cmesh.scale.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);cmesh.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+    cmat.opacity=.18*d.cop;cl2.opacity=d.cop;clines.geometry.dispose();clines.geometry=new LineSegmentsGeometry().setPositions(boxEdges(d.cutter));}else{cmesh.visible=clines.visible=false;}
+  lm.resolution.set(w,h);cl2.resolution.set(w,h);R.render(scene,cam);
+  if($('capt').textContent!==d.cap)$('capt').textContent=d.cap;}
+
+/* ---------- play / pause ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ICON={pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg>',
+  play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5.5 3.5v11l9-5.5z"/></svg>'};
+let t=RM?T.end-.01:0,playing=!RM,last=performance.now();
+const setBtn=()=>{$('pp').innerHTML=playing?ICON.pause:ICON.play;$('pp').setAttribute('aria-label',playing?'Pause':'Play');};
+$('pp').onclick=()=>{playing=!playing;setBtn();};
+addEventListener('keydown',e=>{if(e.key===' '){$('pp').click();e.preventDefault();}});
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){t+=dt;if(t>=T.end)t=0;}draw(t);requestAnimationFrame(tick);}
+new ResizeObserver(()=>draw(t)).observe($('stage'));
+setBtn();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
