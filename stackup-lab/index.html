@@ -535,7 +535,7 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
     const tilesNow = () => {
       const pp = placeYoke(st.v), gc = pp.ok ? 'var(--grn)' : 'var(--red)';
       document.getElementById('rs').innerHTML = Y.results.map((R, k) => { const x = YFIT(k, st.v), [c, w] = verdict(R, x);
-        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 3)}</div><div class="k">${w}</div></div>`; }).join('') +
+        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 2)}</div><div class="k">${w}</div></div>`; }).join('') +
         `<div style="border-color:${gc}"><div class="k">The pair</div><div class="n" style="color:${gc}">${pp.ok ? 'goes together' : 'does not fit'}</div><div class="k">${pp.ok ? 'side to side play ' + f(Math.max(0, pp.ehi - pp.elo), 2) : 'no spot clears every face'}</div></div>`;
       document.getElementById('lab').textContent = st.label; fig();
     };
@@ -566,12 +566,13 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
       for (let i = 0; i < N; i++) { const v = sample(); vs.push(v); Y.results.forEach((R, k) => out[k].push(YFIT(k, v))); }
       st.runs = out; st.vs = vs; st.oks = vs.map(v => placeYoke(v).ok); st.ymax = Y.results.map((R, k) => Math.max(...counts(R, out[k], N))); };
     const show = n => { st.n = n; if (n) st.v = {...st.vs[n - 1]};
+      YGH = raf && n < N && !matchMedia('(prefers-reduced-motion: reduce)').matches ? st.vs.slice(Math.max(0, n - 10), n - 1) : null;
       st.label = n ? `Build ${n} of ${N}: a random yoke on a random block.` : 'Every dimension at nominal.';
       document.getElementById('hg').innerHTML = Y.results.map((R, k) => hist(R, k, n)).join('');
       let ok = 0; for (let i = 0; i < n; i++) ok += st.oks[i] ? 1 : 0;
       document.getElementById('mcn').textContent = `${n} of ${N} pairs built, ${ok} go together`; tilesNow(); };
     let raf = 0;
-    const stop = () => { cancelAnimationFrame(raf); raf = 0; el.querySelector('#mc').textContent = 'Build 1000 pairs'; };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; YGH = null; el.querySelector('#mc').textContent = 'Build 1000 pairs'; };
     const play = () => {
       runMC(); const T = 8000, t0 = performance.now();
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(N); return; }
@@ -611,7 +612,22 @@ function placeYoke(v) { const G = v.G, g = v.g, S = v.S, f = v.f, W = v.W, dL = 
     for (const [px, py, sd, b] of YC) { const c = py + th * px; if (sd < 0) yhi = Math.min(yhi, b - c); else ylo = Math.max(ylo, b - c); }
     const m = Math.min(ehi - elo, yhi - ylo); if (!best || m > best.m) best = {m, th, elo, ehi, ylo, yhi}; }
   best.ok = best.m >= -1e-9; return best; }
-let YPH = null;   // rattle phase while the intro animates; null draws the yoke centered in its window
+let YPH = null, YGH = null;   // YGH: earlier pairs drawn as a fading trail while the 1000 builds run
+/* The A1 yoke profile, as modeled in SolidWorks (src/a1_vblock/yoke_drawing.py): arches R24 inside and R36 outside
+   on the shoulder line, a 24 wide boss tab 44 above it, R4 fillets, legs 40 out. The fit features (legs G, foot
+   tips g, foot height f, foot bottom to shoulder S) come from the values in play. Returned in the yoke frame:
+   origin at the foot bottom, on the centerline. */
+function yokeProfile(G,g,f,S){const RO=36,RI=24,BW=24,BT=44,RF=4,XO=40,D=Math.PI/180;
+  const arc=(c,r,a0,a1,n)=>{const o=[];for(let i=1;i<n;i++){const a=(a0+(a1-a0)*i/n)*D;o.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]);}return o;};
+  const ang=(c,p)=>Math.atan2(p[1]-c[1],p[0]-c[0])/D,sh=(c,p0,p1)=>{let a0=ang(c,p0),a1=ang(c,p1);while(a1-a0>180)a1-=360;while(a1-a0<-180)a1+=360;return [a0,a1];};
+  const c1=[BW/2+RF,Math.sqrt((RO+RF)**2-(BW/2+RF)**2)],c2=[Math.sqrt((RO+RF)**2-RF**2),RF];
+  const t1a=[BW/2,c1[1]],t1b=[c1[0]*RO/(RO+RF),c1[1]*RO/(RO+RF)],t2a=[c2[0]*RO/(RO+RF),c2[1]*RO/(RO+RF)],t2b=[c2[0],0];
+  const right=[[0,BT],[BW/2,BT],t1a,...arc(c1,RF,...sh(c1,t1a,t1b),8),t1b,...arc([0,0],RO,ang([0,0],t1b),ang([0,0],t2a),40),t2a,...arc(c2,RF,...sh(c2,t2a,t2b),8),t2b,
+    [XO,0],[XO,-S],[g/2,-S],[g/2,-S+f],[G/2,-S+f],[G/2,0],[RI,0]];
+  const inner=arc([0,0],RI,0,180,60);
+  const pts=[...right,...inner,...right.slice().reverse().map(([x,y])=>[-x,y]).slice(0,-1)];
+  return pts.map(([x,y])=>[x,y+S]);}
+   // rattle phase while the intro animates; null draws the yoke centered in its window
 LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'chain', walk: true,
   brief: 'The page you just read, as an activity. Ten controlling dimensions, four fits. Drag each dimension and watch which fits feel it, then work all four stack-ups.',
   dims: [
@@ -631,7 +647,7 @@ LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'c
     {name: 'Fit 3: feet in both slots', fit: true, coef: {h: 1, f: -1, locR: 1, loc: -1}, fix: {dim: 'f', ans: 11.6}},
     {name: 'Fit 4: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, locR: 1, h: 1}, fix: {dim: 'S', ans: 36.1, note: 'with the foot already changed to 11.6'}}],
   note: 'Slot depth appears twice in fit 2, once for each slot, so its coefficient is 2 (its slider moves both slots). The two slots are located from the bottom separately, so in fit 3 the yoke feet, one rigid part, must land in a left slot and a right slot that can sit at different heights. The new nominals go on both parts: the block narrows to 59.8 and both slots deepen to 6.1, and the yoke foot drops to 11.6 with the shoulder at 36.1.',
-  draw(F, v) { yokeDraw(F, v); }, view: [-50, 50, -66, 10]});
+  draw(F, v) { yokeDraw(F, v); }, view: [-50, 50, -66, 50]});
 
 function yokeDraw(F, v) {
   /* v holds the drawn values (nominal + EXF x deviation); v.__actual the true ones. Every fit is line to line at nominal, so
@@ -642,10 +658,14 @@ function yokeDraw(F, v) {
   const xL = -v.W / 2, xR = v.W / 2, yb = -60, top = yb + v.H, sbL = yb + v.loc, stL = sbL + v.h, sbR = yb + v.locR, stR = sbR + v.h, flL = xL + v.d, flR = xR - dRd;
   const e = ex * pe, yy = yb + YK.loc + ex * (py - YK.loc), th = ex * p.th, T = (px, q) => [e + px - th * q, yy + q + th * px];
   const VF = 20 - 20 / Math.tan(50 * Math.PI / 180), G = v.G, g = v.g, f = v.f, S = v.S;
-  const yk = [[-G / 2, S], [-G / 2, f], [-g / 2, f], [-g / 2, 0], [-40, 0], [-40, S + 30], [40, S + 30], [40, 0], [g / 2, 0], [g / 2, f], [G / 2, f], [G / 2, S], [24, S]];
-  for (let a = 6; a < 180; a += 6) yk.push([24 * Math.cos(a * Math.PI / 180), S + 24 * Math.sin(a * Math.PI / 180)]);
-  yk.push([-24, S]);
+  const yk = yokeProfile(G, g, f, S);
   F.cl(0, -64, 9);
+  if (YGH) YGH.forEach((Ag, j) => { const a = .42 * (j + 1) / (YGH.length + 1), q = {};
+    for (const k in YK) q[k] = YK[k] + EXF * ((Ag[k] ?? Ag.d) - YK[k]);
+    const pg = placeYoke(Ag), ge = EXF * (pg.elo + pg.ehi) / 2, gy = yb + YK.loc + EXF * ((pg.ok ? pg.ylo : (pg.ylo + pg.yhi) / 2) - YK.loc), gt = EXF * pg.th;
+    const Tg = (px, py) => [ge + px - gt * py, gy + py + gt * px], gx = q.W / 2;
+    F.poly([[-20, yb + q.H], [gx, yb + q.H], [gx, yb + q.locR + q.h], [gx - q.dR, yb + q.locR + q.h], [gx - q.dR, yb + q.locR], [gx, yb + q.locR], [gx, yb], [-gx, yb], [-gx, yb + q.loc], [-gx + q.d, yb + q.loc], [-gx + q.d, yb + q.loc + q.h], [-gx, yb + q.loc + q.h], [-gx, yb + q.H]], 'none', C.gray, 1, `opacity="${(a * .55).toFixed(3)}"`);
+    F.poly(yokeProfile(q.G, q.g, q.f, q.S).map(p => Tg(p[0], p[1])), 'none', C.blue, 1.2, `opacity="${a.toFixed(3)}"`); });
   F.poly(yk.map(q => T(q[0], q[1])), C.yf, C.blue, 1.8);
   F.poly([[-20, top], [-VF, top - 20], [VF, top - 20], [20, top], [xR, top], [xR, stR], [flR, stR], [flR, sbR], [xR, sbR], [xR, yb], [20, yb], [VF, yb + 20], [-VF, yb + 20], [-20, yb], [xL, yb], [xL, sbL], [flL, sbL], [flL, stL], [xL, stL], [xL, top]], C.bf, C.gray, 1.6, 'fill-opacity=".88"');
   for (const sd of [-1, 1]) { const xF = sd < 0 ? xL : xR, fl = sd < 0 ? flL : flR, sb = sd < 0 ? sbL : sbR, st = sd < 0 ? stL : stR;
