@@ -95,6 +95,7 @@ html:fullscreen .wrap{max-width:none}
 .below h2{font-size:15px;font-weight:650;margin:0 0 8px}
 .below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
 #sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px}
+.sg{min-width:0}
 .below>.note{grid-column:1/-1;margin:0}
 .treebox{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid #E3E6EA;border-radius:12px;padding:8px 6px 6px;min-width:190px;pointer-events:none}
 .treebox h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 8px 4px}
@@ -723,7 +724,7 @@ function buildTabs(){$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" d
 function buildFeature(){const F=FEATS[cur];buildTabs();
   $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
   $('rulesh').textContent=F.rulesTitle;$('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
-  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;$('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}">`).join('');lastBi=-1;}
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;$('sl').innerHTML=(F.sliders||[]).map(q=>`<div class="sg"><label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}"></div>`).join('');lastBi=-1;}
 function syncUI(d){const F=FEATS[cur],B=F.beats[bi],ids=F.beats.map(b=>b[0]);
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];
     $('tree').innerHTML=F.tree.map(([n,a,z,ic])=>{const ia=ids.indexOf(a),iz=z?ids.indexOf(z):1e9;const st=bi>=ia&&bi<=iz&&z?'act':bi>iz||(!z&&bi>=ia)?'done':'';return `<li class="${st}">${tIcon[ic]}${n}</li>`;}).join('');}
