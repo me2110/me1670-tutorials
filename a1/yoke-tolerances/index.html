@@ -185,7 +185,7 @@ const MC={};function runs(key,nom){if(MC[key])return MC[key];const r=rng(1670),o
   for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;out.push(row);}return MC[key]=out;}
 
 /* ---------- drawing (model mm to stage px; tolerances and the yoke's play drawn exaggerated) ---------- */
-const S=5.0,OX=300,OY=212;
+const S=4.7,OX=300,OY=228;
 let NARROW=false;
 const X=x=>OX+x*S,Y=y=>OY-y*S;
 /* Every fit is line to line at NOM, so drawing each feature at NOM + ex x deviation and the pose at ex x its
@@ -195,12 +195,26 @@ function geo(v,ex,ps,lift=0){const q={};for(const k in v)q[k]=NOM[k]+(v[k]-NOM[k
   const e=ex*ps.e,yy=yb+NOM.loc+ex*(ps.y-NOM.loc)+lift,th=ex*ps.th;
   const Tf=(px,py)=>[e+px-th*py,yy+py+th*px];
   return {q,xL,xR,yb,top,sbL,stL,sbR,stR,flL,flR,Tf};}
+/* The A1 yoke profile, as modeled in SolidWorks (src/a1_vblock/yoke_drawing.py): arches R24 inside and R36 outside
+   on the shoulder line, a 24 wide boss tab 44 above it, R4 fillets, legs 40 out. The fit features (legs G, foot
+   tips g, foot height f, foot bottom to shoulder S) come from the values in play. Returned in the yoke frame:
+   origin at the foot bottom, on the centerline. */
+function yokeProfile(G,g,f,S){const RO=36,RI=24,BW=24,BT=44,RF=4,XO=40,D=Math.PI/180;
+  const arc=(c,r,a0,a1,n)=>{const o=[];for(let i=1;i<n;i++){const a=(a0+(a1-a0)*i/n)*D;o.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]);}return o;};
+  const ang=(c,p)=>Math.atan2(p[1]-c[1],p[0]-c[0])/D,sh=(c,p0,p1)=>{let a0=ang(c,p0),a1=ang(c,p1);while(a1-a0>180)a1-=360;while(a1-a0<-180)a1+=360;return [a0,a1];};
+  const c1=[BW/2+RF,Math.sqrt((RO+RF)**2-(BW/2+RF)**2)],c2=[Math.sqrt((RO+RF)**2-RF**2),RF];
+  const t1a=[BW/2,c1[1]],t1b=[c1[0]*RO/(RO+RF),c1[1]*RO/(RO+RF)],t2a=[c2[0]*RO/(RO+RF),c2[1]*RO/(RO+RF)],t2b=[c2[0],0];
+  const right=[[0,BT],[BW/2,BT],t1a,...arc(c1,RF,...sh(c1,t1a,t1b),8),t1b,...arc([0,0],RO,ang([0,0],t1b),ang([0,0],t2a),40),t2a,...arc(c2,RF,...sh(c2,t2a,t2b),8),t2b,
+    [XO,0],[XO,-S],[g/2,-S],[g/2,-S+f],[G/2,-S+f],[G/2,0],[RI,0]];
+  const inner=arc([0,0],RI,0,180,60);
+  const pts=[...right,...inner,...right.slice().reverse().map(([x,y])=>[-x,y]).slice(0,-1)];
+  return pts.map(([x,y])=>[x,y+S]);}
+
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf;
   const VF=20-20/Math.tan(50*Math.PI/180);
   s.push(`<polygon points="${P([[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
-  const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=[[-G/2,Sh],[-G/2,f],[-gg/2,f],[-gg/2,0],[-40,0],[-40,Sh+30],[40,Sh+30],[40,0],[gg/2,0],[gg/2,f],[G/2,f],[G/2,Sh],[24,Sh]];
-  for(let a=6;a<180;a+=6)yk.push([24*Math.cos(a*Math.PI/180),Sh+24*Math.sin(a*Math.PI/180)]);yk.push([-24,Sh]);
+  const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=yokeProfile(G,gg,f,Sh);
   s.push(`<polygon points="${P(yk.map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
   if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
       const hl=d.hl==null||d.hl===k;s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
@@ -300,8 +314,8 @@ fix:{name:'New nominals',tag:'Move nominals on both parts so every pair assemble
 
 function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
-    if(id==='intro'){d.lift=60*(1-ease(seg(u,.2,1)));d.gaps=0;d.marks=0;}
-    if(id==='parts'){d.lift=Math.max(0,30*(1-ease(seg(u,0,.35))));d.hl=u<.4?null:Math.min(3,Math.floor((u-.4)/.15));d.gaps=u>.35;
+    if(id==='intro'){d.lift=34*(1-ease(seg(u,.15,.95)));d.gaps=0;d.marks=0;}
+    if(id==='parts'){d.hl=u<.4?null:Math.min(3,Math.floor((u-.4)/.15));d.gaps=u>.12;
       d.labels.push({sx:575,sy:170,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
     if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:170,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
     if(id==='tol'){const w=60+T*Math.sin(2*Math.PI*u*1.5);d.v.W=w;d.dims=[{id:'W',c:C.blkS}];d.hl=0;
@@ -364,7 +378,7 @@ function render(d){
   NARROW=$('draw').clientWidth<560;
   const Wd=$('draw').clientWidth,Ht=$('draw').clientHeight,k=Math.min(Wd/900,Ht/600),ox=(Wd-900*k)/2,oy=(Ht-600*k)/2;
   const sh=d.intro?1-(d.introK||0):0;
-  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(-30*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
+  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(115*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
   let html='';
   for(const lb of d.labels){if(lb.show===false)continue;const x=ox+lb.sx*k,y=oy+lb.sy*k;
     const st=lb.col?`color:${lb.col}`:'';html+=`<div class="lb ${lb.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${st}">${lb.t}</div>`;}
