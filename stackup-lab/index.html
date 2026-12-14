@@ -190,7 +190,7 @@ function axis(F, y, v0, v1, x0, x1, step, lab, dp = 1) {
 }
 function quizUI(el, p) {
   el.innerHTML = `<div class="ck"><div class="step"><h3>Check yourself</h3><p>${p.quizIntro || 'Answer each question, then check.'}</p>
-    <table class="stack"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>${p.quiz.map((q, i) => `<tr><td>${q.q}</td><td>${q.opts ? `<select id="q-${i}"><option value="">Choose</option>${q.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<input type="text" inputmode="decimal" id="q-${i}" aria-label="Answer to question ${i + 1}">`}</td></tr>`).join('')}</tbody></table></div>
+    <table class="stack"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>${p.quiz.map((q, i) => `<tr><td>${q.q}</td><td>${q.opts ? `<select id="q-${i}" aria-label="${esc(q.q.replace(/<[^>]*>/g, ''))}"><option value="">Choose</option>${q.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<input type="text" inputmode="decimal" id="q-${i}" aria-label="Answer to question ${i + 1}">`}</td></tr>`).join('')}</tbody></table></div>
     <div class="btns"><button class="btn pri" id="go">Check answers</button><button class="btn" id="clr">Clear</button><span class="score" id="sc" aria-live="polite"></span></div></div>`;
   el.querySelector('#clr').addEventListener('click', () => quizUI(el, p));
   el.querySelector('#go').addEventListener('click', () => {
@@ -505,12 +505,12 @@ function holes(F, v, x1, x2, mode) {
 /* ---------------- Level 2: two parts ---------------- */
 /* ---------------- Level 2 intro: yoke on V-block, nominal to Monte Carlo ---------------- */
 LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds', type: 'intro',
-  brief: 'Start with the yoke and V-block exactly at nominal. Then make random pairs, the way a shop makes them, every dimension somewhere inside its tolerance. Then build a thousand and see where the four fits land.',
+  brief: 'Start with the yoke and V-block exactly at nominal. Then make random pairs, the way a shop makes them, every dimension somewhere inside its tolerance. Then build a thousand and see where the five fits land.',
   quiz: [
     {q: 'At nominal, what is the clearance in fit 1, legs around the block?', ans: 0, hint: 'Press Nominal and read fit 1.'},
     {q: 'After 1000 builds, about what share of pairs interfere in fit 1?', opts: ['almost none', 'about a quarter', 'about half', 'almost all'], ans: 'about half', hint: 'Look at the red share of the fit 1 histogram. The design is line to line at nominal.'},
-    {q: 'Which fit has the widest worst case band?', opts: ['fit 1', 'fit 2', 'fit 3', 'fit 4'], ans: 'fit 4', hint: 'More dimensions in the chain means more tolerances add up.'},
-    {q: 'With the bell curve, how often does fit 4 reach its worst case MMC?', opts: ['often', 'about 1 in 10', 'almost never'], ans: 'almost never', hint: 'All five dimensions would have to land at their worst limit at once.'},
+    {q: 'Which fit has the widest worst case band?', opts: ['fit 1', 'fit 2', 'fit 3', 'fit 4', 'fit 5'], ans: 'fit 5', hint: 'More dimensions in the chain means more tolerances add up.'},
+    {q: 'With the bell curve, how often does fit 5 reach its worst case MMC?', opts: ['often', 'about 1 in 10', 'almost never'], ans: 'almost never', hint: 'All five dimensions would have to land at their worst limit at once.'},
     {q: 'Every yoke must fit every block. Which number do you design to?', opts: ['the nominal clearance', 'the average from the 1000 builds', 'the worst case MMC clearance'], ans: 'the worst case MMC clearance', hint: 'Only the worst case guarantees every pair assembles.'}],
   ui(el, p) {
     const Y = LIB.find(x => x.id === 'yoke');
@@ -518,18 +518,18 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
     const rnd = d => { if (st.dist === 'uni') return d.lo + Math.random() * (d.hi - d.lo);
       let z; do { z = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); } while (Math.abs(z) > 3);
       return (d.lo + d.hi) / 2 + z * (d.hi - d.lo) / 6; };
-    const sample = () => { const v = Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)])); v.dR = rnd(Y.dims.find(d => d.id === 'd')); return v; };
+    const sample = () => Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)]));
     el.innerHTML = `<div class="stage"><div><div class="fig" id="fg"></div>
         <div class="legend">${sw('var(--grn)', 'clearance')}${sw('var(--red)', 'interference')}${sw('var(--navy)', 'fit number')}<label class="ex">Drawn <select id="exf">${[1, 10, 30].map(n => `<option ${n === EXF ? 'selected' : ''} value="${n}">${n}×</option>`).join('')}</select> actual tolerance</label></div></div>
       <div class="ctl"><div class="btns"><button class="btn" id="nom">Nominal</button><button class="btn" id="one">Make one random pair</button><button class="btn pri" id="mc">Build 1000 pairs</button></div>
         <label class="ex" style="flex-wrap:wrap">Each dimension varies as <select id="dist"><option value="bell" ${st.dist === 'bell' ? 'selected' : ''}>a bell curve, most parts near nominal</option><option value="uni" ${st.dist === 'uni' ? 'selected' : ''}>uniform, anywhere in tolerance</option></select></label>
         <div class="k" id="lab" style="font-size:13px;color:var(--mute)"></div><div class="res" id="rs"></div>
-        <div class="note"><b>All four fits are line to line at nominal.</b> The drawings put every clearance at exactly zero. Any pair where one dimension leans the wrong way interferes.</div>
+        <div class="note"><b>All five fits are line to line at nominal.</b> The drawings put every clearance at exactly zero. Any pair where one dimension leans the wrong way interferes.</div>
         <div class="note"><b>A random pair</b> takes one yoke and one block off the shelf. Every feature is somewhere inside its ±0.1, each slot on its own. The yoke settles onto the block, tips a little if the slots sit at different heights, and rattles side to side in whatever room it has. Press it a few times and watch the fits flip between green and red.</div></div></div>
       <div class="step" style="margin-top:18px"><h3>A thousand builds</h3><p id="mcp">Press <b>Build 1000 pairs</b> and watch the pairs come off the line. Each bar counts how many pairs landed at that clearance, and the newest pair is the orange marker. The navy dashed lines are the worst case limits you will calculate in the walkthrough. With the bell curve setting, the black dashed curve is where 1000 builds are expected to land.</p>
         <div class="btns" style="align-items:center"><span class="score" id="mcn" aria-live="off"></span></div>
         <div id="hg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(470px,100%),1fr));gap:14px"></div>
-        <div class="note">This is a <b>Monte Carlo simulation</b>: build many random assemblies and count what happens. Two things show up. Designed line to line, each fit fails about half the time, and a pair needs all four, so almost no pair goes together. Nominal is not a design. And the more dimensions in a chain, the wider the worst case band, but the less often parts reach its ends, since every dimension would have to be at its worst at once. A <b>statistical stack-up</b> (root sum square, RSS) estimates that narrower spread. When every pair must assemble, design to the worst case.</div>
+        <div class="note">This is a <b>Monte Carlo simulation</b>: build many random assemblies and count what happens. Two things show up. Designed line to line, each fit fails about half the time, and a pair needs all five, so almost no pair goes together. Nominal is not a design. And the more dimensions in a chain, the wider the worst case band, but the less often parts reach its ends, since every dimension would have to be at its worst at once. A <b>statistical stack-up</b> (root sum square, RSS) estimates that narrower spread. When every pair must assemble, design to the worst case.</div>
         <p>Next: the walkthrough, where you calculate each band by hand and move the nominals so the worst case is line to line.</p></div>`;
     let fig = () => { YPH = st.ph ?? null; document.getElementById('fg').innerHTML = chainFig(Y, st.v); YPH = null; };
     const tilesNow = () => {
@@ -560,7 +560,7 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
         o.push(`<polygon points="${x.toFixed(1)},${top.toFixed(1)} ${(x - 7).toFixed(1)},${(top - 12).toFixed(1)} ${(x + 7).toFixed(1)},${(top - 12).toFixed(1)}" fill="${C.org}"/>`); }
       let bad = 0, mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { const v = xs[i]; if (v < -1e-9) bad++; if (v < mn) mn = v; if (v > mx) mx = v; }
       return `<div class="fig"><div style="font-weight:500;font-size:16px;margin:4px 6px">${esc(R.name)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(R.name)}: histogram of ${n} random builds, ${n ? Math.round(bad / n * 100) : 0} percent interfere">${o.join('')}</svg>
-        <div style="font-size:14px;color:var(--mute);margin:2px 6px 4px">${n ? `<b style="color:var(--red)">${Math.round(bad / n * 100)}% interfere.</b> Builds so far ranged ${sg(mn, 3)} to ${sg(mx, 3)}.` : 'No builds yet.'} Worst case band ${sg(wmn, 1)} to ${sg(wmx, 1)}.</div></div>`;
+        <div style="font-size:14px;color:var(--mute);margin:2px 6px 4px">${n ? `<b style="color:var(--red)">${Math.round(bad / n * 100)}% interfere.</b> Builds so far ranged ${sg(mn, 2)} to ${sg(mx, 2)}.` : 'No builds yet.'} Worst case band ${sg(wmn, 2)} to ${sg(wmx, 2)}.</div></div>`;
     };
     const runMC = () => { const out = Y.results.map(() => []), vs = [];
       for (let i = 0; i < N; i++) { const v = sample(); vs.push(v); Y.results.forEach((R, k) => out[k].push(YFIT(k, v))); }
@@ -581,7 +581,7 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
       raf = requestAnimationFrame(step);
     };
     const drawMC = () => { if (st.runs) show(st.n ?? N); };
-    el.querySelector('#nom').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = d.nom); st.v.dR = YK.d; st.label = 'Every dimension at nominal.'; tilesNow(); });
+    el.querySelector('#nom').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = d.nom); st.label = 'Every dimension at nominal.'; tilesNow(); });
     el.querySelector('#one').addEventListener('click', () => { stop(); st.v = sample(); st.label = 'A random yoke on a random block.'; tilesNow(); });
     el.querySelector('#mc').addEventListener('click', () => { if (raf) { stop(); show(N); } else play(); });
     el.querySelector('#dist').addEventListener('change', e => { st.dist = e.target.value; if (st.runs) { stop(); play(); } });
@@ -595,93 +595,106 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
     new MutationObserver((m, ob) => { if (!el.isConnected || !el.querySelector('#hg')) { stop(); cancelAnimationFrame(rat); st.ph = null; ob.disconnect(); } }).observe(document.getElementById('main'), {childList: true, subtree: true});
   }});
 
-const YK = {W: 60, H: 60, h: 12, loc: 24, locR: 24, d: 6, dR: 6, G: 60, g: 48, f: 12, S: 36};
-/* Each slot is its own feature: its own depth (d left, dR right) and its own location from the block bottom
-   (loc left, locR right). What a real pair has: fit 3 takes the worse slot arrangement, fit 4 the lower slot. */
-function YFIT(k, v) { const dR = v.dR ?? v.d;
-  return [v.G - v.W, v.g - v.W + v.d + dR, v.h - v.f - Math.abs(v.loc - v.locR), v.S - v.f - v.H + Math.min(v.loc, v.locR) + v.h][k]; }
-/* Where can the yoke sit? It slides side to side (e), up and down (y, its foot bottom above the block bottom) and tips a
-   little (th, small angle). Every yoke corner that can touch the block sets a limit. For each tilt the limits give a side to
-   side window and an up and down window; the pair goes together if some tilt leaves both open (Marty, Dec 14). */
-function placeYoke(v) { const G = v.G, g = v.g, S = v.S, f = v.f, W = v.W, dL = v.d, dR = v.dR ?? v.d, l1 = v.loc, l2 = v.locR, h = v.h, H = v.H;
-  const XC = [[-G / 2, f, -1, -W / 2], [-G / 2, S, -1, -W / 2], [G / 2, f, 1, W / 2], [G / 2, S, 1, W / 2], [-g / 2, 0, -1, -W / 2 + dL], [-g / 2, f, -1, -W / 2 + dL], [g / 2, 0, 1, W / 2 - dR], [g / 2, f, 1, W / 2 - dR]];
-  const YC = [[-G / 2, 0, 1, l1], [-g / 2, 0, 1, l1], [-G / 2, f, -1, l1 + h], [-g / 2, f, -1, l1 + h], [G / 2, 0, 1, l2], [g / 2, 0, 1, l2], [G / 2, f, -1, l2 + h], [g / 2, f, -1, l2 + h], [-G / 2, S, 1, H], [-24, S, 1, H], [24, S, 1, H], [G / 2, S, 1, H]];
+const YK = {W: 60, H: 60, h: 12, loc: 24, locR: 24, d: 6, dR: 6, G: 60, g: 48, c: 30, f: 12, S: 36};
+/* Every feature is located from its datum (Marty, Dec 14: datums matter, not symmetry).
+   V-block: datum A the bottom, datum B the left face. W runs from datum B, each slot depth (d left, dR right) from its
+   own side face, each slot location (loc left, locR right), the slot height h and H from datum A.
+   Yoke: datum A the foot bottom, datum B the left leg inside face. G runs from datum B to the right leg, the centerline
+   sits c from datum B, the foot tips are g apart centered on that centerline, f and S from datum A.
+   What a real pair has: fit 4 takes the worse slot arrangement, fit 5 the lower slot. */
+function YFIT(k, v) {
+  return [v.G - v.W, v.g / 2 + v.d + v.G - v.W - v.c, v.c + v.g / 2 + v.dR - v.W, v.h - v.f - Math.abs(v.loc - v.locR), v.S - v.f - v.H + Math.min(v.loc, v.locR) + v.h][k]; }
+/* Where can the yoke sit? It slides side to side (e), up and down (y, its datum A above the block's datum A) and tips a
+   little (th, small angle). Yoke frame: origin on its centerline at datum A, datum B at x = -c. Block frame: datum B at
+   x = -30, datum A at y = 0. Every yoke corner that can touch the block sets a limit. For each tilt the limits give a side
+   to side window and an up and down window; the pair goes together if some tilt leaves both open (Marty, Dec 14). */
+function placeYoke(v) { const G = v.G, g = v.g, c = v.c, S = v.S, f = v.f, W = v.W, l1 = v.loc, l2 = v.locR, h = v.h, H = v.H;
+  const xl = -c, xr = -c + G, BL = -30, BR = -30 + W;
+  const XC = [[xl, f, -1, BL], [xl, S, -1, BL], [xr, f, 1, BR], [xr, S, 1, BR], [-g / 2, 0, -1, BL + v.d], [-g / 2, f, -1, BL + v.d], [g / 2, 0, 1, BR - v.dR], [g / 2, f, 1, BR - v.dR]];
+  const YC = [[xl, 0, 1, l1], [-g / 2, 0, 1, l1], [xl, f, -1, l1 + h], [-g / 2, f, -1, l1 + h], [xr, 0, 1, l2], [g / 2, 0, 1, l2], [xr, f, -1, l2 + h], [g / 2, f, -1, l2 + h], [xl, S, 1, H], [-24, S, 1, H], [24, S, 1, H], [xr, S, 1, H]];
   let best = null;
   for (let i = -50; i <= 50; i++) { const th = i * 2e-4; let elo = -9, ehi = 9, ylo = -99, yhi = 99;
-    for (const [px, py, sd, b] of XC) { const c = px - th * py; if (sd < 0) ehi = Math.min(ehi, b - c); else elo = Math.max(elo, b - c); }
-    for (const [px, py, sd, b] of YC) { const c = py + th * px; if (sd < 0) yhi = Math.min(yhi, b - c); else ylo = Math.max(ylo, b - c); }
+    for (const [px, py, sd, b] of XC) { const cc = px - th * py; if (sd < 0) ehi = Math.min(ehi, b - cc); else elo = Math.max(elo, b - cc); }
+    for (const [px, py, sd, b] of YC) { const cc = py + th * px; if (sd < 0) yhi = Math.min(yhi, b - cc); else ylo = Math.max(ylo, b - cc); }
     const m = Math.min(ehi - elo, yhi - ylo); if (!best || m > best.m) best = {m, th, elo, ehi, ylo, yhi}; }
   best.ok = best.m >= -1e-9; return best; }
 let YPH = null, YGH = null;   // YGH: earlier pairs drawn as a fading trail while the 1000 builds run
 /* The A1 yoke profile, as modeled in SolidWorks (src/a1_vblock/yoke_drawing.py): arches R24 inside and R36 outside
    on the shoulder line, a 24 wide boss tab 44 above it, R4 fillets, legs 40 out. The fit features (legs G, foot
-   tips g, foot height f, foot bottom to shoulder S) come from the values in play. Returned in the yoke frame:
-   origin at the foot bottom, on the centerline. */
-function yokeProfile(G,g,f,S){const RO=36,RI=24,BW=24,BT=44,RF=4,XO=40,D=Math.PI/180;
-  const arc=(c,r,a0,a1,n)=>{const o=[];for(let i=1;i<n;i++){const a=(a0+(a1-a0)*i/n)*D;o.push([c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)]);}return o;};
-  const ang=(c,p)=>Math.atan2(p[1]-c[1],p[0]-c[0])/D,sh=(c,p0,p1)=>{let a0=ang(c,p0),a1=ang(c,p1);while(a1-a0>180)a1-=360;while(a1-a0<-180)a1+=360;return [a0,a1];};
-  const c1=[BW/2+RF,Math.sqrt((RO+RF)**2-(BW/2+RF)**2)],c2=[Math.sqrt((RO+RF)**2-RF**2),RF];
-  const t1a=[BW/2,c1[1]],t1b=[c1[0]*RO/(RO+RF),c1[1]*RO/(RO+RF)],t2a=[c2[0]*RO/(RO+RF),c2[1]*RO/(RO+RF)],t2b=[c2[0],0];
-  const right=[[0,BT],[BW/2,BT],t1a,...arc(c1,RF,...sh(c1,t1a,t1b),8),t1b,...arc([0,0],RO,ang([0,0],t1b),ang([0,0],t2a),40),t2a,...arc(c2,RF,...sh(c2,t2a,t2b),8),t2b,
-    [XO,0],[XO,-S],[g/2,-S],[g/2,-S+f],[G/2,-S+f],[G/2,0],[RI,0]];
-  const inner=arc([0,0],RI,0,180,60);
-  const pts=[...right,...inner,...right.slice().reverse().map(([x,y])=>[-x,y]).slice(0,-1)];
-  return pts.map(([x,y])=>[x,y+S]);}
+   tips g, foot height f, foot bottom to shoulder S) come from the values in play. The legs come from datum B (left
+   inside face at -c, right at -c + G), the feet from datum A. Returned in the yoke frame: origin on the centerline at datum A. */
+function yokeProfile(G, g, f, S, c = 30) { const RO = 36, RI = 24, BW = 24, BT = 44, RF = 4, D = Math.PI / 180, xl = -c, xr = -c + G;
+  const arc = (o, r, a0, a1, n) => { const p = []; for (let i = 1; i < n; i++) { const a = (a0 + (a1 - a0) * i / n) * D; p.push([o[0] + r * Math.cos(a), o[1] + r * Math.sin(a)]); } return p; };
+  const ang = (o, p) => Math.atan2(p[1] - o[1], p[0] - o[0]) / D, sh = (o, p0, p1) => { let a0 = ang(o, p0), a1 = ang(o, p1); while (a1 - a0 > 180) a1 -= 360; while (a1 - a0 < -180) a1 += 360; return [a0, a1]; };
+  const c1 = [BW / 2 + RF, Math.sqrt((RO + RF) ** 2 - (BW / 2 + RF) ** 2)], c2 = [Math.sqrt((RO + RF) ** 2 - RF ** 2), RF];
+  const t1a = [BW / 2, c1[1]], t1b = [c1[0] * RO / (RO + RF), c1[1] * RO / (RO + RF)], t2a = [c2[0] * RO / (RO + RF), c2[1] * RO / (RO + RF)], t2b = [c2[0], 0];
+  const top = [[BW / 2, BT], t1a, ...arc(c1, RF, ...sh(c1, t1a, t1b), 8), t1b, ...arc([0, 0], RO, ang([0, 0], t1b), ang([0, 0], t2a), 40), t2a, ...arc(c2, RF, ...sh(c2, t2a, t2b), 8), t2b];
+  const rightLeg = [[xr + 10, 0], [xr + 10, -S], [g / 2, -S], [g / 2, -S + f], [xr, -S + f], [xr, 0], [RI, 0]];
+  const leftLeg = [[-RI, 0], [xl, 0], [xl, -S + f], [-g / 2, -S + f], [-g / 2, -S], [xl - 10, -S], [xl - 10, 0]];
+  const pts = [[0, BT], ...top, ...rightLeg, ...arc([0, 0], RI, 0, 180, 60), ...leftLeg, ...top.slice().reverse().map(([x, y]) => [-x, y])];
+  return pts.map(([x, y]) => [x, y + S]); }
    // rattle phase while the intro animates; null draws the yoke centered in its window
 LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'chain', walk: true,
-  brief: 'The page you just read, as an activity. Ten controlling dimensions, four fits. Drag each dimension and watch which fits feel it, then work all four stack-ups.',
+  brief: 'The page you just read, as an activity. Twelve controlling dimensions, five fits, every feature located from its datum. Drag each dimension and watch which fits feel it, then work all five stack-ups.',
   dims: [
-    D('G', 'Yoke 60 between the legs', 'y', 60, ...PM(60, .1), 'location', 'Yoke left leg inner face (datum B)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('G', 'Yoke 60, datum B to the right leg', 'y', 60, ...PM(60, .1), 'location', 'Yoke left leg inner face (datum B)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('c', 'Yoke centerline 30 from datum B', 'y', 30, ...PM(30, .1), 'location', 'Yoke left leg inner face (datum B)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
     D('g', 'Yoke 48 between the foot tips', 'y', 48, ...PM(48, .1), 'size', 'Yoke centerline', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
     D('f', 'Yoke foot height 12', 'y', 12, ...PM(12, .1), 'location', 'Yoke bottom (datum A)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
     D('S', 'Yoke 36, foot bottom to shoulder', 'y', 36, ...PM(36, .1), 'location', 'Yoke bottom (datum A)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
     D('W', 'Block width 60', 'b', 60, ...PM(60, .1), 'location', 'Block left face (datum B)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
-    D('d', 'Block slot depth 6 (each)', 'b', 6, ...PM(6, .1), 'location', 'Each side face', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'], {mult: 2}),
+    D('d', 'Block left slot depth 6', 'b', 6, ...PM(6, .1), 'location', 'Each side face', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('dR', 'Block right slot depth 6', 'b', 6, ...PM(6, .1), 'location', 'Each side face', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('h', 'Block slot height 12', 'b', 12, ...PM(12, .1), 'size', 'Slot bottom', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('loc', 'Block left slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('locR', 'Block right slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('H', 'Block height 60', 'b', 60, ...PM(60, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'])],
   results: [
     {name: 'Fit 1: legs around the block', fit: true, coef: {G: 1, W: -1}, fix: {dim: 'W', ans: 59.8}},
-    {name: 'Fit 2: foot tips to slot floors', fit: true, coef: {g: 1, W: -1, d: 2}, fix: {dim: 'd', ans: 6.1, note: 'with the block already narrowed to 59.8'}},
-    {name: 'Fit 3: feet in both slots', fit: true, coef: {h: 1, f: -1, locR: 1, loc: -1}, fix: {dim: 'f', ans: 11.6}},
-    {name: 'Fit 4: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, locR: 1, h: 1}, fix: {dim: 'S', ans: 36.1, note: 'with the foot already changed to 11.6'}}],
-  note: 'Slot depth appears twice in fit 2, once for each slot, so its coefficient is 2 (its slider moves both slots). The two slots are located from the bottom separately, so in fit 3 the yoke feet, one rigid part, must land in a left slot and a right slot that can sit at different heights. The new nominals go on both parts: the block narrows to 59.8 and both slots deepen to 6.1, and the yoke foot drops to 11.6 with the shoulder at 36.1.',
-  draw(F, v) { yokeDraw(F, v); }, view: [-50, 50, -66, 50]});
+    {name: 'Fit 2: left foot tip, yoke pushed right', fit: true, coef: {g: .5, d: 1, G: 1, W: -1, c: -1}, fix: {dim: 'g', ans: 48.5, note: 'with the block already narrowed to 59.8'}},
+    {name: 'Fit 3: right foot tip, yoke pushed left', fit: true, coef: {c: 1, g: .5, dR: 1, W: -1}},
+    {name: 'Fit 4: feet in both slots', fit: true, coef: {h: 1, f: -1, locR: 1, loc: -1}, fix: {dim: 'f', ans: 11.6}},
+    {name: 'Fit 5: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, locR: 1, h: 1}, fix: {dim: 'S', ans: 36.1, note: 'with the foot already changed to 11.6'}}],
+  note: 'Each part is dimensioned from its own datums, so the yoke legs, centerline and foot tips all locate from the yoke left leg (datum B), and the block right face and slots locate from the block left face (datum B). Push the yoke right and its left foot tip closes on the left slot floor (fit 2). Push it left and the right foot tip closes on the right slot floor (fit 3). The foot tips are centered on the yoke centerline, so g counts half in each. The two slots are located from the bottom separately, so the rigid yoke feet must land in a left slot and a right slot that can sit at different heights (fit 4). The new nominals go on both parts: the block narrows to 59.8, the foot tips open to 48.5, the foot drops to 11.6 and the shoulder moves to 36.1. Fit 3 then has room without a change. The centerline c helps fit 3 and hurts fit 2, so the worst case buttons can only take one of them to its limit: they set fit 2, and fit 3 reaches its own worst case with c at the other limit.',
+  draw(F, v) { yokeDraw(F, v); }, view: [-58, 58, -66, 50]});
 
 function yokeDraw(F, v) {
   /* v holds the drawn values (nominal + EXF x deviation); v.__actual the true ones. Every fit is line to line at nominal, so
-     drawing the pose at EXF x its offset from the nominal pose keeps each gap at EXF x its true size. */
-  const A = v.__actual || v, ex = v.__actual ? EXF : 1, dRd = YK.d + ex * ((A.dR ?? A.d) - YK.d);
+     drawing the pose at EXF x its offset from the nominal pose keeps each gap at EXF x its true size. Each part grows from
+     its own datums: the block from its left face and bottom, the yoke from its left leg inside face and foot bottom. */
+  const A = v.__actual || v, ex = v.__actual ? EXF : 1;
   const p = placeYoke(A), em = (p.elo + p.ehi) / 2, ew = Math.max(0, p.ehi - p.elo) / 2;
   const pe = YPH == null || !p.ok ? em : em + .92 * ew * Math.sin(YPH), py = p.ok ? p.ylo : (p.ylo + p.yhi) / 2;
-  const xL = -v.W / 2, xR = v.W / 2, yb = -60, top = yb + v.H, sbL = yb + v.loc, stL = sbL + v.h, sbR = yb + v.locR, stR = sbR + v.h, flL = xL + v.d, flR = xR - dRd;
+  const xL = -30, xR = -30 + v.W, yb = -60, top = yb + v.H, sbL = yb + v.loc, stL = sbL + v.h, sbR = yb + v.locR, stR = sbR + v.h, flL = xL + v.d, flR = xR - v.dR;
   const e = ex * pe, yy = yb + YK.loc + ex * (py - YK.loc), th = ex * p.th, T = (px, q) => [e + px - th * q, yy + q + th * px];
-  const VF = 20 - 20 / Math.tan(50 * Math.PI / 180), G = v.G, g = v.g, f = v.f, S = v.S;
-  const yk = yokeProfile(G, g, f, S);
-  F.cl(0, -64, 9);
+  const VF = 20 - 20 / Math.tan(50 * Math.PI / 180), G = v.G, g = v.g, f = v.f, S = v.S, xl = -v.c, xr = -v.c + G;
+  const yk = yokeProfile(G, g, f, S, v.c);
   if (YGH) YGH.forEach((Ag, j) => { const a = .42 * (j + 1) / (YGH.length + 1), q = {};
-    for (const k in YK) q[k] = YK[k] + EXF * ((Ag[k] ?? Ag.d) - YK[k]);
+    for (const k in YK) q[k] = YK[k] + EXF * (Ag[k] - YK[k]);
     const pg = placeYoke(Ag), ge = EXF * (pg.elo + pg.ehi) / 2, gy = yb + YK.loc + EXF * ((pg.ok ? pg.ylo : (pg.ylo + pg.yhi) / 2) - YK.loc), gt = EXF * pg.th;
-    const Tg = (px, py) => [ge + px - gt * py, gy + py + gt * px], gx = q.W / 2;
-    F.poly([[-20, yb + q.H], [gx, yb + q.H], [gx, yb + q.locR + q.h], [gx - q.dR, yb + q.locR + q.h], [gx - q.dR, yb + q.locR], [gx, yb + q.locR], [gx, yb], [-gx, yb], [-gx, yb + q.loc], [-gx + q.d, yb + q.loc], [-gx + q.d, yb + q.loc + q.h], [-gx, yb + q.loc + q.h], [-gx, yb + q.H]], 'none', C.gray, 1, `opacity="${(a * .55).toFixed(3)}"`);
-    F.poly(yokeProfile(q.G, q.g, q.f, q.S).map(p => Tg(p[0], p[1])), 'none', C.blue, 1.2, `opacity="${a.toFixed(3)}"`); });
+    const Tg = (px, py) => [ge + px - gt * py, gy + py + gt * px], gl = -30, gr = -30 + q.W;
+    F.poly([[-20, yb + q.H], [gr, yb + q.H], [gr, yb + q.locR + q.h], [gr - q.dR, yb + q.locR + q.h], [gr - q.dR, yb + q.locR], [gr, yb + q.locR], [gr, yb], [gl, yb], [gl, yb + q.loc], [gl + q.d, yb + q.loc], [gl + q.d, yb + q.loc + q.h], [gl, yb + q.loc + q.h], [gl, yb + q.H]], 'none', C.gray, 1, `opacity="${(a * .55).toFixed(3)}"`);
+    F.poly(yokeProfile(q.G, q.g, q.f, q.S, q.c).map(p => Tg(p[0], p[1])), 'none', C.blue, 1.2, `opacity="${a.toFixed(3)}"`); });
   F.poly(yk.map(q => T(q[0], q[1])), C.yf, C.blue, 1.8);
   F.poly([[-20, top], [-VF, top - 20], [VF, top - 20], [20, top], [xR, top], [xR, stR], [flR, stR], [flR, sbR], [xR, sbR], [xR, yb], [20, yb], [VF, yb + 20], [-VF, yb + 20], [-20, yb], [xL, yb], [xL, sbL], [flL, sbL], [flL, stL], [xL, stL], [xL, top]], C.bf, C.gray, 1.6, 'fill-opacity=".88"');
-  for (const sd of [-1, 1]) { const xF = sd < 0 ? xL : xR, fl = sd < 0 ? flL : flR, sb = sd < 0 ? sbL : sbR, st = sd < 0 ? stL : stR;
-    const L0 = T(sd * G / 2, f), L1 = T(sd * G / 2, S), legX = (L0[0] + L1[0]) / 2;
+  for (const sd of [-1, 1]) { const xF = sd < 0 ? xL : xR, fl = sd < 0 ? flL : flR, sb = sd < 0 ? sbL : sbR, st = sd < 0 ? stL : stR, lx = sd < 0 ? xl : xr;
+    const L0 = T(lx, f), L1 = T(lx, S), legX = (L0[0] + L1[0]) / 2;
     F.gap(xF, Math.max(st, L0[1]), legX, Math.min(top, L1[1]), sd * (legX - xF));
     const t0 = T(sd * g / 2, 0), t1 = T(sd * g / 2, f), tipX = (t0[0] + t1[0]) / 2;
     F.gap(fl, Math.max(sb, t0[1]), tipX, Math.min(st, t1[1]), sd * (tipX - fl));
     const x0 = sd < 0 ? Math.max(xF, legX) : Math.max(fl, tipX), x1 = sd < 0 ? Math.min(fl, tipX) : Math.min(xF, legX);
     F.gap(x0, sb, x1, t0[1], t0[1] - sb); F.gap(x0, t1[1], x1, st, st - t1[1]);
-    const s0 = T(sd * 24, S), s1 = T(sd * G / 2, S), shY = (s0[1] + s1[1]) / 2;
+    const s0 = T(sd * 24, S), s1 = T(lx, S), shY = (s0[1] + s1[1]) / 2;
     F.gap(sd * 24, top, sd < 0 ? Math.max(xF, s1[0]) : Math.min(xF, s1[0]), shY, shY - top); }
+  /* datums: block A and B in teal, yoke A and B in blue, each on its face or an extension of it */
   F.face(xL, yb, -20, yb); F.face(20, yb, xR, yb); F.face(xL, yb, xL, top);
   F.datum(xL, -46, -1, 0, xL - 10, -46, 'B');
   F.line(xL, yb, xL - 14, yb, C.gray, .8); F.datum(xL - 9, yb, 0, -1, xL - 9, yb - 3.5, 'A');
+  const ya0 = T(xl - 10, 0), ya1 = T(xl - 26, 0), yaP = T(xl - 22, 0), yaB = T(xl - 22, -6);
+  F.line(ya0[0], ya0[1], ya1[0], ya1[1], C.blue, .8); F.datum(yaP[0], yaP[1], 0, -1, yaB[0], yaB[1], 'A', C.blue);
+  const ybP = T(xl, f + 6), ybB = T(xl + 12, f + 6); F.datum(ybP[0], ybP[1], 1, 0, ybB[0], ybB[1], 'B', C.blue);
   const lab = (x, y, n) => { F.o.push(`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="10" fill="${C.navy}"/><text x="${F.X(x)}" y="${F.Y(y) + 4.5}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>`); };
-  lab(45, -12, 1); lab(18, -30, 2); lab(45, -34, 3); lab(45, 4, 4);   // fixed at the nominal geometry so the numbers hold still
+  [[47, -12], [-19, -30], [19, -30], [47, -34], [47, 4]].forEach(([x, y], k) => lab(x, y, k + 1));   // fixed at the nominal geometry so the numbers hold still
 }
 
 LIB.push({id: 'shaft', level: 2, title: 'Shaft in a hole', type: 'chain',
@@ -842,21 +855,21 @@ function mark(inp, ok, hint) {
 }
 
 function chainCheck(el, p) {
-  const sel = (id, opts) => `<select id="${id}"><option value="">Choose</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+  const sel = (id, opts, lab = '') => `<select id="${id}"${lab ? ` aria-label="${esc(lab)}"` : ''}><option value="">Choose</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
   const fitTerm = p.results.some(R => R.fit);
   el.innerHTML = `<div class="ck">
     <div class="step"><h3>Step 1. Find the implied datums</h3><p>For each dimension, pick the face it is measured from. A size dimension has no datum of its own.</p>
       <table class="stack"><thead><tr><th>Dimension</th><th>Measured from</th></tr></thead><tbody>
-      ${p.dims.map(d => `<tr><td>${esc(d.label)}</td><td>${sel('dt-' + d.id, d.choices)}</td></tr>`).join('')}</tbody></table></div>
+      ${p.dims.map(d => `<tr><td>${esc(d.label)}</td><td>${sel('dt-' + d.id, d.choices, 'Datum for ' + d.label)}</td></tr>`).join('')}</tbody></table></div>
     ${p.results.map((R, i) => `<div class="step"><h3>Step ${i + 2}. ${esc(R.name)}</h3>
       <p>For each dimension in this chain, decide whether a larger value makes the ${R.fit ? 'clearance' : 'result'} bigger or smaller, then enter the value it takes at worst case MMC <span class="sym">M</span>, the ${R.fit ? 'tightest fit' : 'smallest result'}.</p>
       <table class="stack"><thead><tr><th>Dimension</th><th>Larger value makes it</th><th>Value at worst case <span class="sym">M</span></th></tr></thead><tbody>
-      ${p.dims.filter(d => R.coef[d.id]).map(d => `<tr><td>${esc(d.label)}</td><td>${sel(`dir-${i}-${d.id}`, ['bigger', 'smaller'])}</td><td><input type="text" inputmode="decimal" id="wv-${i}-${d.id}" aria-label="Worst case value for ${esc(d.label)}"></td></tr>`).join('')}</tbody></table>
-      <p>Now add the chain up at both extremes.${R.coef.d === 2 ? ' Remember both slot depths.' : ''}${R.coef.OD ? ' Remember each diameter counts half.' : ''}</p>
-      <table class="stack"><tbody><tr><td>Worst case MMC <span class="sym">M</span>, ${R.fit ? 'minimum clearance' : 'minimum'}</td><td><input type="text" inputmode="decimal" id="mn-${i}"></td></tr>
-      <tr><td>Worst case LMC <span class="sym">L</span>, ${R.fit ? 'maximum clearance' : 'maximum'}</td><td><input type="text" inputmode="decimal" id="mx-${i}"></td></tr>
-      ${R.fit ? `<tr><td>Does every pair within tolerance assemble?</td><td>${sel('as-' + i, ['yes', 'no'])}</td></tr>` : ''}
-      ${R.fix ? `<tr><td>New nominal for ${esc(p.dims.find(d => d.id === R.fix.dim).label)} so worst case MMC is line to line${R.fix.note ? ', ' + esc(R.fix.note) : ''}</td><td><input type="text" inputmode="decimal" id="fx-${i}"></td></tr>` : ''}
+      ${p.dims.filter(d => R.coef[d.id]).map(d => `<tr><td>${esc(d.label)}</td><td>${sel(`dir-${i}-${d.id}`, ['bigger', 'smaller'], `${R.name}: effect of a larger ${d.label}`)}</td><td><input type="text" inputmode="decimal" id="wv-${i}-${d.id}" aria-label="Worst case value for ${esc(d.label)}"></td></tr>`).join('')}</tbody></table>
+      <p>Now add the chain up at both extremes.${R.coef.g === .5 ? ' The foot tips are centered on the yoke centerline, so g counts half.' : ''}${R.coef.OD ? ' Remember each diameter counts half.' : ''}</p>
+      <table class="stack"><tbody><tr><td>Worst case MMC <span class="sym">M</span>, ${R.fit ? 'minimum clearance' : 'minimum'}</td><td><input type="text" inputmode="decimal" id="mn-${i}" aria-label="${esc(R.name)}: worst case MMC"></td></tr>
+      <tr><td>Worst case LMC <span class="sym">L</span>, ${R.fit ? 'maximum clearance' : 'maximum'}</td><td><input type="text" inputmode="decimal" id="mx-${i}" aria-label="${esc(R.name)}: worst case LMC"></td></tr>
+      ${R.fit ? `<tr><td>Does every pair within tolerance assemble?</td><td>${sel('as-' + i, ['yes', 'no'], R.name + ': does every pair assemble')}</td></tr>` : ''}
+      ${R.fix ? `<tr><td>New nominal for ${esc(p.dims.find(d => d.id === R.fix.dim).label)} so worst case MMC is line to line${R.fix.note ? ', ' + esc(R.fix.note) : ''}</td><td><input type="text" inputmode="decimal" id="fx-${i}" aria-label="${esc(R.name)}: new nominal"></td></tr>` : ''}
       </tbody></table></div>`).join('')}
     <div class="btns"><button class="btn pri" id="go">Check answers</button><button class="btn" id="clr">Clear</button><span class="score" id="sc" aria-live="polite"></span></div>
     ${fitTerm ? '<p class="note">Clearance is the space minus what fills it. Positive is clearance, zero is line to line, negative is interference.</p>' : ''}</div>`;
