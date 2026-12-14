@@ -518,22 +518,25 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
     const rnd = d => { if (st.dist === 'uni') return d.lo + Math.random() * (d.hi - d.lo);
       let z; do { z = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); } while (Math.abs(z) > 3);
       return (d.lo + d.hi) / 2 + z * (d.hi - d.lo) / 6; };
+    const sample = () => { const v = Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)])); v.dR = rnd(Y.dims.find(d => d.id === 'd')); return v; };
     el.innerHTML = `<div class="stage"><div><div class="fig" id="fg"></div>
         <div class="legend">${sw('var(--grn)', 'clearance')}${sw('var(--red)', 'interference')}${sw('var(--navy)', 'fit number')}<label class="ex">Drawn <select id="exf">${[1, 10, 30].map(n => `<option ${n === EXF ? 'selected' : ''} value="${n}">${n}×</option>`).join('')}</select> actual tolerance</label></div></div>
       <div class="ctl"><div class="btns"><button class="btn" id="nom">Nominal</button><button class="btn" id="one">Make one random pair</button><button class="btn pri" id="mc">Build 1000 pairs</button></div>
         <label class="ex" style="flex-wrap:wrap">Each dimension varies as <select id="dist"><option value="bell" ${st.dist === 'bell' ? 'selected' : ''}>a bell curve, most parts near nominal</option><option value="uni" ${st.dist === 'uni' ? 'selected' : ''}>uniform, anywhere in tolerance</option></select></label>
         <div class="k" id="lab" style="font-size:13px;color:var(--mute)"></div><div class="res" id="rs"></div>
         <div class="note"><b>All four fits are line to line at nominal.</b> The drawings put every clearance at exactly zero. Any pair where one dimension leans the wrong way interferes.</div>
-        <div class="note"><b>A random pair</b> takes one yoke and one block off the shelf. Every dimension is somewhere inside its ±0.1. Press it a few times and watch the fits flip between green and red.</div></div></div>
+        <div class="note"><b>A random pair</b> takes one yoke and one block off the shelf. Every feature is somewhere inside its ±0.1, each slot on its own. The yoke settles onto the block, tips a little if the slots sit at different heights, and rattles side to side in whatever room it has. Press it a few times and watch the fits flip between green and red.</div></div></div>
       <div class="step" style="margin-top:18px"><h3>A thousand builds</h3><p id="mcp">Press <b>Build 1000 pairs</b> and watch the pairs come off the line. Each bar counts how many pairs landed at that clearance, and the newest pair is the orange marker. The navy dashed lines are the worst case limits you will calculate in the walkthrough. With the bell curve setting, the black dashed curve is where 1000 builds are expected to land.</p>
         <div class="btns" style="align-items:center"><span class="score" id="mcn" aria-live="off"></span></div>
         <div id="hg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(470px,100%),1fr));gap:14px"></div>
-        <div class="note">This is a <b>Monte Carlo simulation</b>: build many random assemblies and count what happens. Two things show up. Designed line to line, about half the pairs fail, so nominal is not a design. And the more dimensions in a chain, the wider the worst case band, but the less often parts reach its ends, since every dimension would have to be at its worst at once. A <b>statistical stack-up</b> (root sum square, RSS) estimates that narrower spread. When every pair must assemble, design to the worst case.</div>
+        <div class="note">This is a <b>Monte Carlo simulation</b>: build many random assemblies and count what happens. Two things show up. Designed line to line, each fit fails about half the time, and a pair needs all four, so almost no pair goes together. Nominal is not a design. And the more dimensions in a chain, the wider the worst case band, but the less often parts reach its ends, since every dimension would have to be at its worst at once. A <b>statistical stack-up</b> (root sum square, RSS) estimates that narrower spread. When every pair must assemble, design to the worst case.</div>
         <p>Next: the walkthrough, where you calculate each band by hand and move the nominals so the worst case is line to line.</p></div>`;
-    let fig = () => { document.getElementById('fg').innerHTML = chainFig(Y, st.v); };
+    let fig = () => { YPH = st.ph ?? null; document.getElementById('fg').innerHTML = chainFig(Y, st.v); YPH = null; };
     const tilesNow = () => {
-      document.getElementById('rs').innerHTML = Y.results.map(R => { const x = resOf(Y, R, st.v), [c, w] = verdict(R, x);
-        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 3)}</div><div class="k">${w}</div></div>`; }).join('');
+      const pp = placeYoke(st.v), gc = pp.ok ? 'var(--grn)' : 'var(--red)';
+      document.getElementById('rs').innerHTML = Y.results.map((R, k) => { const x = YFIT(k, st.v), [c, w] = verdict(R, x);
+        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 3)}</div><div class="k">${w}</div></div>`; }).join('') +
+        `<div style="border-color:${gc}"><div class="k">The pair</div><div class="n" style="color:${gc}">${pp.ok ? 'goes together' : 'does not fit'}</div><div class="k">${pp.ok ? 'side to side play ' + f(Math.max(0, pp.ehi - pp.elo), 2) : 'no spot clears every face'}</div></div>`;
       document.getElementById('lab').textContent = st.label; fig();
     };
     const N = 1000, NB = 30;
@@ -560,12 +563,13 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
         <div style="font-size:14px;color:var(--mute);margin:2px 6px 4px">${n ? `<b style="color:var(--red)">${Math.round(bad / n * 100)}% interfere.</b> Builds so far ranged ${sg(mn, 3)} to ${sg(mx, 3)}.` : 'No builds yet.'} Worst case band ${sg(wmn, 1)} to ${sg(wmx, 1)}.</div></div>`;
     };
     const runMC = () => { const out = Y.results.map(() => []), vs = [];
-      for (let i = 0; i < N; i++) { const v = Object.fromEntries(Y.dims.map(d => [d.id, rnd(d)])); vs.push(v); Y.results.forEach((R, k) => out[k].push(resOf(Y, R, v))); }
-      st.runs = out; st.vs = vs; st.ymax = Y.results.map((R, k) => Math.max(...counts(R, out[k], N))); };
+      for (let i = 0; i < N; i++) { const v = sample(); vs.push(v); Y.results.forEach((R, k) => out[k].push(YFIT(k, v))); }
+      st.runs = out; st.vs = vs; st.oks = vs.map(v => placeYoke(v).ok); st.ymax = Y.results.map((R, k) => Math.max(...counts(R, out[k], N))); };
     const show = n => { st.n = n; if (n) st.v = {...st.vs[n - 1]};
       st.label = n ? `Build ${n} of ${N}: a random yoke on a random block.` : 'Every dimension at nominal.';
       document.getElementById('hg').innerHTML = Y.results.map((R, k) => hist(R, k, n)).join('');
-      document.getElementById('mcn').textContent = `${n} of ${N} pairs built`; tilesNow(); };
+      let ok = 0; for (let i = 0; i < n; i++) ok += st.oks[i] ? 1 : 0;
+      document.getElementById('mcn').textContent = `${n} of ${N} pairs built, ${ok} go together`; tilesNow(); };
     let raf = 0;
     const stop = () => { cancelAnimationFrame(raf); raf = 0; el.querySelector('#mc').textContent = 'Build 1000 pairs'; };
     const play = () => {
@@ -576,18 +580,40 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
       raf = requestAnimationFrame(step);
     };
     const drawMC = () => { if (st.runs) show(st.n ?? N); };
-    el.querySelector('#nom').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = d.nom); st.label = 'Every dimension at nominal.'; tilesNow(); });
-    el.querySelector('#one').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = rnd(d)); st.label = 'A random yoke on a random block.'; tilesNow(); });
+    el.querySelector('#nom').addEventListener('click', () => { stop(); Y.dims.forEach(d => st.v[d.id] = d.nom); st.v.dR = YK.d; st.label = 'Every dimension at nominal.'; tilesNow(); });
+    el.querySelector('#one').addEventListener('click', () => { stop(); st.v = sample(); st.label = 'A random yoke on a random block.'; tilesNow(); });
     el.querySelector('#mc').addEventListener('click', () => { if (raf) { stop(); show(N); } else play(); });
     el.querySelector('#dist').addEventListener('change', e => { st.dist = e.target.value; if (st.runs) { stop(); play(); } });
     el.querySelector('#exf').addEventListener('change', e => { EXF = +e.target.value; fig(); });
     tilesNow(); drawMC();
-    new MutationObserver((m, ob) => { if (!el.isConnected || !el.querySelector('#hg')) { stop(); ob.disconnect(); } }).observe(document.getElementById('main'), {childList: true, subtree: true});
+    /* rattle: the settled yoke slides back and forth through its side to side window */
+    let rat = 0; const RMo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shake = now => { if (!el.isConnected || !el.querySelector('#fg')) { st.ph = null; return; }
+      if (!raf) { st.ph = now / 1000 * 2.4; fig(); } rat = requestAnimationFrame(shake); };
+    if (!RMo) rat = requestAnimationFrame(shake);
+    new MutationObserver((m, ob) => { if (!el.isConnected || !el.querySelector('#hg')) { stop(); cancelAnimationFrame(rat); st.ph = null; ob.disconnect(); } }).observe(document.getElementById('main'), {childList: true, subtree: true});
   }});
 
-const YK = {W: 60, H: 60, h: 12, loc: 24, d: 6, G: 60, g: 48, f: 12, S: 36};
+const YK = {W: 60, H: 60, h: 12, loc: 24, locR: 24, d: 6, dR: 6, G: 60, g: 48, f: 12, S: 36};
+/* Each slot is its own feature: its own depth (d left, dR right) and its own location from the block bottom
+   (loc left, locR right). What a real pair has: fit 3 takes the worse slot arrangement, fit 4 the lower slot. */
+function YFIT(k, v) { const dR = v.dR ?? v.d;
+  return [v.G - v.W, v.g - v.W + v.d + dR, v.h - v.f - Math.abs(v.loc - v.locR), v.S - v.f - v.H + Math.min(v.loc, v.locR) + v.h][k]; }
+/* Where can the yoke sit? It slides side to side (e), up and down (y, its foot bottom above the block bottom) and tips a
+   little (th, small angle). Every yoke corner that can touch the block sets a limit. For each tilt the limits give a side to
+   side window and an up and down window; the pair goes together if some tilt leaves both open (Marty, Dec 14). */
+function placeYoke(v) { const G = v.G, g = v.g, S = v.S, f = v.f, W = v.W, dL = v.d, dR = v.dR ?? v.d, l1 = v.loc, l2 = v.locR, h = v.h, H = v.H;
+  const XC = [[-G / 2, f, -1, -W / 2], [-G / 2, S, -1, -W / 2], [G / 2, f, 1, W / 2], [G / 2, S, 1, W / 2], [-g / 2, 0, -1, -W / 2 + dL], [-g / 2, f, -1, -W / 2 + dL], [g / 2, 0, 1, W / 2 - dR], [g / 2, f, 1, W / 2 - dR]];
+  const YC = [[-G / 2, 0, 1, l1], [-g / 2, 0, 1, l1], [-G / 2, f, -1, l1 + h], [-g / 2, f, -1, l1 + h], [G / 2, 0, 1, l2], [g / 2, 0, 1, l2], [G / 2, f, -1, l2 + h], [g / 2, f, -1, l2 + h], [-G / 2, S, 1, H], [-24, S, 1, H], [24, S, 1, H], [G / 2, S, 1, H]];
+  let best = null;
+  for (let i = -50; i <= 50; i++) { const th = i * 2e-4; let elo = -9, ehi = 9, ylo = -99, yhi = 99;
+    for (const [px, py, sd, b] of XC) { const c = px - th * py; if (sd < 0) ehi = Math.min(ehi, b - c); else elo = Math.max(elo, b - c); }
+    for (const [px, py, sd, b] of YC) { const c = py + th * px; if (sd < 0) yhi = Math.min(yhi, b - c); else ylo = Math.max(ylo, b - c); }
+    const m = Math.min(ehi - elo, yhi - ylo); if (!best || m > best.m) best = {m, th, elo, ehi, ylo, yhi}; }
+  best.ok = best.m >= -1e-9; return best; }
+let YPH = null;   // rattle phase while the intro animates; null draws the yoke centered in its window
 LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'chain', walk: true,
-  brief: 'The page you just read, as an activity. Nine controlling dimensions, four fits. Drag each dimension and watch which fits feel it, then work all four stack-ups.',
+  brief: 'The page you just read, as an activity. Ten controlling dimensions, four fits. Drag each dimension and watch which fits feel it, then work all four stack-ups.',
   dims: [
     D('G', 'Yoke 60 between the legs', 'y', 60, ...PM(60, .1), 'location', 'Yoke left leg inner face (datum B)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
     D('g', 'Yoke 48 between the foot tips', 'y', 48, ...PM(48, .1), 'size', 'Yoke centerline', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
@@ -596,35 +622,46 @@ LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'c
     D('W', 'Block width 60', 'b', 60, ...PM(60, .1), 'location', 'Block left face (datum B)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('d', 'Block slot depth 6 (each)', 'b', 6, ...PM(6, .1), 'location', 'Each side face', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'], {mult: 2}),
     D('h', 'Block slot height 12', 'b', 12, ...PM(12, .1), 'size', 'Slot bottom', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
-    D('loc', 'Block slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('loc', 'Block left slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('locR', 'Block right slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
     D('H', 'Block height 60', 'b', 60, ...PM(60, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'])],
   results: [
-    {name: 'Fit 1: legs around the block', fit: true, coef: {G: 1, W: -1}, fix: {dim: 'G', ans: 60.2}},
-    {name: 'Fit 2: foot tips to slot floors', fit: true, coef: {g: 1, W: -1, d: 2}, fix: {dim: 'g', ans: 48.4}},
-    {name: 'Fit 3: foot in the slot', fit: true, coef: {h: 1, f: -1}, fix: {dim: 'f', ans: 11.8}},
-    {name: 'Fit 4: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, loc: 1, h: 1}, fix: {dim: 'S', ans: 36.3, note: 'with the foot already changed to 11.8'}}],
-  note: 'Slot depth appears twice in fit 2, once for each slot, so its coefficient is 2. Its slider moves both slots together.',
+    {name: 'Fit 1: legs around the block', fit: true, coef: {G: 1, W: -1}, fix: {dim: 'W', ans: 59.8}},
+    {name: 'Fit 2: foot tips to slot floors', fit: true, coef: {g: 1, W: -1, d: 2}, fix: {dim: 'd', ans: 6.1, note: 'with the block already narrowed to 59.8'}},
+    {name: 'Fit 3: feet in both slots', fit: true, coef: {h: 1, f: -1, locR: 1, loc: -1}, fix: {dim: 'f', ans: 11.6}},
+    {name: 'Fit 4: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, locR: 1, h: 1}, fix: {dim: 'S', ans: 36.1, note: 'with the foot already changed to 11.6'}}],
+  note: 'Slot depth appears twice in fit 2, once for each slot, so its coefficient is 2 (its slider moves both slots). The two slots are located from the bottom separately, so in fit 3 the yoke feet, one rigid part, must land in a left slot and a right slot that can sit at different heights. The new nominals go on both parts: the block narrows to 59.8 and both slots deepen to 6.1, and the yoke foot drops to 11.6 with the shoulder at 36.1.',
   draw(F, v) { yokeDraw(F, v); }, view: [-50, 50, -66, 10]});
 
 function yokeDraw(F, v) {
-  const xL = -30, yb = -60, top = yb + v.H, sb = yb + v.loc, st = sb + v.h, xR = xL + v.W, flL = xL + v.d, flR = xR - v.d, Vc = xL + 30;
-  const yl = xL, yr = xL + v.G, Cx = xL + 30, ft = st, fb = st - v.f, tl = Cx - v.g / 2, tr = Cx + v.g / 2, sh = fb + v.S;
-  const VF = 20 - 20 / Math.tan(50 * Math.PI / 180);
-  const yk = [[yl, sh], [yl, ft], [tl, ft], [tl, fb], [Cx - 40, fb], [Cx - 40, sh + 30], [Cx + 40, sh + 30], [Cx + 40, fb], [tr, fb], [tr, ft], [yr, ft], [yr, sh], [Cx + 24, sh]];
-  for (let a = 6; a < 180; a += 6) yk.push([Cx + 24 * Math.cos(a * Math.PI / 180), sh + 24 * Math.sin(a * Math.PI / 180)]);
-  yk.push([Cx - 24, sh]);
-  F.cl(Cx, -64, 9);
-  F.poly(yk, C.yf, C.blue, 1.8);
-  F.poly([[Vc - 20, top], [Vc - VF, top - 20], [Vc + VF, top - 20], [Vc + 20, top], [xR, top], [xR, st], [flR, st], [flR, sb], [xR, sb], [xR, yb], [Vc + 20, yb], [Vc + VF, yb + 20], [Vc - VF, yb + 20], [Vc - 20, yb], [xL, yb], [xL, sb], [flL, sb], [flL, st], [xL, st], [xL, top]], C.bf, C.gray, 1.6, 'fill-opacity=".88"');
-  F.gap(xR, st, yr, Math.min(top, sh), yr - xR);
-  F.gap(flR, fb, tr, ft, tr - flR); F.gap(tl, fb, flL, ft, flL - tl);
-  F.gap(Math.max(flR, tr), sb, Math.min(xR, yr), fb, fb - sb); F.gap(Math.max(xL, yl), sb, Math.min(flL, tl), fb, fb - sb);
-  F.gap(Cx + 24, top, Math.min(xR, yr), sh, sh - top); F.gap(Math.max(xL, yl), top, Cx - 24, sh, sh - top);
-  F.face(xL, yb, Vc - 20, yb); F.face(Vc + 20, yb, xR, yb); F.face(xL, yb, xL, top);
+  /* v holds the drawn values (nominal + EXF x deviation); v.__actual the true ones. Every fit is line to line at nominal, so
+     drawing the pose at EXF x its offset from the nominal pose keeps each gap at EXF x its true size. */
+  const A = v.__actual || v, ex = v.__actual ? EXF : 1, dRd = YK.d + ex * ((A.dR ?? A.d) - YK.d);
+  const p = placeYoke(A), em = (p.elo + p.ehi) / 2, ew = Math.max(0, p.ehi - p.elo) / 2;
+  const pe = YPH == null || !p.ok ? em : em + .92 * ew * Math.sin(YPH), py = p.ok ? p.ylo : (p.ylo + p.yhi) / 2;
+  const xL = -v.W / 2, xR = v.W / 2, yb = -60, top = yb + v.H, sbL = yb + v.loc, stL = sbL + v.h, sbR = yb + v.locR, stR = sbR + v.h, flL = xL + v.d, flR = xR - dRd;
+  const e = ex * pe, yy = yb + YK.loc + ex * (py - YK.loc), th = ex * p.th, T = (px, q) => [e + px - th * q, yy + q + th * px];
+  const VF = 20 - 20 / Math.tan(50 * Math.PI / 180), G = v.G, g = v.g, f = v.f, S = v.S;
+  const yk = [[-G / 2, S], [-G / 2, f], [-g / 2, f], [-g / 2, 0], [-40, 0], [-40, S + 30], [40, S + 30], [40, 0], [g / 2, 0], [g / 2, f], [G / 2, f], [G / 2, S], [24, S]];
+  for (let a = 6; a < 180; a += 6) yk.push([24 * Math.cos(a * Math.PI / 180), S + 24 * Math.sin(a * Math.PI / 180)]);
+  yk.push([-24, S]);
+  F.cl(0, -64, 9);
+  F.poly(yk.map(q => T(q[0], q[1])), C.yf, C.blue, 1.8);
+  F.poly([[-20, top], [-VF, top - 20], [VF, top - 20], [20, top], [xR, top], [xR, stR], [flR, stR], [flR, sbR], [xR, sbR], [xR, yb], [20, yb], [VF, yb + 20], [-VF, yb + 20], [-20, yb], [xL, yb], [xL, sbL], [flL, sbL], [flL, stL], [xL, stL], [xL, top]], C.bf, C.gray, 1.6, 'fill-opacity=".88"');
+  for (const sd of [-1, 1]) { const xF = sd < 0 ? xL : xR, fl = sd < 0 ? flL : flR, sb = sd < 0 ? sbL : sbR, st = sd < 0 ? stL : stR;
+    const L0 = T(sd * G / 2, f), L1 = T(sd * G / 2, S), legX = (L0[0] + L1[0]) / 2;
+    F.gap(xF, Math.max(st, L0[1]), legX, Math.min(top, L1[1]), sd * (legX - xF));
+    const t0 = T(sd * g / 2, 0), t1 = T(sd * g / 2, f), tipX = (t0[0] + t1[0]) / 2;
+    F.gap(fl, Math.max(sb, t0[1]), tipX, Math.min(st, t1[1]), sd * (tipX - fl));
+    const x0 = sd < 0 ? Math.max(xF, legX) : Math.max(fl, tipX), x1 = sd < 0 ? Math.min(fl, tipX) : Math.min(xF, legX);
+    F.gap(x0, sb, x1, t0[1], t0[1] - sb); F.gap(x0, t1[1], x1, st, st - t1[1]);
+    const s0 = T(sd * 24, S), s1 = T(sd * G / 2, S), shY = (s0[1] + s1[1]) / 2;
+    F.gap(sd * 24, top, sd < 0 ? Math.max(xF, s1[0]) : Math.min(xF, s1[0]), shY, shY - top); }
+  F.face(xL, yb, -20, yb); F.face(20, yb, xR, yb); F.face(xL, yb, xL, top);
   F.datum(xL, -46, -1, 0, xL - 10, -46, 'B');
   F.line(xL, yb, xL - 14, yb, C.gray, .8); F.datum(xL - 9, yb, 0, -1, xL - 9, yb - 3.5, 'A');
   const lab = (x, y, n) => { F.o.push(`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="10" fill="${C.navy}"/><text x="${F.X(x)}" y="${F.Y(y) + 4.5}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>`); };
-  lab(Cx + 45, (st + Math.min(top, sh)) / 2, 1); lab(xR - 12, (fb + ft) / 2, 2); lab(Cx + 45, (sb + fb) / 2 - 2, 3); lab(Cx + 45, sh + 4, 4);
+  lab(45, (stR + top) / 2, 1); lab(xR - 12, (sbR + stR) / 2, 2); lab(45, sbR + 2, 3); lab(45, top + 4, 4);
 }
 
 LIB.push({id: 'shaft', level: 2, title: 'Shaft in a hole', type: 'chain',
