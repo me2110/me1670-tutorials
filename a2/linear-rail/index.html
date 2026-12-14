@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a linear guide catalog</title>
+<meta name="claude:search" content="A step-through explainer for an engineering graphics course on reading a linear guideway manufacturer's catalog. It decodes the block and rail part numbers, finds the right table and row, shows where each catalog letter lives on an end view and a top view, works the rail length equation with a hole-count slider, and separates what the catalog gives from what the course drawing adds. Clean flat schematic drawings with letters only, no values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
+--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--rail:#CBD3DC;--blk:#E2E7ED;--teal:#0F9D9D;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{background:#fff}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 16px;max-width:1240px;margin:0 auto}
+.tabs{display:flex;justify-content:center}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--fill);padding:3px;border-radius:9px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:34px}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:550;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.seg button:focus-visible,.strip button:focus-visible,.prog button:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.strip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.strip button{border:0;background:none;border-radius:8px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink2);cursor:pointer;font-size:14px}
+.strip button:hover{background:var(--fill);color:var(--ink)}
+.strip svg{width:18px;height:18px}
+.strip .primary{background:var(--ink);color:var(--sheet);padding:0 14px;font-weight:550}
+.strip .primary:hover{background:var(--ink);color:var(--sheet);opacity:.9}
+.step{flex:1;font-size:14px;color:var(--ink2);padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step b{color:var(--ink);font-weight:600}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 6px;min-height:34px}
+.sw input{appearance:none;width:30px;height:18px;border-radius:9px;background:var(--rule);position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{left:14px}
+.draw{position:relative;aspect-ratio:16/9;max-height:calc(100vh - 210px);min-height:300px;background:#fff}
+.draw svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+html:fullscreen,html:-webkit-full-screen{background:#fff;overflow:auto}
+html:fullscreen .wrap{max-width:none}
+.prog{display:flex;gap:3px;padding:10px 12px 0}
+.prog button{flex:1;height:14px;border:0;padding:5px 0;background:none;cursor:pointer}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--ink)}
+.hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
+.hint a{color:var(--curve)}
+svg text{font-family:var(--font)}
+.nw{animation:in .45s ease both}
+@keyframes in{from{opacity:0}to{opacity:1}}
+</style>
+<main class="wrap">
+  <nav class="tabs"><div class="seg" id="tabs" role="tablist" aria-label="Topic"></div></nav>
+  <section class="stage" aria-label="Step-through">
+    <div class="strip">
+      <button id="back" title="Previous step (Left arrow)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4 6 9l5 5"/></svg>Back</button>
+      <button id="play" title="Play or pause (Space)"></button>
+      <div class="step" id="stepname"></div>
+      <label class="sw"><input type="checkbox" id="auto" checked>Play through</label>
+      <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span id="fsl">Full screen</span></button>
+      <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
+    </div>
+    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 960 540" role="img" aria-labelledby="hint"></svg></div>
+    <div class="prog" id="prog"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
+.below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.rules,.ideas{list-style:none;margin:0;padding:0}
+.rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
+.rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
+.rules li.no::before{display:none}
+.nv{flex:none;display:inline-block;background:#D33A2C;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:4px;line-height:1.5}
+.ideas li{padding:5px 0;font-size:14px;color:var(--ink2)}
+.ideas li+li{border-top:1px solid var(--rule)}
+.try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
+.try label{display:block;font-size:13px;color:var(--ink2);margin:6px 0 2px}
+.try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.try input{width:100%;accent-color:#7B3FBF;height:28px}
+.note{grid-column:1/-1;font-size:12.5px;color:var(--ink3);margin:6px 0 0}
+.note a{color:var(--ink2)}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.sw{display:none}.hint{font-size:14px}#fsl{display:none}}
+</style>
+  <div class="below">
+    <section><h2>Where to look</h2><ul class="rules" id="rules"></ul></section>
+    <section><h2>Key ideas</h2><ul class="ideas" id="ideas"></ul></section>
+    <section class="try" id="try" hidden><h2>Try it</h2>
+      <label for="s_k">Rail length, in hole pitches <output id="o_k"></output></label>
+      <input type="range" id="s_k" min="2" max="9" step="1" value="5">
+    </section>
+    <p class="note">Drawings are schematic, drawn for this course, with the catalog's letters and no values. Every value comes from HIWIN's catalog: <a href="https://hiwin.com/wp-content/uploads/Linear_Guideway-E.pdf">Linear Guideway, HG series (PDF)</a>.</p>
+  </div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P={ink:'#1E2329',ink2:'#5E6773',ink3:'#9AA2AD',rule:'#E3E6EA',fill:'#EEF0F3',op:'#7B3FBF',rail:'#CBD3DC',blk:'#E2E7ED',teal:'#0F9D9D',bad:'#D62828'};
+
+/* ---------- tiny SVG helpers ---------- */
+const f=n=>(+n).toFixed(1);
+const R=(x,y,w,h,o={})=>`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${o.fill||'none'}" stroke="${o.st||P.ink}" stroke-width="${o.sw||1.6}"${o.rx?` rx="${o.rx}"`:''}${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.cls?` class="${o.cls}"`:''}/>`;
+const Pth=(d,o={})=>`<path d="${d}" fill="${o.fill||'none'}" stroke="${o.st||P.ink}" stroke-width="${o.sw||1.6}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.cls?` class="${o.cls}"`:''} stroke-linejoin="round"/>`;
+const C=(x,y,r,o={})=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${o.fill||'none'}" stroke="${o.st||P.ink}" stroke-width="${o.sw||1.6}"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.cls?` class="${o.cls}"`:''}/>`;
+const T=(x,y,s,o={})=>`<text x="${f(x)}" y="${f(y)}" font-size="${o.size||15}" font-weight="${o.w||500}" fill="${o.c||P.ink}" text-anchor="${o.a||'middle'}" dominant-baseline="middle"${o.cls?` class="${o.cls}"`:''}>${s}</text>`;
+const L=(x1,y1,x2,y2,o={})=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${o.st||P.ink}" stroke-width="${o.sw||1}"${o.dash?` stroke-dasharray="${o.dash}"`:''}/>`;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* a dimension: state 'a' active (purple, bold), 'r' read (gray), '' hidden */
+function dim(x1,y1,x2,y2,lab,st,o={}){if(!st)return '';const c=st==='a'?P.op:P.ink3,w=st==='a'?1.6:1.1;
+  const vx=x2-x1,vy=y2-y1,l=Math.hypot(vx,vy),ux=vx/l,uy=vy/l,a=8,b=3.2;
+  const head=(x,y,s)=>`<path d="M${f(x)} ${f(y)} L${f(x-s*ux*a-uy*b)} ${f(y-s*uy*a+ux*b)} L${f(x-s*ux*a+uy*b)} ${f(y-s*uy*a-ux*b)}Z" fill="${c}"/>`;
+  const out=o.out?[x1-ux*o.out,y1-uy*o.out,x2+ux*o.out,y2+uy*o.out]:null;
+  let s=out?L(out[0],out[1],x1,y1,{st:c,sw:w})+L(x2,y2,out[2],out[3],{st:c,sw:w})+head(x1,y1,-1)+head(x2,y2,1):L(x1,y1,x2,y2,{st:c,sw:w})+head(x2,y2,1)+head(x1,y1,-1);
+  if(o.ext)for(const e of o.ext)s+=L(e[0],e[1],e[2],e[3],{st:c,sw:.9});
+  const tx=o.tx??(x1+x2)/2+(o.dx||0),ty=o.ty??(y1+y2)/2+(o.dy||0);
+  s+=`<rect x="${f(tx-11-(lab.length-1)*5)}" y="${f(ty-11)}" width="${f(22+(lab.length-1)*10)}" height="22" rx="5" fill="#fff" fill-opacity=".9"/>`+T(tx,ty,lab,{c:st==='a'?P.op:P.ink2,w:st==='a'?700:600,size:st==='a'?18:15});
+  return `<g${st==='a'?' class="nw"':''}>${s}</g>`;}
+function tag(x,y,txt,o={}){const w=txt.length*7.4+20;const x0=o.a==='end'?x-w:o.a==='start'?x:x-w/2;
+  return `<g${o.nw!==false?' class="nw"':''}><rect x="${f(x0)}" y="${f(y-14)}" width="${f(w)}" height="28" rx="7" fill="#fff" stroke="${o.st||P.rule}"/>${T(x0+w/2,y,txt,{c:o.c||P.ink,size:14,w:o.w||550})}</g>`;}
+
+/* ---------- geometry (HG20, schematic proportions) ---------- */
+const G={WR:20,HR:17.5,H:30,H1:4.6,W:63,WB:44,T1:10,B:53,C:40,L:77.5,L1:50.5,d:6,D:9.5,h:8.5,P:60,E:20};
+/* end view: x across, y up; s px per mm, origin at rail bottom center (ox,oy) */
+function endView(ox,oy,s,st,o={}){const X=x=>ox+x*s,Y=y=>oy-y*s;let g='';
+  const kind=o.kind||'flange';
+  /* rail with a round groove each side */
+  const gr=2*s,gy=Y(G.HR-4),rw=G.WR/2*s;
+  g+=Pth(`M${X(-G.WR/2)} ${Y(0)} H${X(G.WR/2)} V${gy+gr} A${gr} ${gr} 0 0 1 ${X(G.WR/2)} ${gy-gr} V${Y(G.HR)} H${X(-G.WR/2)} V${gy-gr} A${gr} ${gr} 0 0 1 ${X(-G.WR/2)} ${gy+gr} Z`,{fill:P.rail});
+  /* block: flange or square, with a plain channel */
+  const ch=[G.WR/2+.5,G.HR+.5];
+  let out;
+  if(kind==='flange')out=`M${X(-G.WB/2)} ${Y(G.H1)} H${X(-ch[0])} V${Y(ch[1])} H${X(ch[0])} V${Y(G.H1)} H${X(G.WB/2)} V${Y(G.H-G.T1)} H${X(G.W/2)} V${Y(G.H)} H${X(-G.W/2)} V${Y(G.H-G.T1)} H${X(-G.WB/2)} Z`;
+  else out=`M${X(-22)} ${Y(G.H1)} H${X(-ch[0])} V${Y(ch[1])} H${X(ch[0])} V${Y(G.H1)} H${X(22)} V${Y(G.H)} H${X(-22)} Z`;
+  if(!o.noBlock)g+=Pth(out,{fill:P.blk});
+  if(o.real){/* the real block: ball rows, return holes, arched grooves */
+    for(const sx of [-1,1]){g+=C(X(sx*(G.WR/2+.4)),Y(G.HR-4),1.6*s,{fill:'#fff',st:P.ink2,sw:1.2,cls:'nw'});g+=C(X(sx*(G.WR/2-1.5)),Y(G.HR+.1),1.6*s,{fill:'#fff',st:P.ink2,sw:1.2,cls:'nw'});
+      g+=C(X(sx*16),Y(G.HR-3),1.9*s,{st:P.ink2,sw:1.2,dash:'4 3',cls:'nw'});g+=C(X(sx*15),Y(G.HR+5),1.9*s,{st:P.ink2,sw:1.2,dash:'4 3',cls:'nw'});}}
+  /* center line */
+  g+=L(X(0),Y(-3),X(0),Y(G.H+4),{st:P.ink3,sw:1,dash:'14 4 3 4'});
+  const flTop=kind==='flange'?G.W/2:22;
+  /* dimensions */
+  g+=dim(X(-flTop-9),Y(0),X(-flTop-9),Y(G.H),'H',st.H,{ext:[[X(-G.WR/2)-4,Y(0),X(-flTop-13),Y(0)],[X(-flTop)-4,Y(G.H),X(-flTop-13),Y(G.H)]]});
+  g+=dim(X(-G.WR/2-7),Y(0),X(-G.WR/2-7),Y(G.H1),'H1',st.H1,{out:22,tx:X(-G.WR/2-7)-24,ty:Y(G.H1/2)+18,ext:[[X(-(kind==='flange'?G.WB:44)/2)-4,Y(G.H1),X(-G.WR/2-11),Y(G.H1)]]});
+  g+=dim(X(-flTop),Y(G.H)-26,X(flTop),Y(G.H)-26,'W',st.W,{ext:[[X(-flTop),Y(G.H)-4,X(-flTop),Y(G.H)-30],[X(flTop),Y(G.H)-4,X(flTop),Y(G.H)-30]]});
+  g+=dim(X(G.WR/2),Y(-5),X(flTop),Y(-5),'N',st.N,{ext:[[X(G.WR/2),Y(0)+4,X(G.WR/2),Y(-5)+4],[X(flTop),Y(G.H-G.T1)+(kind==='flange'?4:0),X(flTop),Y(-5)+4]]});
+  g+=dim(X(-G.WR/2),Y(-12),X(G.WR/2),Y(-12),'WR',st.WR,{ext:[[X(-G.WR/2),Y(0)+4,X(-G.WR/2),Y(-12)+4],[X(G.WR/2),Y(0)+4,X(G.WR/2),Y(-12)+4]]});
+  g+=dim(X(G.WR/2+5),Y(0),X(G.WR/2+5),Y(G.HR),'HR',st.HR,{tx:X(G.WR/2+5)+20,ty:Y(G.HR/2)});
+  if(kind==='flange')g+=dim(X(flTop+9),Y(G.H-G.T1),X(flTop+9),Y(G.H),'T1',st.T1,{out:20,tx:X(flTop+9)+22,ty:Y(G.H-G.T1)+22,ext:[[X(G.WB/2)+4,Y(G.H-G.T1),X(flTop+13),Y(G.H-G.T1)],[X(flTop)+4,Y(G.H),X(flTop+13),Y(G.H)]]});
+  return g;}
+/* top view of the block over the rail: x along the rail, y across */
+function topView(ox,oy,s,st){const X=x=>ox+x*s,Y=y=>oy+y*s;let g='';
+  g+=R(X(-G.L/2-14),Y(-G.WR/2),(G.L+28)*s,G.WR*s,{fill:P.rail,dash:'7 4',st:P.ink2,sw:1.2});
+  for(const sx of [-1,1])g+=R(sx<0?X(-G.L/2):X(G.L1/2),Y(-G.WB/2),(G.L-G.L1)/2*s,G.WB*s,{fill:st.seal?'#F6D9D5':P.blk});
+  g+=R(X(-G.L1/2),Y(-G.W/2),G.L1*s,G.W*s,{fill:P.blk});
+  for(const sx of [-1,1])for(const sy of [-1,1]){const cx=X(sx*G.C/2),cy=Y(sy*G.B/2);g+=C(cx,cy,2.5*s,{fill:'#fff'});g+=C(cx,cy,3*s,{st:P.ink2,sw:.9,dash:'3 2'});}
+  g+=L(X(-G.L/2-20),Y(0),X(G.L/2+20),Y(0),{st:P.ink3,dash:'14 4 3 4'});
+  g+=dim(X(-G.C/2),Y(-G.W/2)-24,X(G.C/2),Y(-G.W/2)-24,'C',st.C,{ext:[[X(-G.C/2),Y(-G.B/2)-4,X(-G.C/2),Y(-G.W/2)-28],[X(G.C/2),Y(-G.B/2)-4,X(G.C/2),Y(-G.W/2)-28]]});
+  g+=dim(X(G.L/2)+24,Y(-G.B/2),X(G.L/2)+24,Y(G.B/2),'B',st.B,{ext:[[X(G.C/2)+4,Y(-G.B/2),X(G.L/2)+28,Y(-G.B/2)],[X(G.C/2)+4,Y(G.B/2),X(G.L/2)+28,Y(G.B/2)]]});
+  g+=dim(X(-G.L1/2),Y(G.W/2)+24,X(G.L1/2),Y(G.W/2)+24,'L1',st.L1,{ext:[[X(-G.L1/2),Y(G.W/2)+4,X(-G.L1/2),Y(G.W/2)+28],[X(G.L1/2),Y(G.W/2)+4,X(G.L1/2),Y(G.W/2)+28]]});
+  g+=dim(X(-G.L/2),Y(G.W/2)+54,X(G.L/2),Y(G.W/2)+54,'L',st.L,{ext:[[X(-G.L/2),Y(G.W/2)+4,X(-G.L/2),Y(G.W/2)+58],[X(G.L/2),Y(G.W/2)+4,X(G.L/2),Y(G.W/2)+58]]});
+  if(st.M){const cx=X(G.C/2),cy=Y(G.B/2);g+=`<g class="nw">${L(cx+3*s*.7,cy+3*s*.7,cx+60,cy+56,{st:P.op,sw:1.6})}${L(cx+60,cy+56,cx+92,cy+56,{st:P.op,sw:1.6})}${T(cx+96,cy+56,'4X M',{a:'start',c:P.op,w:700,size:18})}</g>`;}
+  if(st.seal){const xs=X(-G.L/2+(G.L-G.L1)/4);g+=tag(xs-40,Y(-G.W/2)-22,'End seal, a separate part',{a:'middle'});g+=L(xs,Y(-G.W/2)-8,xs,Y(-G.WB/2)+10,{st:P.ink2});}
+  return g;}
+/* rail views: end section through a hole, and the top view with the hole pattern */
+function railSection(ox,oy,s,st){const X=x=>ox+x*s,Y=y=>oy-y*s;let g='';
+  const gr=2*s,gy=Y(G.HR-4);
+  const half=(sg)=>`M${X(sg*G.d/2)} ${Y(0)} H${X(sg*G.WR/2)} V${gy+gr} A${gr} ${gr} 0 0 ${sg>0?1:0} ${X(sg*G.WR/2)} ${gy-gr} V${Y(G.HR)} H${X(sg*G.D/2)} V${Y(G.HR-G.h)} H${X(sg*G.d/2)} Z`;
+  for(const sg of [-1,1])g+=Pth(half(sg),{fill:P.rail});
+  /* hatch hint: section */
+  g+=`<defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="${P.ink3}" stroke-width="1"/></pattern></defs>`;
+  for(const sg of [-1,1])g+=Pth(half(sg),{fill:'url(#ht)',sw:1.6});
+  g+=L(X(0),Y(-3),X(0),Y(G.HR+4),{st:P.ink3,dash:'14 4 3 4'});
+  g+=dim(X(-G.WR/2),Y(-9),X(G.WR/2),Y(-9),'WR',st.WR,{ext:[[X(-G.WR/2),Y(0)+4,X(-G.WR/2),Y(-9)+4],[X(G.WR/2),Y(0)+4,X(G.WR/2),Y(-9)+4]]});
+  g+=dim(X(-G.WR/2-6),Y(0),X(-G.WR/2-6),Y(G.HR),'HR',st.HR,{ext:[[X(-G.WR/2)-4,Y(0),X(-G.WR/2-10),Y(0)],[X(-G.WR/2)-4,Y(G.HR),X(-G.WR/2-10),Y(G.HR)]]});
+  g+=dim(X(-G.D/2),Y(G.HR+5),X(G.D/2),Y(G.HR+5),'D',st.D,{out:22,tx:X(G.D/2)+42,ty:Y(G.HR+5),ext:[[X(-G.D/2),Y(G.HR)-4,X(-G.D/2),Y(G.HR+5)-4],[X(G.D/2),Y(G.HR)-4,X(G.D/2),Y(G.HR+5)-4]]});
+  g+=dim(X(G.WR/2+6),Y(G.HR-G.h),X(G.WR/2+6),Y(G.HR),'h',st.h,{out:18,tx:X(G.WR/2+6)+22,ty:Y(G.HR-G.h/2)+30,ext:[[X(G.D/2)+4,Y(G.HR-G.h),X(G.WR/2+10),Y(G.HR-G.h)],[X(G.WR/2)+4,Y(G.HR),X(G.WR/2+10),Y(G.HR)]]});
+  g+=dim(X(-G.d/2),Y(-20),X(G.d/2),Y(-20),'d',st.d,{out:22,tx:X(G.d/2)+40,ty:Y(-20),ext:[[X(-G.d/2),Y(0)+4,X(-G.d/2),Y(-20)+4],[X(G.d/2),Y(0)+4,X(G.d/2),Y(-20)+4]]});
+  return g;}
+function railTop(ox,oy,len,n,st,o={}){/* len in px, holes evenly at E, E+P ... ; schematic */
+  let g='';const w=34,e=len/((n-1)*3+2)*1,p=e*3;/* E = P/3 for the picture */
+  g+=R(ox,oy-w/2,len,w,{fill:P.rail});
+  for(let i=0;i<n;i++){const x=ox+e+i*p;g+=C(x,oy,9,{fill:'#fff',st:P.ink,sw:1.3});g+=C(x,oy,5.5,{st:P.ink2,sw:1.1});}
+  g+=L(ox-12,oy,ox+len+12,oy,{st:P.ink3,dash:'14 4 3 4'});
+  g+=dim(ox,oy+w/2+26,ox+e,oy+w/2+26,'E',st.E,{out:16,ty:oy+w/2+50,ext:[[ox,oy+w/2+4,ox,oy+w/2+30],[ox+e,oy+9,ox+e,oy+w/2+30]]});
+  if(n>1)g+=dim(ox+e,oy-w/2-26,ox+e+p,oy-w/2-26,'P',st.P,{ext:[[ox+e,oy-9,ox+e,oy-w/2-30],[ox+e+p,oy-9,ox+e+p,oy-w/2-30]]});
+  g+=dim(ox+len-e,oy+w/2+26,ox+len,oy+w/2+26,'E',st.E,{out:16,ty:oy+w/2+50,ext:[[ox+len,oy+w/2+4,ox+len,oy+w/2+30],[ox+len-e,oy+9,ox+len-e,oy+w/2+30]]});
+  g+=dim(ox,oy+w/2+86,ox+len,oy+w/2+86,'L',st.L,{ext:[[ox,oy+w/2+30,ox,oy+w/2+90],[ox+len,oy+w/2+30,ox+len,oy+w/2+90]]});
+  if(o.count)g+=tag(ox+len/2,oy-w/2-70,`n = ${n} holes`,{c:P.op,st:P.op,w:700,nw:false});
+  return g;}
+
+/* ---------- part number chips ---------- */
+function chips(x,y,parts,act,o={}){let g='',cx=x;const out=[];
+  for(const [i,p] of parts.entries()){const w=p.length*30+18;const on=act.includes(i),done=o.done&&o.done.includes(i);
+    g+=`<g${on?' class="nw"':''}><rect x="${f(cx)}" y="${f(y-36)}" width="${f(w)}" height="72" rx="10" fill="${on?'#F1EAFB':done?P.fill:'#fff'}" stroke="${on?P.op:P.rule}" stroke-width="${on?2:1.2}"/>`+T(cx+w/2,y+2,p,{size:46,w:700,c:on?P.op:done?P.ink:P.ink3})+'</g>';
+    out.push([cx+w/2,y+36]);cx+=w+8;}
+  return {g,pos:out,end:cx};}
+function callout(x0,y0,x,y,lines){let g=`<g class="nw">${L(x0,y0,x0,y-20,{st:P.op,sw:1.6})}${C(x0,y0+4,3.5,{fill:P.op,st:P.op})}`;
+  lines.forEach((s,i)=>g+=T(x,y+i*24,s,{a:'start',size:i?16:19,w:i?450:700,c:i?P.ink2:P.op}));return g+'</g>';}
+
+/* ---------- catalog page mock (letters, no values) ---------- */
+function catPage(x,y,act,o={}){let g='';const W=360,H=430;
+  g+=R(x,y,W,H,{fill:'#fff',st:P.rule,sw:1.2,rx:6});
+  g+=T(x+18,y+24,o.head||'HGW-CC flange blocks',{a:'start',size:15,w:700});
+  g+=T(x+W-18,y+24,o.page||'p. 41',{a:'end',size:13,c:P.ink3});
+  g+=R(x+18,y+44,150,96,{fill:P.fill,st:P.rule,sw:1});g+=T(x+93,y+92,'end view',{size:12,c:P.ink3});
+  g+=R(x+190,y+44,150,96,{fill:P.fill,st:P.rule,sw:1});g+=T(x+265,y+92,'top view',{size:12,c:P.ink3});
+  const cols=['Model','H','H1','N','W','B','C','L1','L'],rows=['HGW15CC','HGW20CC','HGW25CC','HGW30CC','HGW35CC'],cw=[78,29,29,29,29,29,29,29,29];
+  let ty=y+170;let cx=x+18;
+  cols.forEach((c,i)=>{g+=T(cx+cw[i]/2,ty,c,{size:12.5,w:700,c:act.col===c?P.op:P.ink});cx+=cw[i];});
+  rows.forEach((r,j)=>{const yy=ty+26+j*26,on=act.row===j;cx=x+18;
+    if(on)g+=`<rect class="nw" x="${x+12}" y="${yy-12}" width="${W-24}" height="24" rx="5" fill="#F1EAFB"/>`;
+    cols.forEach((c,i)=>{if(i===0)g+=T(cx+4,yy,(o.prefix?r.replace('HGW',o.prefix):r),{a:'start',size:12.5,w:on?700:500,c:on?P.op:P.ink2});
+      else g+=`<rect x="${f(cx+6)}" y="${f(yy-4)}" width="${cw[i]-12}" height="8" rx="3" fill="${on&&act.col===c?P.op:on?'#CDB8EE':P.fill}"/>`;cx+=cw[i];});});
+  if(act.col){cx=x+18;cols.forEach((c,i)=>{if(c===act.col)g+=`<rect class="nw" x="${f(cx+1)}" y="${ty-12}" width="${cw[i]-2}" height="${24+rows.length*26+6}" rx="5" fill="none" stroke="${P.op}" stroke-width="1.6"/>`;cx+=cw[i];});}
+  g+=T(x+18,y+H-22,'Rail and bolt columns continue across the page',{a:'start',size:12,c:P.ink3});
+  return g;}
+
+/* ---------- the four topics ---------- */
+const ALL=s=>Object.fromEntries(s.split(' ').map(k=>[k,'r']));
+const TOPICS={
+num:{name:'Part number',tag:'Decode what you ordered before you open a table.',
+  beats:[
+   ['intro','Two part numbers',3.5,'Every value for this model is in HIWIN’s catalog. Start with the part numbers: they tell you which table and which row to read.'],
+   ['hg','Series',3.5,'HG is the series, HIWIN’s HG linear guideway. The block and the rail must be the same series and size.'],
+   ['w','Block type',3.5,'W is the flange block. H is the square block, as in HGH20CA. Each type has its own table and figure in the catalog.'],
+   ['20','Size',3.5,'20 is the size. It picks the row in the table, and the rail that fits the block, HGR20.'],
+   ['load','Load type',3.5,'The first C is the load type, C for heavy load. H, super heavy load, is a longer block with its own row.'],
+   ['mount','Mounting',4,'The last letter is how the block mounts. C mounts from the top or from underneath, through the flange. A, in HGH20CA, mounts from the top.'],
+   ['rail','The rail',5,'HGR20R340: series HG, R for rail, size 20, R for bolts from the top through counterbored holes, and the length L. The length is part of the part number, and it sets the number of holes.'],
+   ['rest','What you can ignore',4,'Order codes after these (preload, accuracy, seals) change how the guide performs, not the geometry you model.']],
+  rules:[{t:'Read the block number letter by letter: series, type, size, load, mounting.',ok:1},{t:'Match the block size to the rail size: HGW20 runs on HGR20.',ok:1},{t:'Take the rail length from the part number. It sets the hole count.',ok:1},{t:'Read values from the first row that looks right. Check the full model code in the row.'}],
+  ideas:['The part number is the address of the values: table by block type, row by size and load.','A flange block (W) and a square block (H) of the same size ride the same rail.','Codes for preload and accuracy matter to the machine, not to the CAD model.'],
+  draw(id,u){let g='';const blk=['HG','W','20','C','C'],rail=['HG','R','20','R','L'];
+    const i=this.beats.findIndex(b=>b[0]===id);
+    if(id==='intro'){const a=chips(150,170,blk,[]),b=chips(150,350,rail,[]);g+=a.g+b.g+T(150,92,'Flange block',{a:'start',size:16,c:P.ink2})+T(150,272,'Rail',{a:'start',size:16,c:P.ink2});
+      g+=T(a.end+20,170,'HGW20CC',{a:'start',size:15,c:P.ink3})+T(b.end+20,350,'HGR20R340',{a:'start',size:15,c:P.ink3});return g;}
+    if(i<=5){const act=[[],[0],[1],[2],[3],[4]][i],done=[...Array(Math.max(0,act[0]??0)).keys()];const a=chips(110,150,blk,act,{done});g+=a.g+T(110,72,'HGW20CC, flange block',{a:'start',size:16,c:P.ink2});
+      const p=a.pos[act[0]];const txt={hg:['HG series','HIWIN HG linear guideway'],w:['W: flange block','H would be the square block'],'20':['20: size','Picks the row and the rail'],load:['C: heavy load','H would be super heavy, longer'],mount:['C: top or bottom','A mounts from the top only']}[id];
+      g+=callout(p[0],p[1],p[0]+10,p[1]+70,txt);
+      g+=endView(820,470,3.1,{},{kind:'flange'});return g;}
+    if(id==='rail'){const a=chips(110,150,rail,[0,1,2,3,4]);g+=a.g+T(110,72,'HGR20R340, rail',{a:'start',size:16,c:P.ink2});
+      const lab=[['HG','series'],['R','rail'],['20','size'],['R','from the top'],['L','length, mm']];
+      a.pos.forEach((p,k)=>{const dy=k%2?78:40;g+=`<g class="nw">${L(p[0],p[1],p[0],p[1]+dy,{st:P.op,sw:1.4})}${T(p[0],p[1]+dy+16,lab[k][1],{size:14,c:P.op,w:600})}</g>`;});
+      g+=railTop(150,430,660,6,{L:'a'},{});return g;}
+    if(id==='rest'){const a=chips(110,170,[...blk,'Z0','H','ZA'],[],{done:[0,1,2,3,4]});g+=a.g;
+      g+=`<g class="nw"><rect x="${f(a.pos[5][0]-40)}" y="110" width="${f(a.end-a.pos[5][0]+30)}" height="120" rx="12" fill="none" stroke="${P.ink3}" stroke-dasharray="6 5"/>${T((a.pos[5][0]+a.end)/2-6,262,'performance codes, not geometry',{size:16,c:P.ink2,w:600})}</g>`;
+      g+=T(110,72,'A full order code (example)',{a:'start',size:16,c:P.ink2});return g;}
+    return g;}},
+
+blk:{name:'Block table',tag:'Find the table, then the row, then each letter on the figure.',
+  beats:[
+   ['intro','The block table',3.5,'Open the catalog to the table for your block type: HGW-CC flange blocks (p. 41). HGH20CA has its own table (p. 37), read the same way.'],
+   ['row','Find the row',3.5,'Find the row with your full model number, HGW20CC. Every value you need for the block is in this one row.'],
+   ['col','Match a column to the figure',4,'Each column heading is a letter on the catalog figure. Never guess a letter from its name: find it on the figure first.'],
+   ['h','H and H1',4.5,'H runs from the bottom of the rail to the top of the block. H1 is the small gap from the bottom of the rail to the bottom of the block.'],
+   ['w','W and N',4.5,'W is the block width. N runs from the side of the rail to the side of the block, not from the center line.'],
+   ['rail','WR and HR',4,'The block table also lists the rail it rides on: WR is the rail width and HR the rail height.'],
+   ['t1','T1, the flange',4,'T1 is the thickness of the flange. Read it from the figure, where the flange is labeled. Below the flange the body is the width of the square block.'],
+   ['bc','B and C, the mounting holes',4.5,'In the top view, B spaces the mounting holes across the block and C along it. M is the thread size, with its depth or through.'],
+   ['l','L1 and L',5,'L1 is the steel body. L adds the end caps and seals at both ends. Model the body L1 long, and the HG20 end seals as separate parts, (L \u2212 L1) / 2 thick, so they stay when you change the carriage.']],
+  rules:[{t:'Open the table for your block type, then the row for your size and load.',ok:1},{t:'Find each letter on the catalog figure before you use its value.',ok:1},{t:'Measure N from the side of the rail.',ok:1},{t:'Model the body L1 long and the end seals as separate parts out to L.',ok:1},{t:'Read a value from the next row up or down. Rows differ by size and by load.'}],
+  ideas:['One row of one table holds every block value.','The catalog figure is the legend for the table: letters there, values in the row.','The block table repeats the rail’s WR and HR, so the layout sketch can start from one row.'],
+  draw(id,u){let g='';
+    if(id==='intro')return catPage(60,60,{})+endView(700,420,4.1,{},{kind:'flange'})+T(700,120,'HGW20CC end view',{size:15,c:P.ink2});
+    if(id==='row')return catPage(60,60,{row:1})+endView(700,420,4.1,{},{kind:'flange'});
+    if(id==='col')return catPage(60,60,{row:1,col:'H'})+endView(700,420,4.1,{H:'a'},{kind:'flange'});
+    const seq=['h','w','rail','t1'],k=seq.indexOf(id);
+    if(k>=0){const st={};const sets=[['H','H1'],['W','N'],['WR','HR'],['T1']];sets.forEach((s,j)=>{if(j<k)s.forEach(x=>st[x]='r');if(j===k)s.forEach(x=>st[x]='a');});
+      return endView(480,395,6.4,st,{kind:'flange'})+T(480,525,'End view, HGW20CC on HGR20',{size:14,c:P.ink3});}
+    if(id==='bc')return topView(470,270,4.4,{C:'a',B:'a',M:1})+T(470,505,'Top view',{size:14,c:P.ink3});
+    if(id==='l')return topView(470,270,4.4,{C:'r',B:'r',L1:'a',L:'a',seal:1})+T(470,505,'Top view',{size:14,c:P.ink3});
+    return g;}},
+
+rail:{name:'Rail and Eq. 2.1',tag:'The rail’s length sets its holes.',
+  beats:[
+   ['sec','The rail section',4.5,'The rail table gives the section: WR wide, HR high, and a counterbored hole: d through, D across the counterbore, h deep.'],
+   ['top','The hole pattern',4.5,'Along the rail the holes repeat at the pitch P, and the first and last hole sit E from the rail ends.'],
+   ['eq','Equation 2.1',5,'The catalog ties them together: L = (n − 1) × P + 2 × E. For a standard rail, E is fixed, so the length sets the number of holes n.'],
+   ['try','Change the length',7,'Add one pitch to the length and the rail gains one hole. Solve for n: n = (L − 2E) / P + 1. Try it with the slider below.'],
+   ['hw','Hole Wizard',5,'Make the first hole with Hole Wizard: Counterbore, then custom sizing, with d, D and h from the catalog. Place it E from the rail end, on the center line.'],
+   ['pat','Pattern by equation',5,'Linear Pattern the hole along the rail at P. Drive the instance count with Eq. 2.1, so a new length updates the holes by itself.']],
+  rules:[{t:'Read WR, HR, d, D, h, P and E from the rail table.',ok:1},{t:'Count the holes with Eq. 2.1.',ok:1},{t:'Make the counterbore with Hole Wizard, custom sizing to the catalog.',ok:1},{t:'Drive the pattern count with an equation on L.',ok:1},{t:'Type the hole count as a fixed number. It breaks when the length changes.'}],
+  ideas:['The rail length is the only rail value in the part number. Everything else is in the table.','Equation 2.1 is a constraint, not a lookup: it links L, n, P and E.','A pattern count driven by an equation keeps the model right for every length.'],
+  draw(id,u,man){let g='';
+    if(id==='sec')return railSection(480,370,9.6,{WR:'a',HR:'a',D:'a',h:'a',d:'a'})+T(480,505,'Section through a hole',{size:14,c:P.ink3});
+    if(id==='top')return railTop(120,250,720,6,{P:'a',E:'a',L:'r'});
+    if(id==='eq'){g+=railTop(120,200,720,6,{P:'r',E:'r',L:'r'});
+      g+=`<g class="nw"><rect x="250" y="410" width="460" height="74" rx="12" fill="#F1EAFB"/>${T(480,447,'L = (n − 1) × P + 2 × E',{size:30,w:700,c:P.op})}</g>`;return g;}
+    if(id==='try'){const n=man?man.k+1:3+Math.round(3*(.5-.5*Math.cos(2*Math.PI*u)));const len=70+ (n-1)*90+60;
+      g+=railTop(480-len/2,200,len,n,{P:'r',E:'r',L:'a'},{count:1});
+      g+=`<rect x="250" y="410" width="460" height="74" rx="12" fill="#F1EAFB"/>${T(480,447,'n = (L − 2E) / P + 1',{size:30,w:700,c:P.op})}`;return g;}
+    if(id==='hw'){g+=railSection(270,370,7.6,{D:'a',h:'a',d:'a'});
+      const x=560,y=110;g+=`<g class="nw"><rect x="${x}" y="${y}" width="330" height="300" rx="12" fill="#fff" stroke="${P.rule}"/>`+T(x+20,y+30,'Hole Wizard',{a:'start',size:17,w:700});
+      const rows=[['Hole type','Counterbore'],['Show custom sizing','on'],['Through hole diameter','d'],['Counterbore diameter','D'],['Counterbore depth','h'],['End condition','Through All']];
+      rows.forEach((r,k)=>{const yy=y+72+k*36;g+=T(x+20,yy,r[0],{a:'start',size:14,c:P.ink2})+T(x+310,yy,r[1],{a:'end',size:15,w:700,c:['d','D','h'].includes(r[1])?P.op:P.ink});if(k)g+=L(x+20,yy-18,x+310,yy-18,{st:P.rule});});
+      return g+'</g>';}
+    if(id==='pat'){g+=railTop(120,200,720,6,{P:'a',E:'r',L:'r'},{count:1});
+      g+=`<g class="nw"><rect x="200" y="410" width="560" height="74" rx="12" fill="#F1EAFB"/>${T(480,447,'Instances = (L − 2E) / P + 1',{size:28,w:700,c:P.op})}</g>`;return g;}
+    return g;}},
+
+model:{name:'What to model',tag:'A functional model of an off-the-shelf part.',
+  beats:[
+   ['real','Inside the real block',4.5,'A real block carries rows of balls in arched grooves, return channels, end seals and a grease nipple. HIWIN does not publish those dimensions.'],
+   ['yours','Your model',5,'Model what a design needs: the envelope and the mounting features. One round groove per side on the rail, a plain channel in the block, no balls, and the HG20 end seals as their own parts in ABS.'],
+   ['course','From the course drawing',5,'The catalog has no groove, channel or block position. The course drawing gives the groove size and height, the channel clearance, and X, from the rail end to the block center.'],
+   ['csys','Coordinate system',5,'Report the center of mass about the origin at the rail end, on the rail bottom, centered on the rail. X runs along the rail.'],
+   ['mass','Mass is a model value',5,'The model is a mechanical representation of a commercial off-the-shelf part in a design. It does not accurately represent the mass of the real assembly, so it will not match the catalog weight.']],
+  rules:[{t:'Model the envelope and every mounting feature from the catalog.',ok:1},{t:'Take the groove, the channel clearance, the end seal section and X from the course drawing.',ok:1},{t:'Build a layout sketch on the rail end first, then derive the rail and block from it.',ok:1},{t:'Check your mass against the catalog weight. The model is not built to match it.'}],
+  ideas:['A model of a purchased part is for fit, mounting and clearance, not for its internals.','The catalog gives what you bolt to. The course drawing fills in what the catalog leaves out.','One coordinate system for everyone makes the center of mass comparable.'],
+  draw(id,u){let g='';
+    if(id==='real'){g+=endView(330,420,6.2,{},{kind:'flange',real:1});g+=tag(330,90,'Real block: balls, return channels, seals',{c:P.ink2});
+      g+=endView(760,420,4.2,{},{kind:'flange',noBlock:1});g+=tag(760,330,'Rail: arched grooves',{c:P.ink2});return g;}
+    if(id==='yours'){g+=endView(330,420,6.2,{},{kind:'flange',real:1});g+=tag(330,90,'Real block',{c:P.ink2,nw:false});
+      g+=`<g class="nw">${endView(740,420,6.2,{},{kind:'flange'})}</g>`;g+=tag(740,90,'Your model',{c:P.op,st:P.op});return g;}
+    if(id==='course'){g+=endView(300,400,6.6,{},{kind:'flange'});
+      const X=x=>300+x*6.6,Y=y=>400-y*6.6;
+      g+=`<g class="nw">${L(X(G.WR/2),Y(G.HR-4),X(G.WR/2)+120,Y(G.HR-4)-150,{st:P.teal,sw:1.6})}${T(X(G.WR/2)+126,Y(G.HR-4)-150,'Groove size and height',{a:'start',c:P.teal,w:600})}${L(X(G.WR/2+.5),Y(G.HR+.5),X(G.WR/2)+120,Y(G.HR)-190,{st:P.teal,sw:1.6})}${T(X(G.WR/2)+126,Y(G.HR)-190,'Channel clearance',{a:'start',c:P.teal,w:600})}</g>`;
+      g+=`<g class="nw">${railTop(600,410,300,5,{},{})}${R(700,410-30,52,60,{fill:P.blk})}${dim(600,330,726,330,'X','a',{ext:[[600,392,600,326],[726,378,726,326]]})}${L(726,370,726,450,{st:P.ink3,dash:'14 4 3 4'})}</g>`;return g;}
+    if(id==='csys'){const s2=1.75,x0=130,y0=380,X=x=>x0+x*s2,Y=y=>y0-y*s2*3;
+      g+=R(X(0),Y(G.HR),340*s2,G.HR*s2*3,{fill:P.rail});
+      g+=R(X(170-G.L/2),Y(G.H),G.L*s2,(G.H-G.H1)*s2*3,{fill:P.blk});
+      for(let i=0;i<6;i++){const x=X(20+60*i);g+=L(x-4.75*s2,Y(G.HR),x-4.75*s2,Y(G.HR-G.h),{st:P.ink3,dash:'5 3'})+L(x+4.75*s2,Y(G.HR),x+4.75*s2,Y(G.HR-G.h),{st:P.ink3,dash:'5 3'})+L(x-3*s2,Y(G.HR-G.h),x-3*s2,Y(0),{st:P.ink3,dash:'5 3'})+L(x+3*s2,Y(G.HR-G.h),x+3*s2,Y(0),{st:P.ink3,dash:'5 3'});}
+      g+=`<g class="nw">${C(x0,y0,6,{fill:P.op,st:P.op})}${L(x0,y0+34,x0+150,y0+34,{st:P.op,sw:2.4})}${Pth(`M${x0+150} ${y0+34} l-12 -6 v12 z`,{fill:P.op,st:P.op})}${T(x0+160,y0+34,'X, along the rail',{c:P.op,w:700,size:16,a:'start'})}${L(x0-34,y0,x0-34,y0-150,{st:P.teal,sw:2.4})}${Pth(`M${x0-34} ${y0-150} l-6 12 h12 z`,{fill:P.teal,st:P.teal})}${T(x0-34,y0-168,'Y, up',{c:P.teal,w:700,size:16})}${T(x0,y0+78,'Origin: rail end, rail bottom, centered on the rail',{a:'start',size:15,c:P.ink2,w:600})}</g>`;
+      g+=T(X(170),Y(G.H)-24,'Side view',{size:14,c:P.ink3});
+      g+=endView(850,380,3.4,{},{kind:'flange'});g+=`<g class="nw">${C(850,380,6,{fill:P.op,st:P.op})}${T(850,420,'End view',{size:14,c:P.ink3})}</g>`;return g;}
+    if(id==='mass'){g+=endView(300,400,6.2,{},{kind:'flange'});
+      g+=`<g class="nw"><rect x="560" y="150" width="340" height="190" rx="12" fill="#fff" stroke="${P.rule}"/>${T(580,184,'Model mass is not the catalog weight',{a:'start',size:16,w:700})}`;
+      ['The model is a mechanical','representation of a COTS part','in a design. Solid steel, no balls,','no return channels: it is not','built to match the catalog.'].forEach((s,k)=>g+=T(580,220+k*23,s,{a:'start',size:15,c:P.ink2}));return g+'</g>';}
+    return g;}}};
+const TABS=[['num','Part number'],['blk','Block table'],['rail','Rail and Eq. 2.1'],['model','What to model']];
+
+/* ---------- app ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur='num',bi=0,t=0,playing=!RM,auto=true,man=null,dirty=true,lastKey='';
+const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg>Play',
+  pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg>Pause',
+  replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg>Replay'};
+function build(){const F=TOPICS[cur];
+  $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('');
+  $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
+  $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');
+  $('try').hidden=cur!=='rail';lastKey='';}
+function draw(){const F=TOPICS[cur],B=F.beats[bi],u=cl(t/B[2],0,1);
+  /* redraw the SVG only when the step changes, or every frame in the live slider step */
+  const key=cur+bi+(B[0]==='try'?(man?'m'+man.k:Math.round(u*40)):'');
+  if(key!==lastKey){let s=F.draw(B[0],u,man);
+    if(bi===0&&cur==='num')s+='';
+    $('sv').innerHTML=s;
+    $('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];
+    if(B[0]==='try'){const n=man?man.k+1:null;if(n){$('s_k').value=man.k;}}
+    $('o_k').textContent=`${(+$('s_k').value)} P, n = ${(+$('s_k').value)+1}`;lastKey=key;}
+  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*u)+'%');
+  const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
+function go(i){const n=TOPICS[cur].beats.length;bi=cl(i,0,n-1);t=RM?TOPICS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
+let last=performance.now();
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=TOPICS[cur],B=F.beats[bi];
+  if(playing){t+=dt;if(t>=B[2]){if(auto&&bi<F.beats.length-1)go(bi+1);else{t=B[2];playing=false;}}dirty=true;}
+  if(dirty){dirty=false;try{draw();}catch(e){console.error(e);}}requestAnimationFrame(tick);}
+function setTopic(k){if(!TOPICS[k])return;cur=k;man=null;build();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTopic(b.dataset.k);});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(b){man=null;go(+b.dataset.i);}});
+$('next').onclick=()=>{man=null;go(bi+1);};$('back').onclick=()=>{man=null;go(bi-1);};
+$('play').onclick=()=>{const F=TOPICS[cur],B=F.beats[bi];if(playing)playing=false;else if(bi===F.beats.length-1&&t>=B[2]){man=null;go(0);}else{if(t>=B[2])go(bi+1);else playing=true;}dirty=true;};
+$('auto').onchange=e=>{auto=e.target.checked;dirty=true;};
+$('s_k').addEventListener('input',()=>{const F=TOPICS[cur];man={k:+$('s_k').value};const tf=F.beats.findIndex(b=>b[0]==='try');bi=tf;playing=false;t=F.beats[bi][2];dirty=true;});
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){fsToggle&&fsToggle();return;}
+  if(e.key==='ArrowRight'){man=null;go(bi+1);e.preventDefault();}else if(e.key==='ArrowLeft'){man=null;go(bi-1);e.preventDefault();}else if(e.key===' '){$('play').click();e.preventDefault();}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(TOPICS[k]&&k!==cur)setTopic(k);});
+const root=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let fsToggle=null;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=false;
+  fsToggle=()=>{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}};
+  $('fs').addEventListener('click',fsToggle);
+  const fsSync=()=>{$('fsl').textContent=fsEl()?'Exit full screen':'Full screen';dirty=true;};
+  document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);}
+const h0=location.hash.slice(1);cur=TOPICS[h0]?h0:'num';build();go(0);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
