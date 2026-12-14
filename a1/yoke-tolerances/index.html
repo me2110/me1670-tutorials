@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yoke and V-block tolerances</title>
-<meta name="claude:search" content="A step-through explainer of tolerance stack-up for an engineering graphics course, on a yoke that drops over a V-block. Four tabs cover terms (nominal, tolerance, clearance, interference, maximum material condition), a Monte Carlo of 1000 random pairs showing about half fail when fits are line to line, the stack-up for each of four fits, and the new yoke nominals that make every pair assemble at plus or minus 0.1 mm.">
+<meta name="claude:search" content="A step-through explainer of tolerance stack-up for an engineering graphics course, on a yoke that drops over a V-block. Five tabs cover terms (nominal, tolerance, clearance, interference, maximum material condition), a Monte Carlo of 1000 random pairs showing about half fail when fits are line to line, the stack-up for each of four fits, and the new yoke nominals that make every pair assemble at plus or minus 0.1 mm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +65,7 @@ html:fullscreen .wrap{max-width:none}
 .inset{position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 0 8px;font-size:12.5px;color:#5E6773;text-align:center}.inset div{font-weight:600;color:#1E2329}.inset svg{display:block}.inset small{font-size:12px;font-variant-numeric:tabular-nums}
 .intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
 .lb.eq{transform:none;left:0;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
+.lb.q{white-space:normal;width:min(300px,34vw);line-height:1.4}
 .lb.key{transform:none;font-size:13px;color:#5E6773}.lb.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
 .lb.dim{font-size:clamp(11px,1.35vw,14px);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px}.lb.dim.l{transform:translate(-100%,-50%)}.lb.dim.r{transform:translate(0,-50%)}
 .lb.hl{transform:none;font-size:clamp(11px,1.3vw,13px);color:#1E9E5A;background:none;padding:0}.lb.hl b{display:inline-block;background:#1F3A68;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;margin-right:4px}.lb.hl.bad{color:#D62828;font-weight:600}
@@ -217,7 +218,7 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
   const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=yokeProfile(G,gg,f,Sh);
   s.push(`<polygon points="${P(yk.map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
   if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
-      const hl=d.hl==null||d.hl===k;s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
+      const hl=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
     for(const sd of [-1,1]){const xF=sd<0?g.xL:g.xR,fl=sd<0?g.flL:g.flR,sb=sd<0?g.sbL:g.sbR,st=sd<0?g.stL:g.stR;
       const L0=Tf(sd*G/2,f),L1=Tf(sd*G/2,Sh),legX=(L0[0]+L1[0])/2;
       gp(xF,Math.max(st,L0[1]),legX,Math.min(g.top,L1[1]),sd*(legX-xF),0);
@@ -228,7 +229,7 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
       const s0=Tf(sd*24,Sh),s1=Tf(sd*G/2,Sh),shY=(s0[1]+s1[1])/2;
       gp(sd*24,g.top,sd<0?Math.max(xF,s1[0]):Math.min(xF,s1[0]),shY,shY-g.top,3);}}
   if(d.marks){const at=[[g.xR+5,(g.stR+g.top)/2+6],[g.xR-q.dR/2-1,(g.sbR+g.stR)/2+9],[g.flR-6,g.sbR+2],[32,g.top+5]];
-    at.forEach(([x,y],k)=>{const on=d.hl==null||d.hl===k;s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
+    at.forEach(([x,y],k)=>{const on=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
   for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
   return s.join('');}
 /* dimension lines: where each controlling dimension is drawn */
@@ -310,7 +311,16 @@ fix:{name:'New nominals',tag:'Move nominals on both parts so every pair assemble
     ['done','The changes',5,'Two changes on the V-block, two on the yoke. Clearance belongs to the fit, so the designer chooses which part gives it up. Every dimension keeps ±0.1, and every pair assembles.']],
   rules:[{t:'Keep the tolerance and move the nominal until the worst case is line to line.',ok:1},{t:'Put the change on the part you control. A purchased or shared part usually keeps its drawing.',ok:1},{t:'Tighten every tolerance to make a bad nominal work. It costs more to make.'}],
   ideas:['New nominal = old nominal + the worst case shortfall.','Fit 4 shares the foot height with fit 3, so fix fit 3 first.','Line to line at worst case is the minimum. Add margin if the parts must slide.','These are the new nominals for the A1 V-Block assembly.'],
-  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'d',t:'Slot depth d, both slots',min:5.8,max:6.3,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'}};
+  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'d',t:'Slot depth d, both slots',min:5.8,max:6.3,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'},
+reflect:{name:'Reflect',tag:'Is this a good design? You decide.',rulesTitle:'Questions for your report',
+  beats:[['intro','Reflect',2.6,'The new nominals work. Every pair goes together. That does not make it a good design. Look again before you accept it.'],
+    ['count','Count the fits',5,'The yoke has one job here: stay on the block. It took four fits, fifteen dimensions in their chains and four new nominals to make it go together every time. Is that a lot, or is that normal?'],
+    ['side','Side to side',6.5,'Watch the yoke rattle. Which faces stop it on the left and on the right? Which fits control where it sits side to side?'],
+    ['updown','Up and down',6.5,'Now up and down. Which faces carry the yoke, and which faces only need to stay out of the way? Which fits control where it sits up and down?'],
+    ['cost','What the clearance cost',5,'Every gap you added is room for the yoke to move. Was adding clearance the fix, or was it treating a symptom?'],
+    ['propose','Your proposal',6,'Propose one simple change to the yoke, the block or both. How many fits does your version need? Write its stack-up at ±0.1 and compare the clearance it needs with the 0.2 to 0.5 these fits needed.']],
+  rules:[{t:'Is this yoke and block a good design? Say why or why not.',ok:1},{t:'Is adding clearance to every fit the right call here, or is there a better one?',ok:1},{t:'Is there one simple change that shortens the stack-ups and lets the parts work with less clearance? Sketch it and show its stack-up.',ok:1}],
+  ideas:['Every fit is a chain, and every chain is a stack-up to tolerance.','Look at which faces actually touch as the yoke moves.','Use the Try it sliders on New nominals to test an idea before you sketch it.','There is more than one good answer. Defend yours with numbers.']}};
 
 function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
@@ -356,12 +366,19 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
     if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
+  if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:170,t,k:'eq q'});
+    if(id==='count'){d.hl=u<.15?null:Math.min(3,Math.floor((u-.15)/.18));Q('Four fits. Fifteen dimensions in their chains. Four new nominals.<br><b>How many fits does the yoke really need?</b>');}
+    if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1];Q('<b>Which faces stop the yoke side to side?</b><br>Watch the legs and the foot tips as it moves.');}
+    if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[2,3];Q('<b>Which faces carry the yoke?</b><br>Which only need to stay out of the way?');}
+    if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'d',c:C.op},{id:'dR',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Fix, or symptom?</b><br>Four nominals moved so the parts could rattle.');}
+    if(id==='propose'){d.ps=settle(d.v);Q('<b>Propose one simple change.</b><br>How many fits? What worst case at ±0.1?');}
+    d.rule=id==='count'||id==='cost'?1:id==='propose'?2:id==='intro'?0:-1;}
   if(id==='intro'){d.marks=0;}
   if(!d.ps)d.ps=settle(d.v);}
 
 /* ---------- player ---------- */
 const sv=$('sv'),ov=$('ov');
-const TABORDER=['terms','mc','stack','fix'];
+const TABORDER=['terms','mc','stack','fix','reflect'];
 for(const k of TABORDER)TABS[k].beats[0][2]+=2;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur='terms',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1;
@@ -371,6 +388,7 @@ const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v
 function buildTabs(){$('tabs').innerHTML=TABORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${TABS[k].name}</button>`).join('');}
 function buildFeature(){const F=TABS[cur];buildTabs();
   $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
+  $('rulesh').textContent=F.rulesTitle||'Design rules';
   $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
   $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
   $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}" value="${NEW[q.id]}">`).join('');lastBi=-1;}
@@ -388,7 +406,7 @@ function render(d){
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
   ov.innerHTML=html;
   const fv=FITS.map((_,i)=>fitp(d.v,i));
-  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${d.hl==null||d.hl===i?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
+  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
     `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Goes together<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
 function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
