@@ -227,9 +227,13 @@ function yokeProfile(G,g,f,S){const RO=36,RI=24,BW=24,BT=44,RF=4,XO=40,D=Math.PI
   return pts.map(([x,y])=>[x,y+S]);}
 
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+function blockPts(g){const VF=20-20/Math.tan(50*Math.PI/180);return [[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]];}
+function ghostSvg(gs,ex){return gs.map(({v,ps,a})=>{const g=geo(v,ex,ps),q=g.q;
+  return `<polygon points="${P(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.2" opacity="${(a*.55).toFixed(3)}"/><polygon points="${P(yokeProfile(q.G,q.g,q.f,q.S).map(p=>g.Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity="${(a*.35).toFixed(3)}" stroke="${C.ykS}" stroke-width="1.4" opacity="${a.toFixed(3)}"/>`;}).join('');}
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf;
   const VF=20-20/Math.tan(50*Math.PI/180);
-  s.push(`<polygon points="${P([[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  s.push(`<polygon points="${P(blockPts(g))}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  if(d.ghosts)s.push(ghostSvg(d.ghosts,d.ex??30));
   const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=yokeProfile(G,gg,f,Sh);
   s.push(`<polygon points="${P(yk.map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
   if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
@@ -286,6 +290,7 @@ function hists(d,data,n){const s=[],x0=575,y0=240,w=150,h=136,gx=12,gy=52,NB=24;
   d.labels.push({sx:x0+w+gx/2,sy:y0+2*h+gy+12,t:`${n} of 1000 assemblies. <b>${n?okn:0} assemble.</b> Dashed lines: worst case range.`,k:'cap'});
   return s.join('');}
 
+function trail(data,n,K=9,ph=0){const o=[];for(let j=K;j>=1;j--){const i=n-1-j;if(i<0)continue;const v=data[i].v;o.push({v,ps:settle(v),a:.42*(1-j/(K+1))});}return o;}
 /* ---------- the stack-up sheet: laid out the way an engineer builds it in Excel ---------- */
 const DESC={G:'Between the yoke legs',g:'Between the foot tips',f:'Foot height',S:'Foot bottom to shoulder',W:'Block width',d:'Left slot depth',dR:'Right slot depth',h:'Slot height',loc:'Left slot, from bottom',locR:'Right slot, from bottom',H:'Block height'};
 const PART=id=>['G','g','f','S'].includes(id)?'Yoke':'V-block';
@@ -395,7 +400,7 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.labels.push({sx:575,sy:170,t:`Print ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'assembled':'did not assemble'}</b>`,k:'eq'});
       d.labels.push({sx:575,sy:240,t:'One print is one sample. Only a stack-up<br>shows that every in-spec print will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
-      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86)d.ps=settle(d.v);
+      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86&&!RM){d.ps=settle(d.v);d.ghosts=trail(data,n);}
       if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit interferes in roughly half the samples. Only <b>${d.okPct}%</b> assemble.`,k:'eq',show:u>.85});
       if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
     d.rule=id==='rule'?0:id==='print'?3:-1;}
@@ -418,7 +423,7 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});
       d.sheet={...fitSheet(k,cur,99,dims[k]),nom:cur};}
     if(id==='verify'){const key=man?'m'+dims.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
-      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};if(!man&&u<.86){d.v={...data[n-1].v};d.ps=settle(d.v,u*40);}}
+      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};if(!man&&u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}}
     if(id==='verify'||id==='done')d.sheet={...sumSheet(cur,'Summary, revised nominals'),nom:cur};
     if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
