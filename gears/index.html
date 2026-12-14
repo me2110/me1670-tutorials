@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gears explainer</title>
+<meta name="claude:search" content="An animated, step-through explainer on using spur gears in an engineering graphics course. Tabs cover the pitch circle and gear ratio, the straight-line tooth force along the line of action, pressure angle, metric module versus inch diametral pitch, choosing a matching gear pair, and designing an adjustable mesh. True involute gears animate on a flat white canvas with live sliders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
+--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--boss:#0E9F8E;--cut:#1F6FD6;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tabs{display:flex;justify-content:center}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--fill);padding:3px;border-radius:9px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:34px}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:550;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.seg button:focus-visible,.strip button:focus-visible,.prog button:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:1240px;margin:0 auto;background:#fff}
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.strip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.strip button{border:0;background:none;border-radius:8px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink2);cursor:pointer;font-size:14px}
+.strip button:hover{background:var(--fill);color:var(--ink)}
+.strip svg{width:18px;height:18px}
+.strip .primary{background:var(--ink);color:var(--sheet);padding:0 14px;font-weight:550}
+.strip .primary:hover{background:var(--ink);color:var(--sheet);opacity:.9}
+.step{flex:1;font-size:14px;color:var(--ink2);padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step b{color:var(--ink);font-weight:600}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 6px;min-height:34px}
+.sw input{appearance:none;width:30px;height:18px;border-radius:9px;background:var(--rule);position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{left:14px}
+.draw{position:relative;aspect-ratio:3/2;max-height:calc(100vh - 200px);min-height:300px;background:#fff}
+html:fullscreen,html:-webkit-full-screen{background:#fff;overflow:auto}
+html:fullscreen .wrap{max-width:none}
+.draw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;pointer-events:none;font-size:13px;color:#1E2329}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.88);line-height:1.35}
+.lb.ft{font-weight:600;border:1px solid #E3E6EA}
+.lb.op{color:#7B3FBF;font-weight:600}
+.lb.dm{color:#5E6773;font-variant-numeric:tabular-nums;font-weight:550}
+.lb.ok,.lb.bad,.lb.myth{font-size:15px;font-weight:550;border:1px solid #E3E6EA;padding:5px 12px}
+.lb.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#1F9D55}
+.nv{display:inline-block;background:#D33A2C;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:4px;margin-right:9px;line-height:1.5}
+.cell{position:absolute;font-size:12.5px;color:#5E6773;padding:8px 12px}
+.intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
+.mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#7B3FBF;color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.card{position:absolute;transform:translate(-50%,0);background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.55;min-width:170px}
+.card h3{margin:0 0 2px;font-size:13px;font-weight:650}
+.card div{display:flex;gap:8px;align-items:baseline;color:#5E6773}.card div b{margin-left:auto;color:#1E2329;font-weight:600;font-variant-numeric:tabular-nums}
+.card i{flex:none;width:8px;height:8px;border-radius:50%;background:#E3E6EA;transform:translateY(-1px)}
+.card i.y{background:#1F9D55}.card i.n{background:#D33A2C}
+.rd{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.94);border:1px solid #E3E6EA;border-radius:12px;padding:8px 12px 8px;min-width:200px;pointer-events:none;font-size:13px}
+.rd h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 0 4px}
+.rd div{display:flex;gap:14px;padding:1px 0;color:#5E6773}.rd div b{margin-left:auto;color:#1E2329;font-weight:600;font-variant-numeric:tabular-nums}
+.rd div.hl b{color:#7B3FBF}
+.prog{display:flex;gap:3px;padding:10px 12px 0}
+.prog button{flex:1;height:14px;border:0;padding:5px 0;background:none;cursor:pointer}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--ink)}
+.hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
+.hint .n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--curve);color:#fff;font-size:11.5px;font-weight:700;margin:0 4px 0 6px;vertical-align:1px}
+.hint .n:first-child{margin-left:0}
+@media (max-width:640px){.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.rd{display:none}}
+</style>
+<main class="wrap">
+  <nav class="tabs"><div class="seg" id="tabs" role="tablist" aria-label="Topic"></div></nav>
+  <section class="stage" aria-label="Animation">
+    <div class="strip">
+      <button id="back" title="Previous step (Left arrow)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4 6 9l5 5"/></svg>Back</button>
+      <button id="play" title="Play or pause (Space)"></button>
+      <div class="step" id="stepname"></div>
+      <label class="sw"><input type="checkbox" id="auto" checked>Play through</label>
+      <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
+      <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
+    </div>
+    <div class="draw" id="draw"><canvas id="cv" aria-label="Animated gear diagram"></canvas><div id="ov"></div><div class="rd" id="rd" hidden></div></div>
+    <div class="prog" id="prog"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
+.below section{padding:4px 0}
+.below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
+#sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px}
+.below>.note{grid-column:1/-1;margin:0}
+.rules,.ideas{list-style:none;margin:0;padding:0}
+.rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
+.rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
+.rules li.no::before{display:none}
+.ideas li{padding:5px 0;font-size:14px;color:var(--ink2)}
+.ideas li+li{border-top:1px solid var(--rule)}
+.try label{display:block;font-size:13px;color:var(--ink2);margin:10px 0 2px}
+.try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.try input{width:100%;accent-color:#7B3FBF;height:28px}
+.note{font-size:12.5px;color:var(--ink3);margin:6px 0 0}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <div class="below">
+    <section><h2 id="rulesh">Rules</h2><ul class="rules" id="rules"></ul></section>
+    <section><h2>Key ideas</h2><ul class="ideas" id="ideas"></ul></section>
+    <section class="try" id="try" hidden><h2>Try it</h2>
+      <div id="sl"></div>
+      <p class="note">Sliders take over from the animation. Replay to hand control back.</p>
+    </section>
+    <p class="note">Dimensions in mm unless noted. Gears are drawn as true 20° involute spur gears unless a step changes it.</p>
+  </div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PI=Math.PI,TAU=2*PI,D2R=PI/180;
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(u,a,b)=>cl((u-a)/(b-a));
+const kf=(K,u)=>{for(let k=1;k<K.length;k++)if(u<=K[k][0]){const [a,ra]=K[k-1],[b,rb]=K[k];return ra+(rb-ra)*ease((u-a)/(b-a));}return K[K.length-1][1];};
+const f1=x=>(+x).toFixed(1),f2=x=>(+x).toFixed(2),f3=x=>(+x).toFixed(3);
+const INK='#1E2329',INK2='#5E6773',INK3='#9AA2AD',OP='#7B3FBF',RED='#D33A2C',GOOD='#1F9D55',G1='#CDEBE6',G2='#D5E3F7',SOLID='#DDE2E8';
+const CHAIN=[14,4,3,4],HID=[6,4];
+
+/* ---------- involute gear geometry ---------- */
+const inv=a=>Math.tan(a)-a;
+const cache=new Map();
+function gearPath(N,m,phi,g=1){
+  const key=N+'|'+m.toFixed(4)+'|'+phi.toFixed(4)+'|'+g.toFixed(2);let p=cache.get(key);if(p)return p;
+  if(cache.size>400)cache.clear();
+  const r=m*N/2,rb=r*Math.cos(phi),ra=r+g*m,rf=Math.max(r-1.25*g*m,.3*r);
+  const psi=(PI*m/2-.05*m)/(2*r),ip=inv(phi);
+  const h=q=>Math.max(.004,psi+ip-inv(Math.acos(Math.min(1,rb/Math.max(q,rb)))));
+  const lo=Math.max(rf,Math.min(rb,ra)),rs=[rf];if(lo>rf)rs.push(lo);for(let k=1;k<=12;k++)rs.push(lo+(ra-lo)*k/12);
+  p=new Path2D();let first=true;const st=TAU/N;
+  const P=(q,a)=>{const x=q*Math.cos(a),y=q*Math.sin(a);if(first){p.moveTo(x,y);first=false;}else p.lineTo(x,y);};
+  for(let i=0;i<N;i++){const c=i*st;
+    for(const q of rs)P(q,c-h(q));
+    const ht=h(ra);for(let j=1;j<4;j++)P(ra,c-ht+2*ht*j/4);
+    for(let k=rs.length-1;k>=0;k--)P(rs[k],c+h(rs[k]));
+    const a0=c+h(rf),a1=c+st-h(rf);for(let j=1;j<5;j++)P(rf,a0+(a1-a0)*j/5);}
+  p.closePath();cache.set(key,p);return p;}
+function rackPath(m,phi,n,up,x0,pitch){/* teeth along x, pitch line y=0. up: teeth point +y */
+  const p=new Path2D(),pp=pitch||PI*m,s=up?1:-1,ha=m,hf=1.25*m,t=Math.tan(phi),w=pp/2-.05*m;
+  const body=s*-(hf+3*m);p.moveTo(x0-pp/2,body);
+  for(let k=0;k<n;k++){const c=x0+k*pp;
+    p.lineTo(c-pp/2,-s*hf);p.lineTo(c-w/2-hf*t,-s*hf);p.lineTo(c-w/2+ha*t,s*ha);p.lineTo(c+w/2-ha*t,s*ha);p.lineTo(c+w/2+hf*t,-s*hf);p.lineTo(c+pp/2,-s*hf);}
+  p.lineTo(x0+(n-.5)*pp,body);p.closePath();return p;}
+
+/* ---------- pair kinematics ---------- */
+function pair(o,S){const m2=o.m2||o.m,r1=o.m*o.N1/2,r2=m2*o.N2/2,C=r1+r2+(o.dC||0);
+  const a1=S.sp/r1,a2=PI-PI/o.N2-S.sp/r2;return {r1,r2,C,a1,a2};}
+function contacts(o,S){/* standard mesh: contact points along the line of action */
+  const r1=o.m*o.N1/2,r2=o.m*o.N2/2,ph=o.phi,ra1=r1+o.m,ra2=r2+o.m,sn=Math.sin(ph);
+  const pb=PI*o.m*Math.cos(ph),rb1=r1*Math.cos(ph),psi=(PI*o.m/2-.05*o.m)/(2*r1);
+  const sE=-r1*sn+Math.sqrt(r1*r1*sn*sn+ra1*ra1-r1*r1),sS=r2*sn-Math.sqrt(r2*r2*sn*sn+ra2*ra2-r2*r2);
+  let s0=rb1*(S.sp/r1+psi);s0=((s0%pb)+pb)%pb;const pts=[];
+  for(let s=s0-6*pb;s<=sE+1e-9;s+=pb)if(s>=sS-1e-9)pts.push(s);
+  const u=[sn,Math.cos(ph)],P=[r1,0];return {pts:pts.map(s=>[P[0]+s*u[0],P[1]+s*u[1]]),u,P,sS,sE,r1,r2,rb1,rb2:r2*Math.cos(ph),T1:[rb1*Math.cos(ph),-rb1*sn],T2:[r1+r2-r2*Math.cos(ph)*Math.cos(ph),r2*Math.cos(ph)*sn]};}
+
+/* ---------- drawing context ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov');
+let V={s:1,ox:0,oy:0},DPR=1;
+const toS=(x,y)=>[V.ox+V.s*x,V.oy-V.s*y];
+function base(){ctx.setTransform(DPR*V.s,0,0,-DPR*V.s,DPR*V.ox,DPR*V.oy);}
+function style(o){ctx.strokeStyle=o.c||INK;ctx.lineWidth=(o.w||1.5)/V.s;ctx.setLineDash(o.dash?o.dash.map(x=>x/V.s):[]);ctx.globalAlpha=o.a??1;ctx.lineCap=o.cap||'butt';ctx.lineJoin='round';}
+const Gx={
+  gear(N,m,phi,x,y,a,o={}){base();ctx.translate(x,y);ctx.rotate(a);const p=gearPath(N,m,phi,o.g??1);
+    ctx.globalAlpha=o.a??1;ctx.fillStyle=o.fill||SOLID;ctx.fill(p);style({c:INK,w:1.4,a:o.a});ctx.stroke(p);
+    const r=m*N/2,hb=Math.min(.22*r,4);ctx.beginPath();ctx.arc(0,0,hb,0,TAU);ctx.fillStyle='#fff';ctx.fill();ctx.stroke();
+    style({c:INK2,w:1,a:o.a});ctx.beginPath();ctx.moveTo(-hb*.6,0);ctx.lineTo(hb*.6,0);ctx.moveTo(0,-hb*.6);ctx.lineTo(0,hb*.6);ctx.stroke();
+    if(o.dot){ctx.beginPath();ctx.arc(r-.6*m,0,Math.max(.35*m,.5),0,TAU);ctx.fillStyle=OP;ctx.globalAlpha=1;ctx.fill();}
+    ctx.globalAlpha=1;},
+  disc(x,y,r,a,o={}){base();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha=o.a??1;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=o.fill||SOLID;ctx.fill();style({c:INK,w:1.4,a:o.a});ctx.stroke();
+    style({c:INK2,w:1.1,a:o.a});ctx.beginPath();for(let k=0;k<6;k++){const t=k*TAU/6;ctx.moveTo(.22*r*Math.cos(t),.22*r*Math.sin(t));ctx.lineTo(.85*r*Math.cos(t),.85*r*Math.sin(t));}ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,.2*r,0,TAU);ctx.fillStyle='#fff';ctx.fill();style({c:INK,w:1.4,a:o.a});ctx.stroke();
+    if(o.dot){ctx.beginPath();ctx.arc(.85*r,0,Math.max(.05*r,.5),0,TAU);ctx.fillStyle=OP;ctx.fill();}ctx.globalAlpha=1;},
+  overlap(A,B,col=RED){ctx.save();base();ctx.translate(A.x,A.y);ctx.rotate(A.a);ctx.clip(gearPathOf(A));
+    base();ctx.translate(B.x,B.y);ctx.rotate(B.a);ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.fill(gearPathOf(B));ctx.restore();ctx.globalAlpha=1;},
+  path(p,x,y,a,o={}){base();ctx.translate(x,y);ctx.rotate(a||0);ctx.globalAlpha=o.a??1;if(o.fill){ctx.fillStyle=o.fill;ctx.fill(p);}if(o.c!==null){style({c:o.c||INK,w:o.w||1.4,a:o.a});ctx.stroke(p);}ctx.globalAlpha=1;},
+  clipFill(pA,pB,col=RED){ctx.save();base();ctx.clip(pA);base();ctx.globalAlpha=.9;ctx.fillStyle=col;ctx.fill(pB);ctx.restore();ctx.globalAlpha=1;},
+  circle(x,y,r,o={}){base();ctx.beginPath();ctx.arc(x,y,r,o.a0||0,o.a1??TAU);if(o.fill){ctx.globalAlpha=o.fa??1;ctx.fillStyle=o.fill;ctx.fill();}if(o.c!==null){style(o);ctx.stroke();}ctx.globalAlpha=1;},
+  line(x1,y1,x2,y2,o={}){base();style(o);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1;},
+  arrow(x1,y1,x2,y2,o={}){const w=o.w||2.4,L=Math.hypot(x2-x1,y2-y1);if(L<1e-6)return;const ux=(x2-x1)/L,uy=(y2-y1)/L,hl=(o.hl||12)/V.s,hw=(o.hw||5)/V.s;
+    Gx.line(x1,y1,x2-ux*hl*.8,y2-uy*hl*.8,{c:o.c||OP,w,a:o.a});base();ctx.globalAlpha=o.a??1;ctx.fillStyle=o.c||OP;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-ux*hl-uy*hw,y2-uy*hl+ux*hw);ctx.lineTo(x2-ux*hl+uy*hw,y2-uy*hl-ux*hw);ctx.closePath();ctx.fill();ctx.globalAlpha=1;},
+  dot(x,y,r,col){base();ctx.beginPath();ctx.arc(x,y,r/V.s,0,TAU);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2/V.s;ctx.strokeStyle='#fff';ctx.setLineDash([]);ctx.stroke();},
+  slot(x1,y1,x2,y2,wd,o={}){Gx.line(x1,y1,x2,y2,{c:INK,w:wd*V.s+2.8,cap:'round',a:o.a});Gx.line(x1,y1,x2,y2,{c:o.bg||'#fff',w:wd*V.s,cap:'round',a:o.a});},
+  arcSlot(cx,cy,R,a0,a1,wd,o={}){base();ctx.globalAlpha=o.a??1;ctx.setLineDash([]);ctx.lineCap='round';ctx.beginPath();ctx.arc(cx,cy,R,a0,a1);ctx.strokeStyle=INK;ctx.lineWidth=wd+2.8/V.s;ctx.stroke();ctx.strokeStyle=o.bg||'#fff';ctx.lineWidth=wd;ctx.stroke();ctx.globalAlpha=1;},
+  screw(x,y,r,tight){Gx.circle(x,y,r,{fill:tight?INK2:'#fff',c:INK,w:1.4});const k=r*.55;Gx.line(x-k,y,x+k,y,{c:tight?'#fff':INK,w:1.4});Gx.line(x,y-k,x,y+k,{c:tight?'#fff':INK,w:1.4});},
+  angle(cx,cy,R,a0,a1,o={}){Gx.circle(cx,cy,R,{a0:Math.min(a0,a1),a1:Math.max(a0,a1),c:o.c||OP,w:o.w||1.8});}
+};
+function gearPathOf(A){return gearPath(A.N,A.m,A.phi,A.g??1);}
+
+/* ---------- pose helpers ---------- */
+function drawPair(d,o,S,opt={}){const k=pair(o,S),phi2=o.phi2??o.phi,m2=o.m2||o.m;
+  const A={N:o.N1,m:o.m,phi:o.phi,g:o.g??1,x:0,y:0,a:k.a1},B={N:o.N2,m:m2,phi:phi2,g:o.g??1,x:k.C,y:0,a:k.a2};
+  d.ops.push(()=>{Gx.gear(A.N,A.m,A.phi,0,0,A.a,{fill:G1,g:A.g,dot:opt.dots});Gx.gear(B.N,B.m,B.phi,B.x,0,B.a,{fill:G2,g:B.g,dot:opt.dots});
+    if(opt.overlap)Gx.overlap(A,B);
+    if(opt.pitch!==false){const pw=opt.pitchW||1.5;Gx.circle(0,0,k.r1,{c:OP,w:pw,dash:CHAIN,a:opt.pitchA??.9});Gx.circle(k.C,0,k.r2,{c:OP,w:pw,dash:CHAIN,a:opt.pitchA??.9});}
+    if(opt.cl!==false)Gx.line(-k.r1-o.m*2.5,0,k.C+k.r2+m2*2.5,0,{c:INK3,w:1,dash:CHAIN});});
+  return k;}
+function dim(d,x1,y1,x2,y2,off,text){const L=Math.hypot(x2-x1,y2-y1),nx=-(y2-y1)/L,ny=(x2-x1)/L,ax=x1+nx*off,ay=y1+ny*off,bx=x2+nx*off,by=y2+ny*off;
+  d.ops.push(()=>{Gx.line(x1,y1,ax+nx*.08*Math.sign(off)*Math.abs(off),ay+ny*.08*Math.sign(off)*Math.abs(off),{c:INK3,w:1});Gx.line(x2,y2,bx+nx*.08*Math.sign(off)*Math.abs(off),by+ny*.08*Math.sign(off)*Math.abs(off),{c:INK3,w:1});
+    Gx.arrow((ax+bx)/2,(ay+by)/2,ax,ay,{c:INK2,w:1.2,hl:9,hw:3.5});Gx.arrow((ax+bx)/2,(ay+by)/2,bx,by,{c:INK2,w:1.2,hl:9,hw:3.5});});
+  d.labels.push({p:[(ax+bx)/2,(ay+by)/2],t:text,k:'dm'});}
+const box=(cx,cy,hw,hh)=>[cx-hw,cy-hh,cx+hw,cy+hh];
+const meshBox=(r1,w)=>box(r1,0,w,w*.62);
+const fit=(r1,r2,C,m,mg=1.15)=>[-(r1+m)*mg,-(Math.max(r1,r2)+m)*mg,C+(r2+m)*mg,(Math.max(r1,r2)+m)*mg];
+
+/* ================= 1. PITCH CIRCLE ================= */
+const PC={name:'Pitch circle',tag:'The circle that sets the gear ratio',
+  beats:[
+    ['wheels','Rolling wheels',4.5,'Start with two wheels pressed together and rolling without slipping. Their rims are the pitch circles. Every gear calculation starts from them.'],
+    ['teeth','Add teeth',4,'Teeth grow outward and inward from each pitch circle. The addendum rises one module above it and the dedendum drops 1.25 modules below it. The pitch circles do not move.'],
+    ['anatomy','Gear anatomy',5,'<b class="n">1</b>Pitch circle<b class="n">2</b>Outside (addendum) circle<b class="n">3</b>Root circle<b class="n">4</b>Pitch point, where the two pitch circles touch.'],
+    ['ratio','Gear ratio',7,'The pitch circles roll together, so the same arc length passes the pitch point on both gears. Gear 1 has 18 teeth and gear 2 has 36, so gear 1 turns twice for every turn of gear 2.'],
+    ['center','Center distance',4,'Tangent pitch circles set the center distance, C = (D1 + D2) / 2. This one number locates your shafts.']],
+  rulesTitle:'Rules',rules:[{t:'Mating pitch circles are tangent at the pitch point',ok:1},{t:'Ratio = N2 / N1 = D2 / D1',ok:1},{t:'Center distance C = (D1 + D2) / 2',ok:1},{t:'Locate gears by their outside diameters',ok:0}],
+  ideas:['A gear pair behaves like two pitch circles rolling without slipping.','Pitch diameter D, not outside diameter, sets the ratio and the center distance.','Teeth sit half above and half below the pitch circle, so a gear is always larger than its pitch diameter.','Ratio = N2 / N1. The larger gear turns slower and carries more torque.','Every McMaster-Carr gear lists its pitch diameter. Design from that number.'],
+  sliders:[{id:'n1',t:'Gear 1 teeth, N1',min:8,max:40,step:1,f:0},{id:'n2',t:'Gear 2 teeth, N2',min:8,max:72,step:1,f:0}],tryFrom:'ratio',
+  pose(id,u,d,S,man){const o={N1:man?man.n1:18,N2:man?man.n2:36,m:1,phi:20*D2R};const k=pair(o,S);d.box=fit(k.r1,k.r2,k.C,1);d.speed=3;d.vals={n1:o.N1,n2:o.N2};
+    const D1=o.N1,D2=o.N2;
+    if(id==='wheels'){d.ops.push(()=>{Gx.disc(0,0,k.r1,k.a1,{fill:G1,dot:1});Gx.disc(k.C,0,k.r2,k.a2,{fill:G2,dot:1});
+        Gx.circle(0,0,k.r1,{c:OP,w:2.2});Gx.circle(k.C,0,k.r2,{c:OP,w:2.2});});
+      if(u>.3){d.labels.push({p:[0,k.r1+2.4],t:'Pitch circle, D1',k:'op'});d.labels.push({p:[k.C,k.r2+2.4],t:'Pitch circle, D2',k:'op'});}}
+    else{const g=id==='teeth'?ease(seg(u,.1,.8)):1;drawPair(d,{...o,g},S,{dots:id==='ratio',pitchW:id==='teeth'?2.2:1.5});}
+    if(id==='anatomy'){d.speed=.6;const ra=k.r2+1,rf=k.r2-1.25;d.ops.push(()=>{Gx.circle(k.C,0,ra,{c:INK2,w:1,dash:HID});Gx.circle(k.C,0,rf,{c:INK2,w:1,dash:HID});});
+      const p=(r,a)=>[k.C+r*Math.cos(a*D2R),r*Math.sin(a*D2R)];
+      d.marks=[{p:p(k.r2,128),n:1},{p:p(ra+.9,62),n:2},{p:p(rf-.9,212),n:3},{p:[k.r1,0],n:4}];}
+    if(id==='ratio'){const t1=(S.sp-S.sp0)/(TAU*k.r1),t2=(S.sp-S.sp0)/(TAU*k.r2);
+      d.read=[['Gear 1 turns',f2(t1)],['Gear 2 turns',f2(t2)],['Ratio N2 / N1',f2(o.N2/o.N1)+' : 1',1]];}
+    else d.read=[['Gear 1','N '+o.N1+', D '+D1],['Gear 2','N '+o.N2+', D '+D2],['Ratio N2 / N1',f2(o.N2/o.N1)+' : 1',1]];
+    if(id==='center'){d.speed=.8;dim(d,0,0,k.C,0,-(Math.max(k.r1,k.r2)+3.5),'C = '+f1(k.C));d.read.push(['Center distance','( '+D1+' + '+D2+' ) / 2 = '+f1(k.C),1]);}
+  }};
+
+/* ================= 2. TOOTH FORCE ================= */
+const FO={name:'Tooth force',tag:'Gears push in a straight line, they do not rub',
+  beats:[
+    ['myth','The wrong picture',5,'A common picture is two wheels rubbing, passing torque by friction at one point. Load the driven wheel and it slips. Gears do not work this way.'],
+    ['push','Teeth push',5,'Zoom into the mesh. A tooth on gear 1 presses on a tooth of gear 2. The force acts straight through the contact point, square to both tooth faces.'],
+    ['loa','Line of action',6,'Follow the contact points. Each one slides along the same straight line, the line of action. A new tooth pair picks up the load on that same line before the last pair lets go.'],
+    ['base','Base circles',5,'The line of action is tangent to both base circles, like a crossed belt wound between them. The involute tooth shape keeps the push on this line at every instant.'],
+    ['torque','Force times radius',6,'Each gear sees the same straight-line force F. Torque is F times that gear’s base radius. Gear 2 has the longer arm, so it gets more torque and turns slower.'],
+    ['split','Force components',5,'The tooth force splits into a tangential part Wt that turns the gear and a radial part Wr = Wt tan φ that pushes the shafts apart. Your shafts, bearings and mounts carry Wr too.']],
+  rulesTitle:'What carries the load',rules:[{t:'A straight-line push between tooth faces',ok:1},{t:'Along the line of action, tilted at the pressure angle',ok:1},{t:'Friction between rolling pitch circles',ok:0}],
+  ideas:['Teeth transfer a linear force, tooth face to tooth face, not a rotational one.','The force always acts along the line of action, tangent to both base circles.','Torque = F × base radius on each gear. Same force, different arms.','A radial component always pushes the gears apart. A loose or flexible mount lets them walk out of mesh.','Two or more tooth pairs often share the load as one pair hands off to the next.'],
+  sliders:[{id:'phi',t:'Pressure angle φ (°)',min:14.5,max:25,step:.5,f:1}],tryFrom:'base',
+  pose(id,u,d,S,man){const phi=(man?man.phi:20)*D2R,o={N1:18,N2:36,m:1,phi};const k=pair(o,S),c=contacts(o,S);d.vals={phi:phi/D2R};
+    d.box=fit(k.r1,k.r2,k.C,1);d.speed=2.4;
+    d.read=[['Pressure angle φ',f1(phi/D2R)+'°'],['Base radius rb1',f2(c.rb1)],['Base radius rb2',f2(c.rb2)]];
+    if(id==='myth'){const a2=PI-S.sp*.55/k.r2;d.ops.push(()=>{Gx.disc(0,0,k.r1,k.a1,{fill:G1,dot:1});Gx.disc(k.C,0,k.r2,a2,{fill:G2,dot:1});
+        Gx.arrow(k.r1-.4,-4,k.r1-.4,4,{c:RED,w:2.4});});
+      d.labels.push({p:[k.r1+12,-15],t:'Torque through friction',k:'myth'});
+      if(u>.4)d.labels.push({p:[k.C,k.r2+3],t:'Driven wheel slips under load',k:'op'});
+      d.read=[['Gear 1 turns',f2((S.sp-S.sp0)/(TAU*k.r1))],['Gear 2 should turn',f2((S.sp-S.sp0)/(TAU*k.r2))],['Gear 2 turns',f2((S.sp-S.sp0)*.55/(TAU*k.r2)),1]];return;}
+    const zoom=id==='push'||id==='loa';if(zoom){d.box=meshBox(k.r1,7);d.speed=.5;}
+    if(id==='split'){d.box=meshBox(k.r1,11);d.speed=0;}
+    drawPair(d,o,S,{pitchA:.5,pitchW:1.2});
+    const F=zoom?3.2:id==='split'?7:4.5;
+    if(id!=='push')d.ops.push(()=>{const ext=id==='loa'?1:1;Gx.line(c.T1[0],c.T1[1],c.T2[0],c.T2[1],{c:OP,w:1.3,dash:[7,4],a:.8});
+      Gx.line(c.P[0]+c.sS*c.u[0],c.P[1]+c.sS*c.u[1],c.P[0]+c.sE*c.u[0],c.P[1]+c.sE*c.u[1],{c:OP,w:4,a:.55,cap:'round'});});
+    if(id==='base'||id==='torque')d.ops.push(()=>{Gx.circle(0,0,c.rb1,{c:INK2,w:1.1,dash:HID});Gx.circle(k.C,0,c.rb2,{c:INK2,w:1.1,dash:HID});
+      Gx.dot(c.T1[0],c.T1[1],4,OP);Gx.dot(c.T2[0],c.T2[1],4,OP);});
+    if(id==='torque')d.ops.push(()=>{Gx.line(0,0,c.T1[0],c.T1[1],{c:OP,w:2.4});Gx.line(k.C,0,c.T2[0],c.T2[1],{c:OP,w:2.4});
+      const sq=(T,O,s)=>{const L=Math.hypot(T[0]-O[0],T[1]-O[1]),ax=(O[0]-T[0])/L*s,ay=(O[1]-T[1])/L*s,bx=c.u[0]*s,by=c.u[1]*s;Gx.line(T[0]+ax,T[1]+ay,T[0]+ax+bx,T[1]+ay+by,{c:OP,w:1.2});Gx.line(T[0]+bx,T[1]+by,T[0]+ax+bx,T[1]+ay+by,{c:OP,w:1.2});};
+      sq(c.T1,[0,0],1.1);sq(c.T2,[k.C,0],1.1);});
+    if(id!=='split')d.ops.push(()=>{for(const p of c.pts){Gx.arrow(p[0],p[1],p[0]+F*c.u[0],p[1]+F*c.u[1],{c:OP,w:2.6});Gx.dot(p[0],p[1],4.2,INK);}});
+    if(id==='push'&&u>.3)d.labels.push({p:[k.r1+4.6,3.4],t:'Push, square to both faces',k:'op'});
+    if(id==='loa'&&u>.25)d.labels.push({p:[c.P[0]+c.sE*c.u[0]+.6,c.P[1]+c.sE*c.u[1]+.9],t:'Line of action',k:'op'});
+    if(id==='base'){d.labels.push({p:[c.T1[0]-1,c.T1[1]-2.2],t:'Base circle 1',k:'dm'});d.labels.push({p:[c.T2[0]+.5,c.T2[1]+2.4],t:'Base circle 2',k:'dm'});}
+    if(id==='torque'){d.labels.push({p:[c.T1[0]/2-2.2,c.T1[1]/2],t:'rb1',k:'op'});d.labels.push({p:[(k.C+c.T2[0])/2+1.6,c.T2[1]/2+1.5],t:'rb2',k:'op'});
+      d.read.push(['Torque 1','F × '+f2(c.rb1)],['Torque 2','F × '+f2(c.rb2)],['T2 / T1',f2(c.rb2/c.rb1),1]);}
+    if(id==='split'){const P=c.P,e=ease(seg(u,0,.35)),e2=ease(seg(u,.35,.75));
+      d.ops.push(()=>{Gx.arrow(P[0],P[1],P[0]+F*c.u[0]*e,P[1]+F*c.u[1]*e,{c:OP,w:3});
+        if(e2>0){const wt=F*Math.cos(phi),wr=F*Math.sin(phi);Gx.arrow(P[0],P[1],P[0],P[1]+wt*e2,{c:INK,w:2.4,a:e2});Gx.arrow(P[0],P[1],P[0]+wr*e2,P[1],{c:RED,w:2.4,a:e2});
+          Gx.line(P[0],P[1]+wt,P[0]+wr,P[1]+wt,{c:INK3,w:1,dash:[4,3],a:e2});Gx.line(P[0]+wr,P[1],P[0]+wr,P[1]+wt,{c:INK3,w:1,dash:[4,3],a:e2});}
+        Gx.line(P[0],P[1],P[0],P[1]+F*1.1,{c:INK3,w:1,dash:CHAIN});Gx.angle(P[0],P[1],F*.55,PI/2-phi,PI/2,{c:OP});Gx.dot(P[0],P[1],4,INK);});
+      if(e>.5)d.labels.push({p:[P[0]+F*c.u[0]+1.6,P[1]+F*c.u[1]+.4],t:'W, tooth force',k:'op'});
+      if(e2>.5){d.labels.push({p:[P[0]-1.7,P[1]+F*Math.cos(phi)*.6],t:'Wt',k:'ft'});d.labels.push({p:[P[0]+F*Math.sin(phi)/2,P[1]-1.1],t:'Wr',k:'ft'});
+        d.labels.push({p:[P[0]+F*.25,P[1]+F*.72],t:'φ',k:'op'});}
+      d.read=[['φ',f1(phi/D2R)+'°'],['Wt','W cos φ = '+f3(Math.cos(phi))+' W'],['Wr','W sin φ = '+f3(Math.sin(phi))+' W',1]];}
+  }};
+
+/* ================= 3. PRESSURE ANGLE ================= */
+const PA={name:'Pressure angle',tag:'The tilt of the tooth force, and the shape of the tooth',
+  beats:[
+    ['angle','The pressure angle',5,'The pressure angle φ is the angle between the line of action and the common tangent to the pitch circles. It sets the direction of the tooth force.'],
+    ['shape','Tooth shape',7,'φ also sets the tooth shape. Watch it move from 14.5° to 25°. Larger angles give wider roots and narrower, more pointed tips.'],
+    ['mismatch','Mixed angles',6,'Keep gear 1 at 20° and give gear 2 a 14.5° profile. The tooth size matches but the flank curves do not, so contact no longer rolls along one line. The pair runs rough and noisy and wears quickly. Red marks interference.'],
+    ['standard','Standards',4,'20° is the current standard for both metric and inch gears. 14.5° survives in older inch gears and is still sold. Check the pressure angle on every gear you buy.']],
+  rulesTitle:'Rules',rules:[{t:'Both gears use the same pressure angle',ok:1},{t:'20° is the default for new designs',ok:1},{t:'A 14.5° gear with a 20° gear',ok:0}],
+  ideas:['φ is the angle of the line of action, measured from the common tangent at the pitch point.','It sets how much of the tooth force pushes the shafts apart, Wr = Wt tan φ.','Larger φ makes stronger, wider-rooted teeth but a larger separating force.','Mismatched pressure angles run rough, with interference, even when the tooth size matches.','McMaster-Carr lists pressure angle as its own column. Filter on it.'],
+  sliders:[{id:'phi2',t:'Gear 2 pressure angle (°)',min:14.5,max:25,step:.5,f:1}],tryFrom:'mismatch',
+  pose(id,u,d,S,man){let phi=20,phi2=20;
+    if(id==='shape'){phi=phi2=kf([[0,20],[.3,14.5],[.7,25],[1,20]],u);}
+    if(id==='mismatch'){phi2=man?man.phi2:kf([[0,20],[.3,14.5],[1,14.5]],u);}
+    const o={N1:18,N2:36,m:1,phi:phi*D2R,phi2:phi2*D2R},k=pair(o,S);d.vals={phi2};d.speed=.6;
+    d.read=[['Gear 1 φ',f1(phi)+'°'],['Gear 2 φ',f1(phi2)+'°',Math.abs(phi-phi2)>.01?1:0]];
+    if(id==='angle'){d.box=meshBox(k.r1,6.5);d.speed=.3;const c=contacts(o,S),P=c.P,L=4.6;drawPair(d,o,S,{pitchA:.7});
+      d.ops.push(()=>{Gx.line(P[0],P[1]-L,P[0],P[1]+L,{c:INK2,w:1.2,dash:CHAIN});Gx.line(P[0]-L*c.u[0],P[1]-L*c.u[1],P[0]+L*c.u[0],P[1]+L*c.u[1],{c:OP,w:2.4});
+        Gx.angle(P[0],P[1],2.6,PI/2-o.phi,PI/2,{c:OP,w:2});Gx.dot(P[0],P[1],4,INK);});
+      d.labels.push({p:[P[0]+.75,P[1]+3.1],t:'φ = 20°',k:'op'});d.labels.push({p:[P[0]-1.1,P[1]-L+.2],t:'Common tangent',k:'dm'});
+      d.labels.push({p:[P[0]+L*c.u[0]+1.6,P[1]+L*c.u[1]],t:'Line of action',k:'op'});return;}
+    if(id==='shape'){d.box=meshBox(k.r1,6.5);drawPair(d,o,S,{});d.labels.push({p:[k.r1,-3.4],t:'φ = '+f1(phi)+'°',k:'ft'});return;}
+    if(id==='mismatch'){d.box=meshBox(k.r1,3.2);drawPair(d,o,S,{overlap:true});
+      d.labels.push({p:[k.r1-1.6,-1.6],t:'Gear 1, 20°',k:'ft'});d.labels.push({p:[k.r1+1.6,-1.6],t:'Gear 2, '+f1(phi2)+'°',k:'ft'});
+      if(Math.abs(phi-phi2)>.01&&u>.3)d.labels.push({p:[k.r1,1.65],t:'Flank shapes do not match',k:'warn'});return;}
+    d.box=fit(k.r1,k.r2,k.C,1);d.speed=2;drawPair(d,o,S,{});d.labels.push({p:[k.r1,-(k.r2+3)],t:'Both gears 20°, module 1',k:'ok'});
+  }};
+
+/* ================= 4. MODULE AND PITCH ================= */
+const MP={name:'Module and pitch',tag:'Metric and inch gears are sized differently',
+  beats:[
+    ['module','Module (metric)',5,'Metric gears are sized by module, m = D / N, in millimeters of pitch diameter per tooth. This module 1 gear has 20 teeth, so D = 20 mm. Bigger module, bigger teeth.'],
+    ['dp','Diametral pitch (inch)',5,'Inch gears use diametral pitch, P = N / D, in teeth per inch of pitch diameter. This 24 pitch gear has 20 teeth, so D = 0.833 in. It is the inverse idea, so a bigger pitch number means smaller teeth.'],
+    ['convert','Overlaid',6,'Lay one over the other. m = 25.4 / P, so 24 pitch works out to m = 1.058, not 1. The gears look alike, but every 24 pitch tooth is about 6% larger. Inch and metric sizes land close but almost never on the same value.'],
+    ['drift','Close is not a match',7,'Run a module 1 rack against a 24 pitch rack. The first teeth line up, but the 0.18 mm pitch error adds up with every tooth. Within a few teeth they collide.'],
+    ['rule','The rule',5,'Here a module 1 gear meets a 24 pitch gear. The pitch circles touch, yet the teeth collide. Gears mesh only when the module, or the diametral pitch, matches exactly.']],
+  rulesTitle:'Rules',rules:[{t:'Same module, for metric gears',ok:1},{t:'Same diametral pitch, for inch gears',ok:1},{t:'A metric gear with an inch gear, even when the numbers look close',ok:0}],
+  ideas:['Module m = D / N, in mm. Bigger module, bigger teeth.','Diametral pitch P = N / D, in teeth per inch. Bigger pitch, smaller teeth.','Convert with m = 25.4 / P. Compare the result, never the raw numbers.','Common pairs that look alike but never mesh: m 0.5 and 48 P, m 0.8 and 32 P, m 1 and 24 P, m 1.25 and 20 P.','Pick one system for the whole gear train. McMaster-Carr filters metric and inch gears separately.'],
+  sliders:[{id:'m',t:'Module m (mm)',min:.3,max:3,step:.05,f:2},{id:'n',t:'Teeth N',min:10,max:60,step:1,f:0}],tryFrom:'module',
+  pose(id,u,d,S,man){d.speed=1.6;
+    if(id==='module'||id==='dp'){let N=20,m=id==='module'?1:25.4/24;d.speed=.4;
+      if(man&&id==='module'){N=man.n;m=man.m;}const r=m*N/2,R=Math.max(man&&id==='module'?r+m:13.5,8);d.box=box(0,0,R*1.25,R*1.1);d.vals={m,n:N};
+      d.ops.push(()=>{Gx.gear(N,m,20*D2R,0,0,S.sp/r,{fill:id==='dp'?G2:G1});Gx.circle(0,0,r,{c:OP,w:1.5,dash:CHAIN});});
+      dim(d,-r,0,r,0,-(r+m+R*.12),id==='dp'?'D = '+f3(2*r/25.4)+' in ('+f1(2*r)+' mm)':'D = '+f1(2*r)+' mm');
+      if(id==='module')d.read=[['Teeth N',N],['Module m',f2(m)+' mm',1],['Pitch diameter D = m N',f1(2*r)+' mm'],['Same as',f1(25.4/m)+' P (not standard)']];
+      else{const P=25.4/m;d.read=[['Teeth N',N],['Diametral pitch P',f1(P)+' /in',1],['D = N / P',f3(N/P)+' in'],['In mm',f1(2*r)+' mm']];}
+      return;}
+    if(id==='convert'){const mb=25.4/24,a=S.sp/10;d.box=box(0,0,17,15);d.speed=.3;
+      d.ops.push(()=>{Gx.gear(20,mb,20*D2R,0,0,a,{fill:G2});Gx.gear(20,1,20*D2R,0,0,a,{fill:G1,a:.8});Gx.path(gearPath(20,mb,20*D2R),0,0,a,{c:INK,w:1.2});
+        Gx.circle(0,0,10,{c:OP,w:1.4,dash:CHAIN});Gx.circle(0,0,10.58,{c:OP,w:1.4,dash:CHAIN});});
+      d.labels.push({p:[-7,-13.6],t:'Module 1, 20 teeth, D 20.00',k:'ft'});d.labels.push({p:[7,-13.6],t:'24 P, 20 teeth, D 21.17',k:'ft'});
+      if(u>.3)d.labels.push({p:[0,13.4],t:'Same tooth count, 24 P teeth about 6% larger',k:'op'});
+      d.read=[['m = 25.4 / P',''],['24 P','m 1.058',1],['32 P','m 0.794'],['48 P','m 0.529']];return;}
+    if(id==='drift'){const pa=PI,pb=PI*25.4/24,n=14,A=rackPath(1,20*D2R,n,true,0,pa),B=rackPath(25.4/24,20*D2R,n,false,pa/2,pb);
+      const cx=kf([[0,4],[.25,4],[1,34]],u);d.box=box(cx,0,9,5.5);d.speed=0;
+      d.ops.push(()=>{Gx.path(A,0,0,0,{fill:G1});Gx.path(B,0,0,0,{fill:G2});Gx.clipFill(A,B);Gx.line(-3,0,46,0,{c:OP,w:1.4,dash:CHAIN});});
+      for(const j of [0,3,6,9,12]){const err=(j+.5)*(pb-pa);d.labels.push({p:[pa*(j+.5)+err/2,-4.3],t:'Tooth '+(j+1)+', off '+f2(err),k:'dm'});}
+      d.labels.push({p:[cx-6,4.3],t:'24 P rack',k:'ft'});d.labels.push({p:[cx+6,-2.6],t:'Module 1 rack',k:'ft'});
+      d.read=[['Module 1 pitch','π × 1 = 3.142'],['24 P pitch','π × 1.058 = 3.325'],['Error per tooth','0.183 mm',1]];return;}
+    const o={N1:18,N2:36,m:1,m2:25.4/24,phi:20*D2R},k=pair(o,S);d.box=fit(k.r1,k.r2,k.C,1);d.speed=1.5;drawPair(d,o,S,{overlap:true});
+    if(u>.25)d.labels.push({p:[k.r1,-(k.r2+3)],t:'Module 1 with 24 P: teeth collide',k:'bad'});
+    d.read=[['Gear 1','m 1, D 18.00'],['Gear 2','24 P, D 38.10'],['Match','No',1]];
+  }};
+
+/* ================= 5. CHOOSING A PAIR ================= */
+const SPEC={N1:18,m:1,phi:20};
+const PR={name:'Choosing a pair',tag:'Match two numbers, then pick teeth for the ratio',
+  beats:[
+    ['need','Start from gear 1',4,'Gear 1 is a McMaster-Carr spur gear: module 1, 20° pressure angle, 18 teeth. Find a mate for a 2 : 1 reduction.'],
+    ['wrongm','Wrong module',5,'A module 1.5 gear with 36 teeth. The pitch circles touch, but the teeth are a different size and collide.'],
+    ['wronga','Wrong pressure angle',5,'Module 1 and 36 teeth, but 14.5°. The tooth size is right, the flank shape is wrong. The pair meshes roughly, with interference and uneven wear.'],
+    ['right','A match',5,'Module 1, 20°, 36 teeth. Module and pressure angle match, and the tooth count sets the 2 : 1 ratio.'],
+    ['ref','Design from the pitch circle',6,'McMaster-Carr lists the pitch diameter, and its CAD geometry carries the pitch circle. Use it as your reference. Make the two pitch circles tangent in your layout sketch and the shafts land at the correct center distance.']],
+  rulesTitle:'Must match',rules:[{t:'Module, or diametral pitch',ok:1},{t:'Pressure angle',ok:1},{t:'Free to choose: teeth, face width, bore, hub, material',ok:1},{t:'Choosing a mate by outside diameter or by looks',ok:0}],
+  ideas:['Two numbers must match: module (or diametral pitch) and pressure angle.','Tooth counts set the ratio. Pick N2 = ratio × N1.','Keep the smallest gear at 12 teeth or more to avoid weak, undercut teeth.','Match face widths where you can, so the full tooth carries load.','In SolidWorks, a gear mate driven by the pitch diameters (or tooth counts) makes the assembly turn at the right ratio.'],
+  sliders:[{id:'n2',t:'Gear 2 teeth, N2',min:12,max:72,step:1,f:0}],tryFrom:'right',
+  pose(id,u,d,S,man){const cand={need:null,wrongm:{m:1.5,phi:20},wronga:{m:1,phi:14.5},right:{m:1,phi:20},ref:{m:1,phi:20}}[id];
+    const N2=man?man.n2:36;d.vals={n2:N2};d.speed=1.6;
+    const card=(p,title,rows)=>d.cards.push({p,title,rows});
+    if(!cand){const r1=9;d.box=[-22,-16,58,22];d.ops.push(()=>{Gx.gear(18,1,20*D2R,0,0,S.sp/r1,{fill:G1});Gx.circle(0,0,r1,{c:OP,w:1.5,dash:CHAIN});
+        Gx.circle(27,0,18,{c:INK3,w:1.2,dash:HID});});d.labels.push({p:[27,0],t:'Gear 2, 2 : 1',k:'dm'});
+      card([0,-12],'Gear 1',[['Module','1'],['Pressure angle','20°'],['Teeth','18'],['Pitch diameter','18 mm']]);
+      d.read=[['Target ratio','2 : 1',1],['N2 = 2 × 18','36']];return;}
+    const o={N1:18,N2,m:1,m2:cand.m,phi:20*D2R,phi2:cand.phi*D2R},k=pair(o,S),bad=id==='wrongm'||id==='wronga';
+    d.box=id==='ref'?fit(k.r1,k.r2,k.C,1,1.25):[-14,-(k.r2+2)*1.35,k.C+(k.r2+2)*1.1,(k.r2+2)*1.15];
+    if(id==='ref')drawPair(d,o,S,{pitchW:3,pitchA:1});else drawPair(d,o,S,{overlap:bad});
+    const ym=cand.m===1?'y':'n',ya=cand.phi===20?'y':'n',D2=cand.m*N2;
+    if(id!=='ref'){card([k.C,-(k.r2+cand.m+2)],'Gear 2 candidate',[['Module',f1(cand.m).replace('.0',''),ym],['Pressure angle',f1(cand.phi).replace('.0','')+'°',ya],['Teeth',N2,'y'],['Pitch diameter',f1(D2)+' mm']]);
+      if(bad&&u>.35)d.labels.push({p:[k.r1,k.r2*.55+3],t:id==='wrongm'?'Teeth collide':'Flank shapes do not match',k:'bad'});
+      if(id==='right'&&u>.35)d.labels.push({p:[k.r1,k.r2*.55+3],t:'Clean mesh',k:'ok'});}
+    else{dim(d,0,0,k.C,0,-(Math.max(k.r1,k.r2)+4),'C = (18 + '+f1(D2).replace('.0','')+') / 2 = '+f1(k.C));
+      d.labels.push({p:[k.C+k.r2*.72,k.r2*.72+2.6],t:'Pitch circle from the McMaster-Carr model',k:'op'});d.marks=[{p:[k.r1,0],n:1}];}
+    d.read=[['Ratio N2 / N1',f2(N2/18)+' : 1'],['D2 = m × N2',f1(D2)+' mm'],['Center distance',f1(k.C)+' mm',1]];
+  }};
+
+/* ================= 6. ADJUSTABLE MESH ================= */
+const AD={name:'Adjustable mesh',tag:'Your parts are not precise enough to fix it in place',
+  beats:[
+    ['nominal','Nominal mesh',4,'In CAD the pitch circles touch exactly, and a small, even clearance between the teeth, the backlash, lets the gears run freely.'],
+    ['tight','Too tight',5,'Move the centers 0.3 mm closer. The teeth collide. The pair binds, wears fast or stalls the motor.'],
+    ['loose','Too loose',5,'Move them 0.6 mm apart. Backlash grows, the output rattles, and under load the teeth ride up and skip.'],
+    ['stack','Your tolerances',7,'Each printed or cut feature carries about ±0.1 mm. Two hole positions, two hole fits and shaft play stack up, so the real center distance lands anywhere in a band wider than the mesh allows. The purple band shows where gear 2’s pitch circle can end up.'],
+    ['slot','Make it adjustable',7,'Design in an adjustment. Slotted holes let the gear 2 plate slide along the line of centers. Push it into mesh, then tighten the screws.'],
+    ['pivot','Or pivot it',7,'A pivoting plate does the same job. It swings on one screw and clamps through an arc slot, which moves gear 2 toward gear 1 until the teeth seat.']],
+  rulesTitle:'Design rules',rules:[{t:'Provide adjustment along the line of centers',ok:1},{t:'Lock the adjustment with screws once the mesh is set',ok:1},{t:'Fixed holes that rely on part tolerances to set the mesh',ok:0}],
+  ideas:['Backlash changes by about 2 ΔC tan φ, so 0.1 mm of center error is about 0.07 mm of backlash.','A tight mesh binds, a loose mesh rattles and skips. Neither is fixed by better CAD.','Slotted holes, a pivoting plate or an eccentric bushing all move one gear along the line of centers.','To set the mesh, put a strip of paper between the teeth, push the gears together, tighten, then roll the paper out.','Keep the adjustment stiff once locked. The radial tooth force tries to push the gears apart.'],
+  sliders:[{id:'dc',t:'Center distance error ΔC (mm)',min:-.4,max:1,step:.05,f:2}],tryFrom:'tight',
+  pose(id,u,d,S,man){const o={N1:18,N2:36,m:1,phi:20*D2R};let dC=0;d.speed=.6;
+    if(id==='tight')dC=man?man.dc:kf([[0,0],[.4,-.3],[1,-.3]],u);
+    if(id==='loose')dC=man?man.dc:kf([[0,0],[.4,.6],[1,.6]],u);
+    if(id==='stack')dC=man?man.dc:.4*Math.sin(S.time*1.3)+.1*Math.sin(S.time*3.1);
+    if(id==='slot'||id==='pivot'){d.speed=1.2;const k0=pair(o,S);
+      if(id==='slot'){const e=ease(seg(u,.15,.65)),dx=1.6*(1-e),tight=u>.75,C=k0.C+dx,ys=k0.r2+5;
+        d.box=[-12,-(k0.r2+10),k0.C+k0.r2+10,k0.r2+10];
+        d.ops.push(()=>{base();ctx.globalAlpha=1;ctx.fillStyle='#F4F5F7';ctx.strokeStyle=INK;ctx.lineWidth=1.4/V.s;ctx.setLineDash([]);ctx.beginPath();ctx.roundRect(C-k0.r2-3,-ys-3.5,2*k0.r2+6,2*ys+7,3);ctx.fill();ctx.stroke();
+          for(const y of [ys,-ys]){Gx.slot(C-2.2,y,C+2.2,y,2.6,{bg:'#fff'});Gx.screw(k0.C,y,1.15,tight);}});
+        drawPair(d,{...o,dC:dx},S,{overlap:false});
+        if(u<.7)d.ops.push(()=>Gx.arrow(C+k0.r2+5,0,C+k0.r2+1.5,0,{c:OP,w:2.6}));
+        d.labels.push({p:[k0.C,ys+3.6],t:tight?'Screws tightened':'Slotted holes',k:tight?'ok':'ft'});
+        d.read=[['Plate offset',f2(dx)+' mm'],['Mesh',dx>.25?'Loose':'Set',1]];return;}
+      const L=26,Q=[k0.C,-L],b=.06*(1-ease(seg(u,.15,.65))),tight=u>.75,gc=[Q[0]+L*Math.sin(b),Q[1]+L*Math.cos(b)];
+      const dist=Math.hypot(gc[0],gc[1])-k0.C,R2=L+k0.r2+3;d.box=[-12,-30,k0.C+k0.r2+12,k0.r2+7];
+      d.ops.push(()=>{base();ctx.save();ctx.translate(Q[0],Q[1]);ctx.rotate(-b);ctx.fillStyle='#F4F5F7';ctx.strokeStyle=INK;ctx.lineWidth=1.4/V.s;ctx.setLineDash([]);ctx.beginPath();ctx.roundRect(-k0.r2-2,-4.5,2*k0.r2+4,L+k0.r2+10,3);ctx.fill();ctx.stroke();ctx.restore();
+        Gx.arcSlot(Q[0],Q[1],R2,PI/2-b-.09,PI/2-b+.09,2.4,{bg:'#fff'});Gx.screw(Q[0],Q[1]+R2,1.1,tight);Gx.screw(Q[0],Q[1],1.3,true);});
+      const a1=S.sp/k0.r1,a2=PI-PI/36-S.sp/k0.r2;
+      d.ops.push(()=>{Gx.gear(18,1,o.phi,0,0,a1,{fill:G1});Gx.gear(36,1,o.phi,gc[0],gc[1],a2,{fill:G2});Gx.circle(0,0,9,{c:OP,w:1.4,dash:CHAIN,a:.9});Gx.circle(gc[0],gc[1],18,{c:OP,w:1.4,dash:CHAIN,a:.9});});
+      d.labels.push({p:[Q[0]+6,Q[1]-1],t:'Pivot',k:'ft'});d.labels.push({p:[Q[0]+9,Q[1]+R2+1.2],t:tight?'Clamped':'Arc slot',k:tight?'ok':'ft'});
+      d.read=[['Swing angle',f2(b/D2R)+'°'],['Center error',f2(dist)+' mm'],['Mesh',dist>.25?'Loose':'Set',1]];return;}
+    const k=pair({...o,dC},S);d.box=meshBox(k.r1,id==='stack'?6:3.6);d.vals={dc:dC};
+    if(id==='stack')d.ops.push(()=>{base();ctx.beginPath();ctx.arc(k.C-dC,0,18+.5,PI-.6,PI+.6);ctx.arc(k.C-dC,0,18-.3,PI+.6,PI-.6,true);ctx.closePath();ctx.globalAlpha=.16;ctx.fillStyle=OP;ctx.fill();ctx.globalAlpha=1;});
+    drawPair(d,{...o,dC},S,{overlap:true});
+    const j=2*dC*Math.tan(o.phi),st=dC<-.02?['Binding','bad']:dC>.3?['Loose, excessive backlash','bad']:['Good mesh','ok'];
+    if(id!=='nominal'||u>.3)d.labels.push({p:[k.r1+.4,-(id==='stack'?3.3:1.85)],t:st[0],k:st[1]==='bad'?'warn':'ok'});
+    d.read=[['Center error ΔC',(dC>=0?'+':'')+f2(dC)+' mm',1],['Backlash change',(j>=0?'+':'')+f2(j)+' mm'],['Part tolerance','±0.1 per feature']];
+  }};
+
+const FEATS={pitch:PC,force:FO,angle:PA,module:MP,pair:PR,mesh:AD};
+for(const F of Object.values(FEATS))F.beats[0][2]+=2;
+
+/* ---------- render ---------- */
+let cam=null;
+function render(d,dt,snap){const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;DPR=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==Math.round(W*DPR)||cv.height!==Math.round(H*DPR)){cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+  if(!cam||snap)cam=d.box.slice();else{const k=1-Math.exp(-dt*5);for(let i=0;i<4;i++)cam[i]+=(d.box[i]-cam[i])*k;}
+  const res=$('rd').hidden||W<640?0:220,pad=1.06,bw=cam[2]-cam[0],bh=cam[3]-cam[1],aw=W-res;
+  V.s=Math.min(aw/bw,H/bh)/pad;V.ox=aw/2-V.s*(cam[0]+cam[2])/2;V.oy=H/2+V.s*(cam[1]+cam[3])/2;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  for(const op of d.ops)op();
+  let html='';
+  for(const lb of d.labels){const [x,y]=toS(...lb.p);const badge=lb.k==='bad'?'<b class="nv">NEVER</b>':lb.k==='myth'?'<b class="nv">MYTH</b>':lb.k==='warn'?'<b class="nv">PROBLEM</b>':'';
+    const k=lb.k==='warn'||lb.k==='myth'?'bad':lb.k;html+=`<div class="lb ${k}" style="left:${x}px;top:${y}px">${badge}${lb.t}</div>`;}
+  for(const mk of d.marks||[]){const [x,y]=toS(...mk.p);html+=`<div class="mk" style="left:${x}px;top:${y}px">${mk.n}</div>`;}
+  for(const c of d.cards){const [x,y]=toS(...c.p);html+=`<div class="card" style="left:${x}px;top:${y}px"><h3>${c.title}</h3>${c.rows.map(r=>`<div>${r[2]?`<i class="${r[2]}"></i>`:''}${r[0]}<b>${r[1]}</b></div>`).join('')}</div>`;}
+  if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
+  ov.innerHTML=html;
+  const rd=$('rd');if(d.read){rd.hidden=false;rd.innerHTML='<h2>Numbers</h2>'+d.read.map(r=>`<div class="${r[2]?'hl':''}">${r[0]}<b>${r[1]}</b></div>`).join('');}else rd.hidden=true;}
+
+/* ---------- app state and UI ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TABS=[['pitch','Pitch circle'],['force','Tooth force'],['angle','Pressure angle'],['module','Module and pitch'],['pair','Choosing a pair'],['mesh','Adjustable mesh']];
+let cur='pitch',bi=0,t=0,playing=true,auto=true,man=null,lastBi=-1,snap=true;
+const S={sp:0,sp0:0,time:0};
+const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
+  pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
+  replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
+function buildTabs(){$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('');}
+function buildFeature(){const F=FEATS[cur];buildTabs();
+  $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
+  $('rulesh').textContent=F.rulesTitle;$('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
+  $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}">`).join('');lastBi=-1;}
+function syncUI(d){const F=FEATS[cur],B=F.beats[bi];
+  if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
+  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*cl(t/B[2]))+'%');
+  if(d.vals&&!man)for(const q of F.sliders||[]){const el=$('s_'+q.id);if(el&&d.vals[q.id]!=null){el.value=d.vals[q.id];$('o_'+q.id).textContent=(+d.vals[q.id]).toFixed(q.f);}}
+  const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
+function frame(dt){const F=FEATS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={ops:[],labels:[],marks:[],cards:[],read:null,speed:2};
+  F.pose(B[0],u,d,S,man);
+  if(bi===0){const k=RM?0:ease(seg(u,.72,1));d.intro={t:F.name,s:F.tag,op:(RM?1:ease(seg(u,0,.15)))*(1-k)};const h=d.box[3]-d.box[1];d.box=[d.box[0],d.box[1]-.45*h*(1-k),d.box[2],d.box[3]];}
+  render(d,dt,snap);snap=false;syncUI(d);return d;}
+function go(i){const n=FEATS[cur].beats.length;bi=cl(i,0,n-1);t=RM?FEATS[cur].beats[bi][2]:0;playing=!RM;S.sp0=S.sp;}
+let last=performance.now(),spd=2;
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=FEATS[cur],B=F.beats[bi];
+  if(playing){t+=dt;if(t>=B[2]){if(auto&&bi<F.beats.length-1)go(bi+1);else if(auto){if(t>=B[2]+3){const ks=Object.keys(FEATS);setFeat(ks[(ks.indexOf(cur)+1)%ks.length]);}}else{t=B[2];playing=false;}}}
+  if(!RM&&(playing||man)){S.sp+=spd*dt;S.time+=dt;}
+  try{const d=frame(dt);spd=d.speed;}catch(e){console.error(e);}requestAnimationFrame(tick);}
+function setFeat(k){if(!FEATS[k])return;cur=k;man=null;snap=true;buildFeature();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.k);});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);});
+$('next').onclick=()=>go(bi+1);$('back').onclick=()=>go(bi-1);
+$('play').onclick=()=>{const F=FEATS[cur],B=F.beats[bi];if(playing)playing=false;else if(bi===F.beats.length-1&&t>=B[2]){man=null;go(0);}else{if(t>=B[2])go(bi+1);else playing=true;}};
+$('auto').onchange=e=>{auto=e.target.checked;if(auto&&!playing)playing=true;};
+$('sl').addEventListener('input',()=>{const F=FEATS[cur];man={};for(const el of $('sl').querySelectorAll('input')){man[el.dataset.id]=+el.value;const q=F.sliders.find(s=>s.id===el.dataset.id);$('o_'+el.dataset.id).textContent=(+el.value).toFixed(q.f);}
+  const ids=F.beats.map(b=>b[0]),tf=ids.indexOf(F.tryFrom);if(bi<tf)bi=tf;playing=false;t=F.beats[bi][2];});
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;if((e.key==='f'||e.key==='F')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){fsToggle&&fsToggle();return;}if(e.key==='ArrowRight'){go(bi+1);e.preventDefault();}else if(e.key==='ArrowLeft'){go(bi-1);e.preventDefault();}else if(e.key===' '){$('play').click();e.preventDefault();}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(FEATS[k]&&k!==cur)setFeat(k);});
+const root=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let fsToggle=null;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=false;
+  fsToggle=()=>{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}};
+  $('fs').addEventListener('click',fsToggle);
+  const fsSync=()=>{const on=!!fsEl();$('fsl').textContent=on?'Exit full screen':'Full screen';snap=true;};
+  document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);}
+new ResizeObserver(()=>{snap=true;}).observe($('draw'));
+const h0=location.hash.slice(1);cur=FEATS[h0]?h0:'pitch';buildFeature();go(0);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
