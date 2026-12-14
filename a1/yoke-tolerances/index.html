@@ -65,6 +65,19 @@ html:fullscreen .wrap{max-width:none}
 .inset{position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 0 8px;font-size:12.5px;color:#5E6773;text-align:center}.inset div{font-weight:600;color:#1E2329}.inset svg{display:block}.inset small{font-size:12px;font-variant-numeric:tabular-nums}
 .intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
 .lb.eq{transform:none;left:0;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
+.xlwrap{background:#fff;border:1px solid #E3E6EA;border-radius:14px;overflow:hidden;font-family:Aptos,Calibri,"Segoe UI",Arial,sans-serif}
+.xlbar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #D9D9D9;background:#F3F3F3;font-size:13px;flex-wrap:wrap}
+.xlbar .xlt{font-weight:600;color:#1E2329;margin-right:6px}.xlbar .nm{min-width:44px;background:#fff;border:1px solid #D0D0D0;padding:2px 6px;font-variant-numeric:tabular-nums}
+.xlbar .fx{font-style:italic;color:#5E6773}.xlbar .fm{flex:1;min-width:120px;background:#fff;border:1px solid #D0D0D0;padding:2px 8px;font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:12.5px;color:#1E2329}
+.xlbar button{border:1px solid #107C41;background:#107C41;color:#fff;border-radius:6px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.xls{overflow-x:auto}
+table.xl{border-collapse:collapse;font-size:13.5px;min-width:720px;width:100%;font-variant-numeric:tabular-nums}
+table.xl th{background:#F3F3F3;color:#5E6773;font-weight:500;border:1px solid #D9D9D9;padding:2px 6px;font-size:12px;text-align:center}
+table.xl th.rh{width:32px}
+table.xl td{border:1px solid #E1E1E1;padding:3px 8px;height:24px;white-space:nowrap;color:#1E2329}
+table.xl td.num{text-align:right}table.xl td.hd{font-weight:600;background:#FAFAFA}
+table.xl tr.tot td{background:#FBFBFB}table.xl td.chg{background:#FFF2CC;outline:2px solid #107C41;outline-offset:-2px}
+table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .lb.q{white-space:normal;width:min(300px,34vw);line-height:1.4}
 .lb.key{transform:none;font-size:13px;color:#5E6773}.lb.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
 .lb.dim{font-size:clamp(11px,1.35vw,14px);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px}.lb.dim.l{transform:translate(-100%,-50%)}.lb.dim.r{transform:translate(0,-50%)}
@@ -98,6 +111,7 @@ html:fullscreen .wrap{max-width:none}
     <div class="prog" id="prog"></div>
     <p class="hint" id="hint" aria-live="polite"></p>
   </section>
+  <section class="xlwrap" id="xlwrap" hidden aria-label="Stack-up sheet"></section>
 
 <style>
 .below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
@@ -183,7 +197,7 @@ function normal(r){let z;do{z=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r
 function pair(nom,r){const v={};for(const k in nom)v[k]=nom[k]+normal(r)*T/3;return v;}
 /* 1000 seeded pairs: four fit values and whether the pair goes together */
 const MC={};function runs(key,nom){if(MC[key])return MC[key];const r=rng(1670),out=[];
-  for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;out.push(row);}return MC[key]=out;}
+  for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;row.v=v;out.push(row);}return MC[key]=out;}
 
 /* ---------- drawing (model mm to stage px; tolerances and the yoke's play drawn exaggerated) ---------- */
 const S=4.7,OX=300,OY=228;
@@ -271,6 +285,44 @@ function hists(d,data,n){const s=[],x0=575,y0=240,w=150,h=136,gx=12,gy=52,NB=24;
   d.labels.push({sx:x0+w+gx/2,sy:y0+2*h+gy+12,t:`${n} of 1000 pairs. <b>${n?okn:0} go together.</b> Dashed: worst case band.`,k:'cap'});
   return s.join('');}
 
+/* ---------- the stack-up sheet: laid out the way an engineer builds it in Excel ---------- */
+const DESC={G:'Between the yoke legs',g:'Between the foot tips',f:'Foot height',S:'Foot bottom to shoulder',W:'Block width',d:'Left slot depth',dR:'Right slot depth',h:'Slot height',loc:'Left slot, from bottom',locR:'Right slot, from bottom',H:'Block height'};
+const PART=id=>['G','g','f','S'].includes(id)?'Yoke':'V-block';
+const n3=x=>fmt(x,2),cls=x=>x<-1e-9?'neg':'pos';
+function fitSheet(k,nom,shown,hi){const rows=Object.entries(FITS[k].c).map(([id,c])=>({id,c,n:nom[id]})),N=rows.length,last=N+1,R=[];
+  let nomSum=0,band=0;
+  rows.forEach((r,i)=>{const rr=i+2,vis=i<shown;nomSum+=vis?r.c*r.n:0;band+=vis?Math.abs(r.c)*T:0;
+    R.push({r:rr,cells:vis?[i+1,`${SYM[r.id]}: ${DESC[r.id]}`,PART(r.id),n3(r.n),fmt(T,2),r.c>0?'+1':'−1',n3(r.c*r.n),fmt(Math.abs(r.c)*T,2)]:['','','','','','','',''],
+      hl:vis&&r.id===hi?3:-1,f:vis?[`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]:null});});
+  const all=shown>N,t=last+2,mn=nomSum-band,mx=nomSum+band;
+  if(all){R.push({r:last+1,cells:['','','','','','','',''],blank:1});
+    R.push({r:t,cells:['','Nominal clearance','','','','',n3(nomSum),''],tot:1,f:[`=SUM(G2:G${last})`]});
+    R.push({r:t+1,cells:['','Worst case band, ±','','','','','',fmt(band,2)],tot:1,f:[`=SUM(H2:H${last})`]});
+    R.push({r:t+2,cells:['','Minimum clearance, worst case MMC','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
+    R.push({r:t+3,cells:['','Maximum clearance, worst case LMC','','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}`]});
+    R.push({r:t+4,cells:['','Does every pair assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
+  const active=all?R[R.length-3]:R[Math.min(shown,N)-1];
+  return {title:`Fit ${k+1}: ${FITS[k].n}`,head:['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|'],R,
+    cell:active?(all?`G${active.r}`:`G${active.r}`):'',formula:active&&active.f?active.f[0]:''};}
+function sumSheet(nom,title){const R=FITS.map((F,k)=>{const nm=fitv(nom,k),b=band(k),mn=nm-b,r=k+2;
+    return {r,cells:[k+1,F.n,Object.entries(F.c).map(([id,c],i)=>`${c<0?'− ':i?'+ ':''}${SYM[id]}`).join(' '),n3(nm),fmt(b,2),`<b class="${cls(mn)}">${n3(mn)}</b>`,n3(nm+b),`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`],f:[`=D${r}-E${r}`]};});
+  return {title,head:['Fit','Name','Chain','Nominal','Band ±','Minimum','Maximum','Assembles?'],R,cell:'F2',formula:'=D2-E2'};}
+function sheetHTML(sh){const L='ABCDEFGH';
+  return `<div class="xlbar"><span class="xlt">${sh.title}</span><span class="nm">${sh.cell}</span><span class="fx">fx</span><span class="fm">${sh.formula}</span><button type="button" id="xldl">Download for Excel</button></div>
+  <div class="xls"><table class="xl"><thead><tr><th class="rh"></th>${[...L].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
+  <tr><th class="rh">1</th>${sh.head.map(h=>`<td class="hd">${h}</td>`).join('')}</tr>
+  ${sh.R.map(r=>`<tr class="${r.tot?'tot':''}"><th class="rh">${r.r}</th>${r.cells.map((c,i)=>`<td class="${i>=3||i===0?'num':''}${r.hl===i?' chg':''}">${c}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;}
+/* CSV with live formulas: Excel recalculates it when opened */
+function sheetCSV(nom){const q=s=>`"${String(s).replace(/"/g,'""')}"`,L=[];let r=0;const row=a=>{L.push(a.map(q).join(','));r++;};
+  row(['Yoke on V-block stack-up, every dimension ±0.1 mm','','','','','','','']);row([]);
+  for(let k=0;k<4;k++){row([`Fit ${k+1}: ${FITS[k].n}`]);const h=r+1;row(['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|']);
+    const first=r+1;Object.entries(FITS[k].c).forEach(([id,c],i)=>{const rr=r+1;row([i+1,`${SYM[id]}: ${DESC[id]}`,PART(id),nom[id],T,c,`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]);});
+    const lastR=r,t=r+1;row(['','Nominal clearance','','','','',`=SUM(G${first}:G${lastR})`,'']);row(['','Worst case band ±','','','','','',`=SUM(H${first}:H${lastR})`]);
+    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['','Maximum clearance, worst case LMC','','','','',`=G${t}+H${t+1}`,'']);
+    row(['','Does every pair assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
+  return L.join('\r\n');}
+
 /* ---------- the four tabs ---------- */
 const lineup=(d,u)=>({...NOM});
 const TABS={
@@ -342,7 +394,7 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.labels.push({sx:575,sy:170,t:`Print ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'it went together':'it did not go together'}</b>`,k:'eq'});
       d.labels.push({sx:575,sy:240,t:'One print is one sample. Only a stack-up<br>shows every print will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
-      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v={...NOM};
+      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86)d.ps=settle(d.v);
       if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit fails about half the time. Only <b>${d.okPct}%</b> of pairs go together.`,k:'eq',show:u>.85});
       if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
     d.rule=id==='rule'?0:id==='print'?3:-1;}
@@ -350,8 +402,9 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
     if(k>=0){d.hl=k;d.dims=Object.entries(FITS[k].c).map(([dim,c])=>({id:dim,c:c>0?C.grn:C.red}));
       const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${Math.abs(c)>1?Math.abs(c):''}${SYM[dim]}`).join('');
       d.labels.push({sx:575,sy:170,t:`Fit ${k+1} = ${terms}<br>band ±${fmt(band(k),1)}`,k:'eq'});
-      d.labels.push({sx:578,sy:235,t:'<i style="background:#1E9E5A"></i>opens the gap&ensp;<i style="background:#D62828"></i>closes it',k:'key'});}
-    if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Bands: fit 1 ±0.2, fit 2 ±0.4, fit 3 ±0.4, fit 4 ±0.5',k:'eq'});}
+      d.labels.push({sx:578,sy:235,t:'<i style="background:#1E9E5A"></i>opens the gap&ensp;<i style="background:#D62828"></i>closes it',k:'key'});
+      const N=Object.keys(FITS[k].c).length,shown=Math.min(N+1,Math.floor(u*(N+1.6))+1);d.sheet={...fitSheet(k,NOM,shown,null),nom:NOM};}
+    if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Bands: fit 1 ±0.2, fit 2 ±0.4, fit 3 ±0.4, fit 4 ±0.5',k:'eq'});d.sheet={...sumSheet(NOM,'Summary at the drawing nominals'),nom:NOM};}
     d.rule=k===1?1:k===3?0:-1;}
   if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4'],k=steps.indexOf(id),dims=['W','d','f','S'];
     const cur={...NOM};for(let j=0;j<4;j++){if(k>j||id==='verify'||id==='done')cur[dims[j]]=NEW[dims[j]];else if(k===j)cur[dims[j]]=lerp(NOM[dims[j]],NEW[dims[j]],ease(seg(u,.15,.7)));}
@@ -361,9 +414,11 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
     if(k>=0){d.hl=k;d.dims=dims[k]==='d'?[{id:'d',c:C.op},{id:'dR',c:C.op}]:[{id:dims[k],c:C.op}];const c0=fitv(cur,k),b=band(k);
       /* show the worst case pair for this fit: every dimension at the limit that closes the gap */
       d.v={...cur};for(const [dim,c] of Object.entries(FITS[k].c))d.v[dim]=cur[dim]-Math.sign(c)*T*ease(seg(u,.75,.95));
-      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});}
+      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});
+      d.sheet={...fitSheet(k,cur,99,dims[k]),nom:cur};}
     if(id==='verify'){const key=man?'m'+dims.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
-      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
+      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};if(!man&&u<.86){d.v={...data[n-1].v};d.ps=settle(d.v,u*40);}}
+    if(id==='verify'||id==='done')d.sheet={...sumSheet(cur,'Summary at the new nominals'),nom:cur};
     if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
   if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:170,t,k:'eq q'});
@@ -405,6 +460,7 @@ function render(d){
   if(d.ex&&bi>0)html+=`<div class="exn">Tolerances drawn ${d.ex}× actual</div>`;
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
   ov.innerHTML=html;
+  const xw=$('xlwrap');if(d.sheet){xw.hidden=false;const key=JSON.stringify(d.sheet.R.map(r=>r.cells))+d.sheet.formula;if(xw.dataset.k!==key){xw.dataset.k=key;xw.innerHTML=sheetHTML(d.sheet);$('xldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetCSV(d.sheet.nom)],{type:'text/csv'}));a.download='yoke-vblock-stackup.csv';a.click();}catch(e){}};}}else{xw.hidden=true;xw.dataset.k='';}
   const fv=FITS.map((_,i)=>fitp(d.v,i));
   const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
     `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Goes together<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
