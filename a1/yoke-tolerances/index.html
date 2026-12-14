@@ -446,15 +446,15 @@ fix:{name:'New Nominals',tag:'Revising nominal dimensions so that all in-spec pa
   rules:[{t:'Hold the tolerance and revise the nominal until the worst case is line to line.',ok:1},{t:'Make changes to the part you control. Purchased or shared parts typically keep their drawings.',ok:1},{t:'Tighten tolerances to compensate for a poor nominal. Tighter tolerances increase manufacturing cost.'}],
   ideas:['New nominal = old nominal + worst case shortfall.','Fit 5 shares the foot height with fit 4, so resolve fit 4 first.','Line to line at worst case is the minimum. Add margin where parts must slide.','These are the revised nominals for the A1 V-Block assembly.'],
   sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'g',t:'Foot tips g',min:47.8,max:48.8,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'},
-reflect:{name:'Reflect',tag:'Evaluating whether this is a good design.',rulesTitle:'Questions for your report',
-  beats:[['intro','Design Review',2.6,'The revised nominals work, and every in-spec pair assembles. That alone does not make this a good design.'],
-    ['count','Number of Fits',5,'The yoke has one function here: remain located on the block. That required five fits, twenty dimensions and four revised nominals. Is that reasonable for this function?'],
+reflect:{name:'Reflect',tag:'One question for the revised design. Does it still do its job?',rulesTitle:'The question for your report',
+  beats:[['intro','Design Review',2.6,'The revised nominals work, and every in-spec pair assembles. Assembly is only half the answer. Does the yoke still do its job?'],
+    ['count','The Job',5,'The yoke has one job. It must stay engaged in the slots. Holding it there took five fits, twenty dimensions and four revised nominals.'],
     ['side','Lateral Location',6.5,'Observe the yoke as it shifts. Which faces limit its motion to the left and right? Which fits control its lateral position?'],
     ['updown','Vertical Location',6.5,'Which faces support the yoke, and which only need to remain clear? Which fits control its vertical position?'],
-    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. Did adding clearance correct the problem, or compensate for it?'],
-    ['propose','Your Proposal',6,'Propose one simple change to the yoke, the block or both. How many fits does your design require? Complete its stack-up at ±0.1 mm and compare the clearance it requires with the 0.2 to 0.5 mm required here.']],
-  rules:[{t:'Is this yoke and block a good design? Explain why or why not.',ok:1},{t:'Is adding clearance to every fit the right decision, or is there a better one?',ok:1},{t:'Is there a simple design change that shortens the stack-ups and allows the parts to function with less clearance? Sketch it and show its stack-up.',ok:1}],
-  ideas:['Every fit is a chain, and every chain requires a stack-up.','Note which faces make contact as the yoke moves.','Use the Try it sliders on New Nominals to test an idea before sketching it.','More than one answer is valid. Support yours with numbers.']},
+    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. More room to move means less grip on the slots.'],
+    ['verdict','Does It Still Do Its Job?',6,'It assembles, but the feet are short. With the added clearance the yoke can slide toward one side until a foot barely grabs its slot. Assembling is not the same as working. The Redesign tab walks through the fix.']],
+  rules:[{t:'Does the yoke still do its job? Explain why or why not, and support your answer with numbers.',ok:1}],
+  ideas:['Assembling and functioning are two separate checks.','Note which faces make contact as the yoke moves.','Every clearance added is room for the part to move.','The Redesign tab answers the question with a revised drawing.']},
 redesign:{name:'Redesign',tag:'Closing the design for manufacturing loop: locate the yoke with the features that do its job.',
   beats:[['intro','Redesign for Function',2.6,'The revised nominals assemble, but the yoke still touches the block in five places, and every one of those contacts is a fit that must be held. Start again from the original drawings and redesign the yoke around its function. The V-block keeps its drawing.'],
     ['contacts','Functional Fits',6,'The yoke has one job: stay engaged in the slots. The foot tips and the feet in the slots do that job. The legs and the shoulders only need to stay clear of the block.'],
@@ -522,8 +522,8 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1,2];Q('<b>Which faces limit lateral motion?</b><br>Observe the legs and foot tips as the yoke shifts.');}
     if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces support the yoke?</b><br>Which only need to remain clear?');}
     if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'g',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Correction, or compensation?</b><br>Four nominals changed to create clearance.');}
-    if(id==='propose'){d.ps=settle(d.v);Q('<b>Propose one simple change.</b><br>How many fits? What worst case at ±0.1 mm?');}
-    d.rule=id==='count'||id==='cost'?1:id==='propose'?2:id==='intro'?0:-1;}
+    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still do its job?</b><br>It assembles. Does it still grab the slots?');}
+    d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6],[32,5]];
     const ids=['intro','contacts','legs','shoulders','datum','tips','feet','engage','verify','chamfer','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
