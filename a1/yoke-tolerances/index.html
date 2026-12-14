@@ -156,7 +156,7 @@ const T=0.1;
 const NOM={G:60,g:48,f:12,S:36,W:60,d:6,dR:6,h:12,loc:24,locR:24,H:60};
 const NEW={...NOM,W:59.8,d:6.1,dR:6.1,f:11.6,S:36.1};
 const SYM={G:'G',g:'g',f:'f',S:'S',W:'W',d:'dL',dR:'dR',h:'h',loc:'locL',locR:'locR',H:'H'};
-const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},{n:'Foot tips to slot floors',c:{g:1,W:-1,d:1,dR:1}},{n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},{n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,loc:1,h:1}}];
+const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},{n:'Foot tips to slot floors',c:{g:1,W:-1,d:1,dR:1}},{n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},{n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,locR:1,h:1}}];
 /* chain value (for the stack-up and worst case band) */
 const fitv=(v,k)=>Object.entries(FITS[k].c).reduce((a,[id,c])=>a+c*v[id],0);
 const band=k=>Object.values(FITS[k].c).reduce((a,c)=>a+Math.abs(c)*T,0);
@@ -282,7 +282,7 @@ stack:{name:'Stack-up',tag:'Add the dimensions around each fit.',
     ['f1','Fit 1: legs around the block',4.4,'Clearance = G − W. Two dimensions, each ±0.1, so the band is ±0.2.'],
     ['f2','Fit 2: foot tips to slot floors',4.4,'Clearance = g − W + dL + dR. Each slot is its own feature, so both depths count. Four dimensions, band ±0.4.'],
     ['f3','Fit 3: feet in both slots',5.4,'Clearance = h − f + locR − locL. The feet are one rigid part, but each slot is located from the block bottom on its own. If the left slot sits higher, one foot lands on its slot bottom while the other reaches the top of its slot. Four dimensions, band ±0.4.'],
-    ['f4','Fit 4: shoulders over the top face',5,'Clearance = S − f − H + locL + h, on the lower slot. Five dimensions, so the band is ±0.5. Every one of them moves the shoulders.'],
+    ['f4','Fit 4: shoulders over the top face',5,'Clearance = S − f − H + locR + h, on whichever slot sits lower (here the right). Five dimensions, so the band is ±0.5. Every one of them moves the shoulders.'],
     ['sum','Worst case band',3.6,'Worst case band = the sum of the tolerances in the chain, each times how often it appears. At nominal 0, every fit can go negative.']],
   rules:[{t:'Walk the loop from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Count every feature in the loop, even two features under one callout, like the two slots.',ok:1},{t:'Leave a dimension out because it is on the other part.'}],
   ideas:['Clearance = the dimensions that open the gap minus those that close it.','Worst case band = sum of |coefficient| x tolerance.','More dimensions in a chain means a wider band.','Fewer dimensions in a chain, or tighter ones, narrow it.']},
