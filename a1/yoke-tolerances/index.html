@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yoke and V-block tolerances</title>
-<meta name="claude:search" content="A step-through explainer of tolerance stack-up for an engineering graphics course, on a yoke that drops over a V-block. Four tabs cover terms (nominal, tolerance, clearance, interference, maximum material condition), a Monte Carlo of 1000 random pairs showing about half fail when fits are line to line, the stack-up for each of four fits, and the new yoke nominals that make every pair assemble at plus or minus 0.1 mm.">
+<meta name="claude:search" content="A step-through explainer of tolerance stack-up for an engineering graphics course, on a yoke that drops over a V-block. Five tabs cover terms (nominal, tolerance, clearance, interference, maximum material condition), a Monte Carlo of 1000 random pairs showing about half fail when fits are line to line, the datum-based stack-up for each of five fits, and the revised nominals that make every pair assemble at plus or minus 0.1 mm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
 <style>
@@ -65,17 +65,32 @@ html:fullscreen .wrap{max-width:none}
 .inset{position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 0 8px;font-size:12.5px;color:#5E6773;text-align:center}.inset div{font-weight:600;color:#1E2329}.inset svg{display:block}.inset small{font-size:12px;font-variant-numeric:tabular-nums}
 .intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
 .lb.eq{transform:none;left:0;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
+.xlwrap{background:#fff;border:1px solid #E3E6EA;border-radius:14px;overflow:hidden;font-family:Aptos,Calibri,"Segoe UI",Arial,sans-serif}
+.xlbar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #D9D9D9;background:#F3F3F3;font-size:13px;flex-wrap:wrap}
+.xlbar .xlt{font-weight:600;color:#1E2329;margin-right:6px}.xlbar .nm{min-width:44px;background:#fff;border:1px solid #D0D0D0;padding:2px 6px;font-variant-numeric:tabular-nums}
+.xlbar .fx{font-style:italic;color:#5E6773}.xlbar .fm{flex:1;min-width:120px;background:#fff;border:1px solid #D0D0D0;padding:2px 8px;font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:12.5px;color:#1E2329}
+.xlbar button:focus-visible{outline:2px solid #7B3FBF;outline-offset:2px}.xlbar button{border:1px solid #107C41;background:#107C41;color:#fff;border-radius:6px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.xls{overflow-x:auto}
+table.xl{border-collapse:collapse;font-size:13.5px;min-width:720px;width:100%;font-variant-numeric:tabular-nums}
+table.xl th{background:#F3F3F3;color:#5E6773;font-weight:500;border:1px solid #D9D9D9;padding:2px 6px;font-size:12px;text-align:center}
+table.xl th.rh{width:32px}
+table.xl td{border:1px solid #E1E1E1;padding:3px 8px;height:24px;white-space:nowrap;color:#1E2329}
+table.xl td.num{text-align:right}table.xl th.hd{font-weight:600;background:#FAFAFA;color:#1E2329;text-align:left;font-size:13.5px;border:1px solid #E1E1E1;padding:3px 8px}table.xl td.cl{background:#F3F3F3;color:#5E6773;border:1px solid #D9D9D9;font-size:12px;text-align:center;height:auto;padding:2px 6px}
+.xls:focus-visible{outline:2px solid #7B3FBF;outline-offset:-2px}
+table.xl tr.tot td{background:#FBFBFB}table.xl td.chg{background:#FFF2CC;outline:2px solid #107C41;outline-offset:-2px}
+table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
+.lb.q{white-space:normal;width:min(300px,34vw);line-height:1.4}
 .lb.key{transform:none;font-size:13px;color:#5E6773}.lb.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
 .lb.dim{font-size:clamp(11px,1.35vw,14px);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px}.lb.dim.l{transform:translate(-100%,-50%)}.lb.dim.r{transform:translate(0,-50%)}
-.lb.hl{transform:none;font-size:clamp(11px,1.3vw,13px);color:#1E9E5A;background:none;padding:0}.lb.hl b{display:inline-block;background:#1F3A68;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;margin-right:4px}.lb.hl.bad{color:#D62828;font-weight:600}
+.lb.hl{transform:none;font-size:clamp(11px,1.3vw,13px);color:#107C41;background:none;padding:0}.lb.hl b{display:inline-block;background:#1F3A68;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;margin-right:4px}.lb.hl.bad{color:#C00000;font-weight:600}
 .lb.cap{font-size:12px;color:#5E6773;background:none}
 .exn{position:absolute;left:12px;top:12px;font-size:12.5px;color:#5E6773;background:rgba(255,255,255,.9);border:1px solid #E3E6EA;border-radius:10px;padding:4px 10px}
 .tbl{position:absolute;right:14px;bottom:14px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:10px 12px;font-size:clamp(12px,1.5vw,15px)}.tbl caption{text-align:left;font-weight:600;margin-bottom:6px;color:#1E2329}.tbl th{text-align:left;color:#5E6773;font-weight:500;padding:2px 10px 2px 0}.tbl td{padding:3px 10px 3px 0;font-variant-numeric:tabular-nums}
 .treebox .tree li.tot{border-top:1px solid #E3E6EA;margin-top:3px;padding-top:5px}.tree .fn{display:inline-block;width:18px;height:18px;border-radius:50%;background:#1F3A68;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px;margin-right:6px}.tree li b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}.treebox .tree li{display:flex;align-items:center}
 .tryres{margin-top:10px;font-size:14px;color:#5E6773}
 .mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#7B3FBF;color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
-.prog{display:flex;gap:3px;padding:10px 12px 0}
-.prog button{flex:1;height:14px;border:0;padding:5px 0;background:none;cursor:pointer}
+.prog{display:flex;gap:3px;padding:5px 12px 0}
+.prog button{flex:1;height:24px;border:0;padding:10px 0;background:none;cursor:pointer}
 .prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
 .prog i b{display:block;height:100%;width:0;background:var(--ink)}
 .hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
@@ -93,10 +108,11 @@ html:fullscreen .wrap{max-width:none}
       <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
       <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
     </div>
-    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section view of the yoke on the V-block, with the four fits colored green for clearance and red for interference" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="ov"></div><div class="treebox" id="treebox"><h2>Fits, clearance in mm</h2><ol class="tree" id="tree"></ol></div></div>
+    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section view of the yoke on the V-block, with the five fits colored green for clearance and red for interference" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="ov"></div><div class="treebox" id="treebox"><h2>Fits, clearance in mm</h2><ol class="tree" id="tree"></ol></div></div>
     <div class="prog" id="prog"></div>
     <p class="hint" id="hint" aria-live="polite"></p>
   </section>
+  <section class="xlwrap" id="xlwrap" hidden aria-label="Stack-up sheet"></section>
 
 <style>
 .below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
@@ -109,7 +125,7 @@ html:fullscreen .wrap{max-width:none}
 .treebox h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 8px 4px}
 .treebox .tree li{padding:3px 8px;font-size:13px}
 .tree,.rules,.ideas{list-style:none;margin:0;padding:0}
-.tree li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;color:var(--ink3);font-size:14px}
+.tree li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;color:var(--ink2);font-size:14px}
 .tree li small{margin-left:auto;font-size:12.5px;color:var(--ink3)}
 .tree li.done{color:var(--ink)}
 .tree li.act{background:var(--fill);color:var(--ink);font-weight:600}
@@ -123,7 +139,7 @@ html:fullscreen .wrap{max-width:none}
 .try label{display:block;font-size:13px;color:var(--ink2);margin:10px 0 2px}
 .try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .try input{width:100%;accent-color:#7B3FBF;height:28px}
-.note{font-size:12.5px;color:var(--ink3);margin:6px 0 0}
+.note{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 @media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}}
 @media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}}
 </style>
@@ -146,81 +162,128 @@ const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const seg=(u,a,b)=>cl((u-a)/(b-a));
 const lerp=(a,b,k)=>a+(b-a)*k;
-const C={ink:'#1E2329',ink2:'#5E6773',ink3:'#9AA2AD',blk:'#DCE1E7',blkS:'#7D8793',yk:'#D6E4F7',ykS:'#1F5FBF',grn:'#1E9E5A',red:'#D62828',op:'#7B3FBF',nav:'#1F3A68',org:'#F29D38'};
+const C={ink:'#1E2329',ink2:'#5E6773',ink3:'#9AA2AD',blk:'#DCE1E7',blkS:'#7D8793',yk:'#D6E4F7',ykS:'#1F5FBF',grn:'#107C41',red:'#C00000',op:'#7B3FBF',nav:'#1F3A68',org:'#F29D38'};
 const fmt=(x,n=2)=>{const s=(Math.abs(x)<5e-7?0:x).toFixed(n);return s.startsWith('-')?'−'+s.slice(1):s;};
 const sgn=(x,n=2)=>(x>=5e-7?'+':'')+fmt(x,n);
 const T=0.1;
 /* Yoke on V-block, from the A1 drawings (Stack-Up Lab, Level 2). Every dimension ±0.1.
-   Each feature varies on its own: the two slots carry their own depth (d, dR) and location from the block
-   bottom (loc, locR), because each is its own feature on the part even under one callout. */
-const NOM={G:60,g:48,f:12,S:36,W:60,d:6,dR:6,h:12,loc:24,locR:24,H:60};
-const NEW={...NOM,W:59.8,d:6.1,dR:6.1,f:11.6,S:36.1};
-const SYM={G:'G',g:'g',f:'f',S:'S',W:'W',d:'dL',dR:'dR',h:'h',loc:'locL',locR:'locR',H:'H'};
-const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},{n:'Foot tips to slot floors',c:{g:1,W:-1,d:1,dR:1}},{n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},{n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,locR:1,h:1}}];
-/* chain value (for the stack-up and worst case band) */
+   Every feature is located from its datum (Marty, Dec 14: datums matter, not symmetry).
+   V-block: datum A the bottom, datum B the left face. W runs from datum B, each slot depth (d left, dR right) from
+   its own side face, each slot location (loc left, locR right), the slot height h and H from datum A.
+   Yoke: datum A the foot bottom, datum B the left leg's inside face. G runs from datum B to the right leg, the yoke
+   centerline sits c = 30 from datum B, the foot tips are g apart centered on that centerline, f and S from datum A. */
+const NOM={G:60,g:48,c:30,f:12,S:36,W:60,d:6,dR:6,h:12,loc:24,locR:24,H:60};
+const NEW={...NOM,W:59.8,g:48.5,f:11.6,S:36.1};
+const SYM={G:'G',g:'g',c:'c',f:'f',S:'S',W:'W',d:'dL',dR:'dR',h:'h',loc:'locL',locR:'locR',H:'H'};
+const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},
+  {n:'Left foot tip, yoke pushed right',c:{g:.5,d:1,G:1,W:-1,c:-1}},
+  {n:'Right foot tip, yoke pushed left',c:{c:1,g:.5,dR:1,W:-1}},
+  {n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},
+  {n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,locR:1,h:1}}];
+const term=(id,c)=>Math.abs(c)===.5?`${SYM[id]}/2`:(Math.abs(c)===1?'':Math.abs(c))+SYM[id];
+/* chain value (for the stack-up and worst case range) */
 const fitv=(v,k)=>Object.entries(FITS[k].c).reduce((a,[id,c])=>a+c*v[id],0);
 const band=k=>Object.values(FITS[k].c).reduce((a,c)=>a+Math.abs(c)*T,0);
-/* what a real pair has: fit 3 takes the worse slot arrangement, fit 4 the lower slot */
-function fitp(v,k){if(k===2)return v.h-v.f-Math.abs(v.loc-v.locR);if(k===3)return v.S-v.f-v.H+Math.min(v.loc,v.locR)+v.h;return fitv(v,k);}
-/* Where can the yoke sit? It slides side to side (e), up and down (y, foot bottom above the block bottom) and
-   tips a little (th, small angle). Every yoke corner that can touch the block gives a limit. For each tilt the
-   limits give a side to side window and an up and down window; the pair goes together if some tilt leaves both open. */
-function placeYoke(v){const G=v.G,g=v.g,S=v.S,f=v.f,W=v.W,l1=v.loc,l2=v.locR,h=v.h,H=v.H;
-  const XC=[[-G/2,f,-1,-W/2],[-G/2,S,-1,-W/2],[G/2,f,1,W/2],[G/2,S,1,W/2],[-g/2,0,-1,-W/2+v.d],[-g/2,f,-1,-W/2+v.d],[g/2,0,1,W/2-v.dR],[g/2,f,1,W/2-v.dR]];
-  const YC=[[-G/2,0,1,l1],[-g/2,0,1,l1],[-G/2,f,-1,l1+h],[-g/2,f,-1,l1+h],[G/2,0,1,l2],[g/2,0,1,l2],[G/2,f,-1,l2+h],[g/2,f,-1,l2+h],[-G/2,S,1,H],[-24,S,1,H],[24,S,1,H],[G/2,S,1,H]];
+/* what a real pair has: fit 4 takes the worse slot arrangement, fit 5 the lower slot */
+function fitp(v,k){if(k===3)return v.h-v.f-Math.abs(v.loc-v.locR);if(k===4)return v.S-v.f-v.H+Math.min(v.loc,v.locR)+v.h;return fitv(v,k);}
+/* Where can the yoke sit? It slides side to side (e), up and down (y, its datum A above the block's datum A) and
+   tips a little (th, small angle). Yoke frame: origin on its centerline at datum A, datum B (left leg inside face)
+   at x = -c. Block frame: datum B at x = -30, datum A at y = 0. Every yoke corner that can touch the block sets a
+   limit; for each tilt the limits give a side to side window and an up and down window, and the pair assembles if
+   some tilt leaves both open. */
+function placeYoke(v){const G=v.G,g=v.g,c=v.c,S=v.S,f=v.f,W=v.W,l1=v.loc,l2=v.locR,h=v.h,H=v.H;
+  const xl=-c,xr=-c+G,BL=-30,BR=-30+W;
+  const XC=[[xl,f,-1,BL],[xl,S,-1,BL],[xr,f,1,BR],[xr,S,1,BR],[-g/2,0,-1,BL+v.d],[-g/2,f,-1,BL+v.d],[g/2,0,1,BR-v.dR],[g/2,f,1,BR-v.dR]];
+  const YC=[[xl,0,1,l1],[-g/2,0,1,l1],[xl,f,-1,l1+h],[-g/2,f,-1,l1+h],[xr,0,1,l2],[g/2,0,1,l2],[xr,f,-1,l2+h],[g/2,f,-1,l2+h],[xl,S,1,H],[-24,S,1,H],[24,S,1,H],[xr,S,1,H]];
   let best=null;
   for(let i=-50;i<=50;i++){const th=i*2e-4;let elo=-9,ehi=9,ylo=-99,yhi=99;
-    for(const [px,py,s,b] of XC){const c=px-th*py;if(s<0)ehi=Math.min(ehi,b-c);else elo=Math.max(elo,b-c);}
-    for(const [px,py,s,b] of YC){const c=py+th*px;if(s<0)yhi=Math.min(yhi,b-c);else ylo=Math.max(ylo,b-c);}
+    for(const [px,py,s,b] of XC){const cc=px-th*py;if(s<0)ehi=Math.min(ehi,b-cc);else elo=Math.max(elo,b-cc);}
+    for(const [px,py,s,b] of YC){const cc=py+th*px;if(s<0)yhi=Math.min(yhi,b-cc);else ylo=Math.max(ylo,b-cc);}
     const m=Math.min(ehi-elo,yhi-ylo);if(!best||m>best.m)best={m,th,elo,ehi,ylo,yhi};}
   best.ok=best.m>=-1e-9;return best;}
-/* a pose to draw: settled on its lower limit, rattling side to side through its window */
+/* a pose to draw: settled on its lower limit, shifting side to side through its window */
 function settle(v,ph=null){const p=placeYoke(v),em=(p.elo+p.ehi)/2,ew=Math.max(0,p.ehi-p.elo)/2;
   return {e:ph==null?em:em+.92*ew*Math.sin(ph),y:p.ok?p.ylo:(p.ylo+p.yhi)/2,th:p.th,p};}
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function normal(r){let z;do{z=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());}while(Math.abs(z)>3);return z;}
 function pair(nom,r){const v={};for(const k in nom)v[k]=nom[k]+normal(r)*T/3;return v;}
-/* 1000 seeded pairs: four fit values and whether the pair goes together */
+/* 1000 seeded pairs: the fit values and whether the pair assembles */
 const MC={};function runs(key,nom){if(MC[key])return MC[key];const r=rng(1670),out=[];
-  for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;out.push(row);}return MC[key]=out;}
+  for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;row.v=v;out.push(row);}return MC[key]=out;}
 
-/* ---------- drawing (model mm to stage px; tolerances and the yoke's play drawn exaggerated) ---------- */
-const S=5.0,OX=300,OY=212;
+/* ---------- drawing (model mm to stage px; tolerances and the yoke's motion drawn exaggerated) ---------- */
+const S=4.7,OX=300,OY=228;
 let NARROW=false;
 const X=x=>OX+x*S,Y=y=>OY-y*S;
 /* Every fit is line to line at NOM, so drawing each feature at NOM + ex x deviation and the pose at ex x its
-   offset from the nominal pose keeps every gap at ex x its true size. */
+   offset from the nominal pose keeps every gap at ex x its true size. Each part grows from its own datums. */
 function geo(v,ex,ps,lift=0){const q={};for(const k in v)q[k]=NOM[k]+(v[k]-NOM[k])*ex;
-  const xL=-q.W/2,xR=q.W/2,yb=-60,top=yb+q.H,sbL=yb+q.loc,stL=sbL+q.h,sbR=yb+q.locR,stR=sbR+q.h,flL=xL+q.d,flR=xR-q.dR;
+  const xL=-30,xR=-30+q.W,yb=-60,top=yb+q.H,sbL=yb+q.loc,stL=sbL+q.h,sbR=yb+q.locR,stR=sbR+q.h,flL=xL+q.d,flR=xR-q.dR;
   const e=ex*ps.e,yy=yb+NOM.loc+ex*(ps.y-NOM.loc)+lift,th=ex*ps.th;
   const Tf=(px,py)=>[e+px-th*py,yy+py+th*px];
   return {q,xL,xR,yb,top,sbL,stL,sbR,stR,flL,flR,Tf};}
+/* The A1 yoke profile, as modeled in SolidWorks (src/a1_vblock/yoke_drawing.py): arches R24 inside and R36 outside
+   on the shoulder line, a 24 wide boss tab 44 above it, R4 fillets, 10 thick legs. Arches and tab sit on the
+   centerline. The legs come from datum B (left inside face at -c, right at -c + G), the feet from datum A.
+   Returned in the yoke frame: origin on the centerline at datum A. */
+function yokeProfile(G,g,f,S,c=30){const RO=36,RI=24,BW=24,BT=44,RF=4,D=Math.PI/180,xl=-c,xr=-c+G;
+  const arc=(o,r,a0,a1,n)=>{const p=[];for(let i=1;i<n;i++){const a=(a0+(a1-a0)*i/n)*D;p.push([o[0]+r*Math.cos(a),o[1]+r*Math.sin(a)]);}return p;};
+  const ang=(o,p)=>Math.atan2(p[1]-o[1],p[0]-o[0])/D,sh=(o,p0,p1)=>{let a0=ang(o,p0),a1=ang(o,p1);while(a1-a0>180)a1-=360;while(a1-a0<-180)a1+=360;return [a0,a1];};
+  const c1=[BW/2+RF,Math.sqrt((RO+RF)**2-(BW/2+RF)**2)],c2=[Math.sqrt((RO+RF)**2-RF**2),RF];
+  const t1a=[BW/2,c1[1]],t1b=[c1[0]*RO/(RO+RF),c1[1]*RO/(RO+RF)],t2a=[c2[0]*RO/(RO+RF),c2[1]*RO/(RO+RF)],t2b=[c2[0],0];
+  const top=[[BW/2,BT],t1a,...arc(c1,RF,...sh(c1,t1a,t1b),8),t1b,...arc([0,0],RO,ang([0,0],t1b),ang([0,0],t2a),40),t2a,...arc(c2,RF,...sh(c2,t2a,t2b),8),t2b];
+  const rightLeg=[[xr+10,0],[xr+10,-S],[g/2,-S],[g/2,-S+f],[xr,-S+f],[xr,0],[RI,0]];
+  const leftLeg=[[-RI,0],[xl,0],[xl,-S+f],[-g/2,-S+f],[-g/2,-S],[xl-10,-S],[xl-10,0]];
+  const pts=[[0,BT],...top,...rightLeg,...arc([0,0],RI,0,180,60),...leftLeg,...top.slice().reverse().map(([x,y])=>[-x,y])];
+  return pts.map(([x,y])=>[x,y+S]);}
+/* ASME Y14.5 datum feature symbol: a filled triangle on the face, a leader, a boxed letter */
+function datumSvg(p,dir,box,k,col){const [px,py]=[X(p[0]),Y(p[1])],[bx,by]=[X(box[0]),Y(box[1])],nx=-dir[1],ny=-dir[0],t=5.5,hh=7.5;
+  const ax=px+dir[0]*hh,ay=py-dir[1]*hh;
+  return `<polygon points="${(px+nx*t).toFixed(1)},${(py+ny*t).toFixed(1)} ${(px-nx*t).toFixed(1)},${(py-ny*t).toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="${col}"/>`+
+    `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="1.3"/>`+
+    `<rect x="${(bx-10).toFixed(1)}" y="${(by-10).toFixed(1)}" width="20" height="20" fill="#fff" stroke="${col}" stroke-width="1.6"/><text x="${bx.toFixed(1)}" y="${(by+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${col}">${k}</text>`;}
+function datums(g){const q=g.q,Tf=g.Tf,s=[];
+  /* V-block: A on an extension of the bottom face, B on the left face below the slot */
+  s.push(`<line x1="${X(g.xL)}" y1="${Y(g.yb)}" x2="${X(g.xL-16)}" y2="${Y(g.yb)}" stroke="${C.blkS}" stroke-width="1"/>`);
+  s.push(datumSvg([g.xL-12,g.yb],[0,-1],[g.xL-12,g.yb-6],'A','#0B7285'));
+  s.push(datumSvg([g.xL,g.yb+8],[-1,0],[g.xL-12,g.yb+8],'B','#0B7285'));
+  /* yoke: A on an extension of the left foot bottom, B on the left leg inside face */
+  const f0=Tf(-q.c-10,0),f1=Tf(-q.c-30,0);
+  s.push(`<line x1="${X(f0[0])}" y1="${Y(f0[1])}" x2="${X(f1[0])}" y2="${Y(f1[1])}" stroke="${C.ykS}" stroke-width="1"/>`);
+  const a=Tf(-q.c-26,0),ab=Tf(-q.c-26,-6);s.push(datumSvg(a,[0,-1],ab,'A',C.ykS));
+  const b=Tf(-q.c,q.f+6),bb=Tf(-q.c+12,q.f+6);s.push(datumSvg(b,[1,0],bb,'B',C.ykS));
+  return s.join('');}
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+function blockPts(g){const VF=20-20/Math.tan(50*Math.PI/180);return [[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]];}
+function ghostSvg(gs,ex){return gs.map(({v,ps,a})=>{const g=geo(v,ex,ps),q=g.q;
+  return `<polygon points="${P(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.2" opacity="${(a*.55).toFixed(3)}"/><polygon points="${P(yokeProfile(q.G,q.g,q.f,q.S,q.c).map(p=>g.Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity="${(a*.35).toFixed(3)}" stroke="${C.ykS}" stroke-width="1.4" opacity="${a.toFixed(3)}"/>`;}).join('');}
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf;
-  const VF=20-20/Math.tan(50*Math.PI/180);
-  s.push(`<polygon points="${P([[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
-  const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=[[-G/2,Sh],[-G/2,f],[-gg/2,f],[-gg/2,0],[-40,0],[-40,Sh+30],[40,Sh+30],[40,0],[gg/2,0],[gg/2,f],[G/2,f],[G/2,Sh],[24,Sh]];
-  for(let a=6;a<180;a+=6)yk.push([24*Math.cos(a*Math.PI/180),Sh+24*Math.sin(a*Math.PI/180)]);yk.push([-24,Sh]);
-  s.push(`<polygon points="${P(yk.map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
+  s.push(`<polygon points="${P(blockPts(g))}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  if(d.ghosts)s.push(ghostSvg(d.ghosts,d.ex??30));
+  const G=q.G,gg=q.g,f=q.f,Sh=q.S,xl=-q.c,xr=-q.c+q.G;
+  s.push(`<polygon points="${P(yokeProfile(G,gg,f,Sh,q.c).map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
   if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
-      const hl=d.hl==null||d.hl===k;s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
-    for(const sd of [-1,1]){const xF=sd<0?g.xL:g.xR,fl=sd<0?g.flL:g.flR,sb=sd<0?g.sbL:g.sbR,st=sd<0?g.stL:g.stR;
-      const L0=Tf(sd*G/2,f),L1=Tf(sd*G/2,Sh),legX=(L0[0]+L1[0])/2;
+      const hl=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
+    for(const sd of [-1,1]){const xF=sd<0?g.xL:g.xR,fl=sd<0?g.flL:g.flR,sb=sd<0?g.sbL:g.sbR,st=sd<0?g.stL:g.stR,lx=sd<0?xl:xr;
+      const L0=Tf(lx,f),L1=Tf(lx,Sh),legX=(L0[0]+L1[0])/2;
       gp(xF,Math.max(st,L0[1]),legX,Math.min(g.top,L1[1]),sd*(legX-xF),0);
       const t0=Tf(sd*gg/2,0),t1=Tf(sd*gg/2,f),tipX=(t0[0]+t1[0])/2;
-      gp(fl,Math.max(sb,t0[1]),tipX,Math.min(st,t1[1]),sd*(tipX-fl),1);
+      gp(fl,Math.max(sb,t0[1]),tipX,Math.min(st,t1[1]),sd*(tipX-fl),sd<0?1:2);
       const fx0=sd<0?Math.max(xF,legX):Math.max(fl,tipX),fx1=sd<0?Math.min(fl,tipX):Math.min(xF,legX);
-      gp(fx0,sb,fx1,t0[1],t0[1]-sb,2);gp(fx0,t1[1],fx1,st,st-t1[1],2);
-      const s0=Tf(sd*24,Sh),s1=Tf(sd*G/2,Sh),shY=(s0[1]+s1[1])/2;
-      gp(sd*24,g.top,sd<0?Math.max(xF,s1[0]):Math.min(xF,s1[0]),shY,shY-g.top,3);}}
-  if(d.marks){const at=[[g.xR+5,(g.stR+g.top)/2+6],[g.xR-q.dR/2-1,(g.sbR+g.stR)/2+9],[g.flR-6,g.sbR+2],[32,g.top+5]];
-    at.forEach(([x,y],k)=>{const on=d.hl==null||d.hl===k;s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
+      gp(fx0,sb,fx1,t0[1],t0[1]-sb,3);gp(fx0,t1[1],fx1,st,st-t1[1],3);
+      const s0=Tf(sd*24,Sh),s1=Tf(lx,Sh),shY=(s0[1]+s1[1])/2;
+      gp(sd*24,g.top,sd<0?Math.max(xF,s1[0]):Math.min(xF,s1[0]),shY,shY-g.top,4);}}
+  s.push(datums(g));
+  /* fit numbers sit at fixed spots from the nominal geometry, so they hold still while the parts vary */
+  if(d.marks){const at=[[35,-6],[-19,-30],[19,-30],[28,-44],[32,5]];
+    at.forEach(([x,y],k)=>{const on=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
   for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
   return s.join('');}
-/* dimension lines: where each controlling dimension is drawn */
+/* dimension lines: where each controlling dimension is drawn, from its datum */
 function dimPlace(id,g){const q=g.q,Tf=g.Tf;switch(id){
   case 'W':return {h:1,y:-66,a:g.xL,b:g.xR,ex:[[g.xL,g.yb],[g.xR,g.yb]]};
-  case 'G':{const a=Tf(-q.G/2,0),b=Tf(q.G/2,0);return {h:1,y:-73,a:a[0],b:b[0],ex:[a,b]};}
+  case 'G':{const a=Tf(-q.c,0),b=Tf(-q.c+q.G,0);return {h:1,y:-73,a:a[0],b:b[0],ex:[a,b]};}
+  case 'c':{const a=Tf(-q.c,q.S+6),b=Tf(0,q.S+6);return {h:1,y:a[1],a:a[0],b:b[0],ex:[]};}
   case 'g':{const a=Tf(-q.g/2,0),b=Tf(q.g/2,0);return {h:1,y:a[1]-6,a:a[0],b:b[0],ex:[a,b]};}
   case 'd':return {h:1,y:g.sbL+3,a:g.xL,b:g.flL,ex:[]};
   case 'dR':return {h:1,y:g.sbR+3,a:g.flR,b:g.xR,ex:[]};
@@ -229,7 +292,7 @@ function dimPlace(id,g){const q=g.q,Tf=g.Tf;switch(id){
   case 'locR':return {v:1,x:53,a:g.yb,b:g.sbR,ex:[[g.xR,g.yb],[g.xR,g.sbR]]};
   case 'h':return {v:1,x:g.flL+2.5,a:g.sbL,b:g.stL,ex:[]};
   case 'f':{const a=Tf(q.g/2-4,0),b=Tf(q.g/2-4,q.f);return {v:1,x:a[0],a:a[1],b:b[1],ex:[]};}
-  case 'S':{const a=Tf(40,0),b=Tf(q.G/2,q.S);return {v:1,x:47,a:a[1],b:b[1],ex:[a,b]};}}}
+  case 'S':{const a=Tf(-q.c+q.G+10,0),b=Tf(-q.c+q.G,q.S);return {v:1,x:47,a:a[1],b:b[1],ex:[a,b]};}}}
 function dimSvg(dm,g,v,d){const p=dimPlace(dm.id,g),col=dm.c||C.op,s=[],w=1.4;
   const ar=(x,y,ang)=>{const a=ang*Math.PI/180,L=8,W=3;return `<polygon points="${X(x)},${Y(y)} ${(X(x)-L*Math.cos(a)+W*Math.sin(a)).toFixed(1)},${(Y(y)+L*Math.sin(a)+W*Math.cos(a)).toFixed(1)} ${(X(x)-L*Math.cos(a)-W*Math.sin(a)).toFixed(1)},${(Y(y)+L*Math.sin(a)-W*Math.cos(a)).toFixed(1)}" fill="${col}"/>`;};
   const txt=dm.t??`${SYM[dm.id]} ${fmt(v[dm.id],2)}`;
@@ -240,72 +303,126 @@ function dimSvg(dm,g,v,d){const p=dimPlace(dm.id,g),col=dm.c||C.op,s=[],w=1.4;
     s.push(`<line x1="${X(p.x)}" y1="${Y(p.a)}" x2="${X(p.x)}" y2="${Y(p.b)}" stroke="${col}" stroke-width="${w}"/>`+ar(p.x,p.a,-90)+ar(p.x,p.b,90));
     d.labels.push({sx:X(p.x)+(p.x<0?-10:10),sy:(Y(p.a)+Y(p.b))/2,t:txt,k:'dim '+(p.x<0?'l':'r'),col});}
   return s.join('');}
-/* histograms: four fits, 2 x 2, on the right */
-function hists(d,data,n){const s=[],x0=575,y0=240,w=150,h=136,gx=12,gy=52,NB=24;let okn=0;for(let i=0;i<n;i++)okn+=data[i].ok?1:0;
+/* histograms: five fits and the assembly count, 2 x 3, on the right */
+function hists(d,data,n){const s=[],x0=575,y0=228,w=150,h=96,gx=12,gy=34,NB=24;let okn=0;for(let i=0;i<n;i++)okn+=data[i].ok?1:0;
   FITS.forEach((F,k)=>{const b0=band(k),m0=fitv(d.nom,k),lo=Math.min(0,m0-b0)-.06,hi=Math.max(0,m0+b0)+.06,cx=x0+(k%2)*(w+gx),cy=y0+Math.floor(k/2)*(h+gy),cnt=new Array(NB).fill(0);let bad=0;
     for(let i=0;i<n;i++){const x=data[i][k];if(x<-1e-9)bad++;cnt[Math.min(NB-1,Math.max(0,Math.floor((x-lo)/(hi-lo)*NB)))]++;}
     const mx=Math.max(30,...cnt),bw=w/NB,Xs=x=>cx+(x-lo)/(hi-lo)*w,on=d.hl==null||d.hl===k;
     s.push(`<g opacity="${on?1:.35}"><rect x="${cx-4}" y="${cy-4}" width="${w+8}" height="${h+8}" rx="8" fill="#fff" stroke="#E3E6EA"/>`);
-    cnt.forEach((c,j)=>{if(!c)return;const mid=lo+(j+.5)*(hi-lo)/NB,bh=c/mx*(h-34);s.push(`<rect x="${(cx+j*bw+.5).toFixed(1)}" y="${(cy+h-14-bh).toFixed(1)}" width="${(bw-1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${mid<0?C.red:C.grn}" opacity=".85"/>`);});
+    cnt.forEach((c,j)=>{if(!c)return;const mid=lo+(j+.5)*(hi-lo)/NB,bh=c/mx*(h-30);s.push(`<rect x="${(cx+j*bw+.5).toFixed(1)}" y="${(cy+h-14-bh).toFixed(1)}" width="${(bw-1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${mid<0?C.red:C.grn}" opacity=".85"/>`);});
     s.push(`<line x1="${cx}" y1="${cy+h-14}" x2="${cx+w}" y2="${cy+h-14}" stroke="${C.ink3}"/>`);
     s.push(`<line x1="${Xs(0)}" y1="${cy+16}" x2="${Xs(0)}" y2="${cy+h-8}" stroke="${C.ink}" stroke-width="1.2"/>`);
     for(const e of [m0-b0,m0+b0])s.push(`<line x1="${Xs(e)}" y1="${cy+16}" x2="${Xs(e)}" y2="${cy+h-8}" stroke="${C.nav}" stroke-width="1.3" stroke-dasharray="4 3"/>`);
     s.push(`</g>`);
-    d.labels.push({sx:cx-2,sy:cy-22,t:`<b>${k+1}</b> ${n?Math.round(bad/n*100)+(NARROW?'%':'% interfere'):''}`,k:'hl'+(bad&&n?' bad':'')});});
+    d.labels.push({sx:cx-2,sy:cy-20,t:`<b>${k+1}</b> ${n?Math.round(bad/n*100)+(NARROW?'%':'% interfere'):''}`,k:'hl'+(bad&&n?' bad':'')});});
   d.okPct=n?Math.round(okn/n*100):null;
-  d.labels.push({sx:x0+w+gx/2,sy:y0+2*h+gy+12,t:`${n} of 1000 pairs. <b>${n?okn:0} go together.</b> Dashed: worst case band.`,k:'cap'});
+  { const cx=x0+w+gx,cy=y0+2*(h+gy),okc=n&&okn===n?C.grn:C.red;
+    s.push(`<rect x="${cx-4}" y="${cy-4}" width="${w+8}" height="${h+8}" rx="8" fill="#fff" stroke="${n?okc:'#E3E6EA'}" stroke-width="1.5"/>`);
+    s.push(`<text x="${cx+w/2}" y="${cy+h/2+4}" text-anchor="middle" font-size="34" font-weight="700" fill="${n?okc:C.ink3}">${n?okn:0}</text><text x="${cx+w/2}" y="${cy+h/2+28}" text-anchor="middle" font-size="13" fill="${C.ink2}">of ${n} assemble</text>`);
+    d.labels.push({sx:cx-2,sy:cy-20,t:'All five fits',k:'hl'+(n&&okn<n?' bad':'')}); }
+  d.labels.push({sx:x0+w+gx/2,sy:y0+3*h+2*gy+12,t:`${n} of 1000 assemblies. Dashed lines: worst case range.`,k:'cap'});
   return s.join('');}
+
+function trail(data,n,K=9,ph=0){const o=[];for(let j=K;j>=1;j--){const i=n-1-j;if(i<0)continue;const v=data[i].v;o.push({v,ps:settle(v),a:.42*(1-j/(K+1))});}return o;}
+/* ---------- the stack-up sheet: laid out the way an engineer builds it in Excel ---------- */
+const DESC={G:'Yoke datum B to the right leg',g:'Between the foot tips',c:'Yoke datum B to the centerline',f:'Foot height',S:'Foot bottom to shoulder',W:'Block datum B to the right face',d:'Left slot depth',dR:'Right slot depth',h:'Slot height',loc:'Left slot, from bottom',locR:'Right slot, from bottom',H:'Block height'};
+const PART=id=>['G','g','c','f','S'].includes(id)?'Yoke':'V-block';
+const n3=x=>fmt(x,2),cls=x=>x<-1e-9?'neg':'pos';
+function fitSheet(k,nom,shown,hi){const rows=Object.entries(FITS[k].c).map(([id,c])=>({id,c,n:nom[id]})),N=rows.length,last=N+1,R=[];
+  let nomSum=0,band=0;
+  rows.forEach((r,i)=>{const rr=i+2,vis=i<shown;nomSum+=vis?r.c*r.n:0;band+=vis?Math.abs(r.c)*T:0;
+    R.push({r:rr,cells:vis?[i+1,`${SYM[r.id]}: ${DESC[r.id]}`,PART(r.id),n3(r.n),fmt(T,2),(r.c>0?'+':'−')+Math.abs(r.c),n3(r.c*r.n),fmt(Math.abs(r.c)*T,2)]:['','','','','','','',''],
+      hl:vis&&r.id===hi?3:-1,f:vis?[`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]:null});});
+  const all=shown>N,t=last+2,mn=nomSum-band,mx=nomSum+band;
+  if(all){R.push({r:last+1,cells:['','','','','','','',''],blank:1});
+    R.push({r:t,cells:['','Nominal clearance','','','','',n3(nomSum),''],tot:1,f:[`=SUM(G2:G${last})`]});
+    R.push({r:t+1,cells:['','Worst case range, ±','','','','','',fmt(band,2)],tot:1,f:[`=SUM(H2:H${last})`]});
+    R.push({r:t+2,cells:['','Minimum clearance, worst case MMC','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
+    R.push({r:t+3,cells:['','Maximum clearance, worst case LMC','','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}`]});
+    R.push({r:t+4,cells:['','All in-spec pairs assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
+  const active=all?R[R.length-3]:R[Math.min(shown,N)-1];
+  return {title:`Fit ${k+1}: ${FITS[k].n}`,head:['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|'],R,
+    cell:active?(all?`G${active.r}`:`G${active.r}`):'',formula:active&&active.f?active.f[0]:''};}
+function sumSheet(nom,title){const R=FITS.map((F,k)=>{const nm=fitv(nom,k),b=band(k),mn=nm-b,r=k+2;
+    return {r,cells:[k+1,F.n,Object.entries(F.c).map(([id,c],i)=>`${c<0?'− ':i?'+ ':''}${term(id,c)}`).join(' '),n3(nm),fmt(b,2),`<b class="${cls(mn)}">${n3(mn)}</b>`,n3(nm+b),`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`],f:[`=D${r}-E${r}`]};});
+  return {title,head:['Fit','Name','Chain','Nominal','Range ±','Minimum','Maximum','Assembles?'],R,cell:'F2',formula:'=D2-E2'};}
+function sheetHTML(sh){const L='ABCDEFGH';
+  return `<div class="xlbar"><span class="xlt">${sh.title}</span><span class="nm">${sh.cell}</span><span class="fx">fx</span><span class="fm">${sh.formula}</span><button type="button" id="xldl">Download for Excel</button></div>
+  <div class="xls" tabindex="0" role="region" aria-label="${sh.title}, stack-up sheet"><table class="xl"><thead aria-hidden="true"><tr><td class="rh cl"></td>${[...L].map(c=>`<td class="cl">${c}</td>`).join('')}</tr></thead><tbody>
+  <tr><th class="rh" scope="row">1</th>${sh.head.map(h=>`<th scope="col" class="hd">${h}</th>`).join('')}</tr>
+  ${sh.R.map(r=>`<tr class="${r.tot?'tot':''}"><th class="rh">${r.r}</th>${r.cells.map((c,i)=>`<td class="${i>=3||i===0?'num':''}${r.hl===i?' chg':''}">${c}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;}
+/* CSV with live formulas: Excel recalculates it when opened */
+function sheetCSV(nom){const q=s=>`"${String(s).replace(/"/g,'""')}"`,L=[];let r=0;const row=a=>{L.push(a.map(q).join(','));r++;};
+  row(['Yoke on V-block stack-up, every dimension ±0.1 mm','','','','','','','']);row([]);
+  for(let k=0;k<FITS.length;k++){row([`Fit ${k+1}: ${FITS[k].n}`]);const h=r+1;row(['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|']);
+    const first=r+1;Object.entries(FITS[k].c).forEach(([id,c],i)=>{const rr=r+1;row([i+1,`${SYM[id]}: ${DESC[id]}`,PART(id),nom[id],T,c,`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]);});
+    const lastR=r,t=r+1;row(['','Nominal clearance','','','','',`=SUM(G${first}:G${lastR})`,'']);row(['','Worst case range ±','','','','','',`=SUM(H${first}:H${lastR})`]);
+    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['','Maximum clearance, worst case LMC','','','','',`=G${t}+H${t+1}`,'']);
+    row(['','All in-spec pairs assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
+  return L.join('\r\n');}
 
 /* ---------- the four tabs ---------- */
 const lineup=(d,u)=>({...NOM});
 const TABS={
-terms:{name:'Terms',tag:'Nominal, tolerance, clearance and worst case on the yoke and V-block.',
-  beats:[['intro','Tolerance stack-up',2.6,'Why a yoke made to the drawing may not fit a V-block made to the drawing.'],
-    ['parts','Four fits',4.2,'The yoke drops over the V-block. Its feet ride in the side slots and its shoulders land over the top face. Four places have to fit, numbered 1 to 4.'],
-    ['nominal','Nominal',3.6,'Nominal is the size written on the drawing. On these drawings every fit is line to line at nominal: the clearance is exactly 0.'],
-    ['tol','Tolerance and limits',4.6,'Every dimension is ±0.1. A block drawn 60 wide can be made anywhere from 59.9 to 60.1. Those are its limits, and the tolerance is the 0.2 between them.'],
-    ['clear','Clearance and interference',4.6,'Clearance is the gap between mating parts. When it goes negative it is interference: the parts overlap and will not assemble. Fit 1 below swings between the two.'],
-    ['mmc','Worst case',4,'Maximum material condition (MMC) is the size with the most material: the widest block, the narrowest yoke. Worst case puts both parts at MMC at once. For fit 1 that is −0.2.']],
-  rules:[{t:'Read every fit as clearance: positive assembles, negative interferes.',ok:1},{t:'Find the worst case by putting each part at MMC.',ok:1},{t:'Design a fit line to line at nominal when parts carry a tolerance.'}],
-  ideas:['Nominal is the drawn size. Real parts land anywhere inside the limits.','Clearance can go negative. That is interference.','MMC is the most material: the biggest shaft or block, the smallest hole or opening.','Worst case is every dimension at its MMC at the same time.']},
-mc:{name:'Monte Carlo',tag:'A thousand random pairs, the way a shop makes them.',
-  beats:[['intro','A thousand builds',2.6,'Take random yokes and random blocks off the shelf and see how many go together.'],
-    ['pair','Random pairs',8,'Each pair takes one yoke and one block, every feature somewhere inside its ±0.1, most near nominal. The yoke settles onto the block and rattles in whatever room it has. Watch the fits flip between green and red.'],
-    ['build','Build 1000 pairs',7,'A Monte Carlo simulation builds many random assemblies and counts what happens. Each fit interferes in about half the pairs. A pair needs all four, so almost none go together.'],
-    ['spread','More dimensions, wider band',4.6,'Fit 4 chains five dimensions, so its worst case band is ±0.5, the widest. But builds rarely reach its ends: all five would have to be at their worst at once.'],
-    ['print','One print proves nothing',7.2,'The Woodruff School printer is specified at ±0.1 mm on every dimension, the same as these drawings. Each line to line fit is a coin flip, and the assembly needs all of them. If your one print went together, that is one pair, not evidence. Only a stack-up shows a design will assemble every time.'],
-    ['rule','Design to the worst case',3.6,'Every yoke must fit every block. So the design has to work at the worst case, not at nominal and not on average.']],
-  rules:[{t:'Design to the worst case when every pair must assemble.',ok:1},{t:'Back a manufacturability claim in your report with a stack-up analysis.',ok:1},{t:'Trust the average of the builds. Half the pairs can still fail.'},{t:'Claim a design is ready for manufacturing because your one print went together.'}],
-  ideas:['Monte Carlo: build many random assemblies and count the failures.','The school printer holds ±0.1 mm. Each line to line fit is a coin flip, and the whole assembly needs every fit.','Line to line at nominal scraps nearly every pair.','A long chain has a wide worst case band, but rarely reaches its ends.','A statistical stack-up (root sum square) estimates that narrower spread.']},
-stack:{name:'Stack-up',tag:'Add the dimensions around each fit.',
-  beats:[['intro','The stack-up',2.6,'Each fit is a chain of dimensions. Add them with their signs and you get the clearance and its worst case band.'],
-    ['f1','Fit 1: legs around the block',4.4,'Clearance = G − W. Two dimensions, each ±0.1, so the band is ±0.2.'],
-    ['f2','Fit 2: foot tips to slot floors',4.4,'Clearance = g − W + dL + dR. Each slot is its own feature, so both depths count. Four dimensions, band ±0.4.'],
-    ['f3','Fit 3: feet in both slots',5.4,'Clearance = h − f + locR − locL. The feet are one rigid part, but each slot is located from the block bottom on its own. If the left slot sits higher, one foot lands on its slot bottom while the other reaches the top of its slot. Four dimensions, band ±0.4.'],
-    ['f4','Fit 4: shoulders over the top face',5,'Clearance = S − f − H + locR + h, on whichever slot sits lower (here the right). Five dimensions, so the band is ±0.5. Every one of them moves the shoulders.'],
-    ['sum','Worst case band',3.6,'Worst case band = the sum of the tolerances in the chain, each times how often it appears. At nominal 0, every fit can go negative.']],
-  rules:[{t:'Walk the loop from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Count every feature in the loop, even two features under one callout, like the two slots.',ok:1},{t:'Leave a dimension out because it is on the other part.'}],
-  ideas:['Clearance = the dimensions that open the gap minus those that close it.','Worst case band = sum of |coefficient| x tolerance.','More dimensions in a chain means a wider band.','Fewer dimensions in a chain, or tighter ones, narrow it.']},
-fix:{name:'New nominals',tag:'Move nominals on both parts so every pair assembles.',
-  beats:[['intro','New nominals',2.6,'Keep ±0.1 on every dimension. Move the nominals so each fit is line to line at the worst case instead of at nominal.'],
-    ['n1','Fit 1: block 60 to 59.8',4,'Fit 1 can lose 0.2. Narrow the V-block by 0.2: W = 59.8. Now its worst case is exactly 0. The narrower block also gives fit 2 a head start of 0.2.'],
-    ['n2','Fit 2: slots 6 to 6.1',4,'Fit 2 can lose 0.4 and already has 0.2. Deepen each slot by 0.1: dL = dR = 6.1.'],
-    ['n3','Fit 3: foot 12 to 11.6',4.6,'Fit 3 can lose 0.4. Make the foot 0.4 thinner: f = 11.6. That room is what lets the rigid yoke land in two slots that sit at different heights.'],
-    ['n4','Fit 4: shoulder 36 to 36.1',4.6,'With the 11.6 foot, fit 4 sits at +0.4 nominal and can lose 0.5. Raise the shoulder 0.1: S = 36.1. Its worst case is now 0.'],
-    ['verify','1000 builds again',6,'Same ±0.1, same shop, new nominals. Every one of the 1000 pairs goes together, with room for the yoke to rattle.'],
-    ['done','The changes',5,'Two changes on the V-block, two on the yoke. Clearance belongs to the fit, so the designer chooses which part gives it up. Every dimension keeps ±0.1, and every pair assembles.']],
-  rules:[{t:'Keep the tolerance and move the nominal until the worst case is line to line.',ok:1},{t:'Put the change on the part you control. A purchased or shared part usually keeps its drawing.',ok:1},{t:'Tighten every tolerance to make a bad nominal work. It costs more to make.'}],
-  ideas:['New nominal = old nominal + the worst case shortfall.','Fit 4 shares the foot height with fit 3, so fix fit 3 first.','Line to line at worst case is the minimum. Add margin if the parts must slide.','These are the new nominals for the A1 V-Block assembly.'],
-  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'d',t:'Slot depth d, both slots',min:5.8,max:6.3,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'}};
+terms:{name:'Terms',tag:'The vocabulary of tolerance analysis, defined on the A1 yoke and V-block assembly.',
+  beats:[['intro','Tolerance Stack-Up Analysis',2.6,'Parts made to the same drawing are never identical. Tolerance analysis predicts whether parts made anywhere within their tolerances will assemble.'],
+    ['parts','Mating Features',5,'The yoke installs over the V-block. The feet engage the side slots and the shoulders seat above the top face. Five fits govern assembly, numbered 1 to 5. Each part is dimensioned from its datums, A and B, shown on both parts.'],
+    ['nominal','Nominal Dimensions',3.6,'A nominal dimension is the size specified on the drawing. On the current drawings, every fit is line to line at nominal, so each clearance is exactly zero.'],
+    ['tol','Tolerance and Limits',4.6,'Every dimension carries ±0.1 mm. A block specified 60 wide is in spec anywhere from 59.9 to 60.1. These are its limits, and the tolerance is the 0.2 mm range between them.'],
+    ['clear','Clearance and Interference',4.6,'Clearance is the gap between mating features. Negative clearance is interference, and the parts will not assemble. Fit 1 is shown varying between the two.'],
+    ['mmc','Worst Case',4,'Maximum material condition (MMC) is the limit with the most material: the largest block and the smallest opening. The worst case places every dimension at MMC simultaneously. For fit 1, that is −0.2 mm.']],
+  rules:[{t:'Evaluate every fit as clearance. Positive clearance assembles, negative clearance interferes.',ok:1},{t:'Determine the worst case by setting each dimension to MMC.',ok:1},{t:'Design a fit line to line at nominal when the parts carry a tolerance.'}],
+  ideas:['Nominal is the specified size. Manufactured parts fall anywhere within the limits.','Negative clearance is interference.','MMC is the limit with the most material: the largest shaft or block, the smallest hole or slot.','The worst case is every dimension at MMC simultaneously.']},
+mc:{name:'Monte Carlo',tag:'Using statistics to inform design decisions, ensuring all in-spec parts assemble correctly.',
+  beats:[['intro','Monte Carlo Analysis',2.6,'Monte Carlo analysis simulates a large number of assemblies from randomly sampled in-spec parts and measures how many assemble.'],
+    ['pair','Random Samples',8,'Each sample pairs one yoke with one block. Every feature varies independently within ±0.1 mm, normally distributed about nominal. The yoke settles onto the block and shifts within its available clearance.'],
+    ['build','Simulating 1000 Assemblies',7,'With line to line nominals, each fit interferes in roughly half of the samples. Assembly requires all five fits, so very few pairs assemble.'],
+    ['spread','Chain Length and Variation',4.6,'Fit 5 is a chain of five dimensions, so its worst case range is ±0.5 mm, the widest of the five. Few samples approach the extremes, because all five dimensions would need to reach their limits at once.'],
+    ['print','One Good Pair Is Not Evidence',7.2,'These parts are CNC machined to ±0.1 mm on every dimension. That is tighter than ISO 2768 fine (±0.15 mm for features from 30 to 120 mm). Each line to line fit still has roughly even odds, and the assembly requires all of them. A single pair that assembles is one sample, not evidence of a manufacturable design. Only a stack-up analysis supports that claim.'],
+    ['rule','Design to the Worst Case',3.6,'Every in-spec yoke must assemble with every in-spec block. The design must therefore work at the worst case, not at nominal and not on average.']],
+  rules:[{t:'Design to the worst case when every in-spec pair must assemble.',ok:1},{t:'Support any manufacturability claim in your report with a stack-up analysis.',ok:1},{t:'Rely on the average result. A large share of pairs can still fail.'},{t:'Claim a design is manufacturable because a single print assembled.'}],
+  ideas:['Monte Carlo analysis estimates assembly yield by simulating many randomly sampled assemblies.','Machined to ±0.1 mm, a line to line fit has roughly even odds, and an assembly with several fits has far lower odds.','Line to line nominals reject nearly every assembly.','Longer chains have wider worst case ranges, but rarely reach their extremes.','A statistical stack-up (root sum square) estimates that narrower spread.']},
+stack:{name:'Stack-Up',tag:'Summing the dimensions in each fit to find its clearance and worst case range.',
+  beats:[['intro','Worst Case Stack-Up',2.6,'Each fit is a chain of dimensions. Summing the dimensions with their signs gives the nominal clearance and its worst case range.'],
+    ['f1','Fit 1: Legs Around the Block',4.4,'Clearance = G − W. Both dimensions run from datum B on their own part. Two dimensions at ±0.1 mm each give a range of ±0.2 mm.'],
+    ['f2','Fit 2: Left Foot Tip',6,'Push the yoke right until its right leg touches the block. Trace from the block datum B to its right face (W), back across the yoke to its datum B (G), over to the yoke centerline (c) and out to the left foot tip (g/2). The left slot floor sits dL from the block datum B. Clearance = g/2 + dL + G − W − c. Range ±0.45 mm.'],
+    ['f3','Fit 3: Right Foot Tip',5.4,'Push the yoke left until its datum B touches the block datum B. The right foot tip sits c + g/2 from there, and the right slot floor sits W − dR. Clearance = c + g/2 + dR − W. Range ±0.35 mm.'],
+    ['f4','Fit 4: Feet in Both Slots',5.4,'Clearance = h − f + locR − locL. The feet are a single rigid part, but each slot is located independently from the block datum A. If the left slot is higher, one foot contacts its slot bottom while the other contacts its slot top. Range ±0.4 mm.'],
+    ['f5','Fit 5: Shoulders Over the Top Face',5,'Clearance = S − f − H + locR + h, taken at the lower slot (here the right). Five dimensions, range ±0.5 mm.'],
+    ['sum','Worst Case Range',3.6,'The worst case range is the sum of the tolerances in the chain, each multiplied by its coefficient. The foot tips count half, because each tip sits g/2 from the centerline. At a nominal clearance of zero, every fit can interfere.']],
+  rules:[{t:'Trace the chain from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Measure every dimension from the datum the drawing uses. Symmetry is not a datum.',ok:1},{t:'Include every feature in the chain, including features that share one callout, such as the two slots.',ok:1},{t:'Omit a dimension because it belongs to the mating part.'}],
+  ideas:['Clearance = dimensions that open the gap − dimensions that close it.','Worst case range = Σ |coefficient| × tolerance.','More dimensions in a chain produce a wider range.','Shorter chains or tighter tolerances narrow it.']},
+fix:{name:'New Nominals',tag:'Revising nominal dimensions so that all in-spec parts assemble.',
+  beats:[['intro','Revising Nominals',2.6,'Every dimension keeps its ±0.1 mm tolerance. The nominals are revised so that each fit is line to line at the worst case rather than at nominal.'],
+    ['n1','Fit 1: Block Width 60 to 59.8',4,'Fit 1 has a worst case of −0.2 mm. Reducing the block width by 0.2 (W = 59.8) brings its worst case to zero. The narrower block also adds 0.2 mm to fits 2 and 3.'],
+    ['n2','Fit 2: Foot Tips 48 to 48.5',4.4,'Fit 2 requires 0.45 mm and now has 0.2. The tips count half, so spreading them by 0.5 (g = 48.5) adds the remaining 0.25.'],
+    ['n3','Fit 3: No Change',4,'The wider tip spacing also adds 0.25 mm to fit 3, which now has 0.45 and requires 0.35. One change can satisfy more than one fit.'],
+    ['n4','Fit 4: Foot Height 12 to 11.6',4.6,'Fit 4 requires 0.4 mm. Reducing the foot height by 0.4 (f = 11.6) allows the rigid yoke to engage two slots located at different heights.'],
+    ['n5','Fit 5: Shoulder 36 to 36.1',4.6,'With the 11.6 foot, fit 5 has +0.4 mm at nominal and requires 0.5. Increasing the shoulder height by 0.1 (S = 36.1) brings its worst case to zero.'],
+    ['verify','Verification',6,'Same tolerances, revised nominals. All 1000 simulated assemblies succeed.'],
+    ['done','Summary of Changes',5,'One change to the V-block and three to the yoke. Clearance belongs to the fit, so the designer decides which part provides it. Every dimension retains ±0.1 mm, and every in-spec pair assembles.']],
+  rules:[{t:'Hold the tolerance and revise the nominal until the worst case is line to line.',ok:1},{t:'Make changes to the part you control. Purchased or shared parts typically keep their drawings.',ok:1},{t:'Tighten tolerances to compensate for a poor nominal. Tighter tolerances increase manufacturing cost.'}],
+  ideas:['New nominal = old nominal + worst case shortfall.','Fit 5 shares the foot height with fit 4, so resolve fit 4 first.','Line to line at worst case is the minimum. Add margin where parts must slide.','These are the revised nominals for the A1 V-Block assembly.'],
+  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'g',t:'Foot tips g',min:47.8,max:48.8,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'},
+reflect:{name:'Reflect',tag:'Evaluating whether this is a good design.',rulesTitle:'Questions for your report',
+  beats:[['intro','Design Review',2.6,'The revised nominals work, and every in-spec pair assembles. That alone does not make this a good design.'],
+    ['count','Number of Fits',5,'The yoke has one function here: remain located on the block. That required five fits, twenty dimensions and four revised nominals. Is that reasonable for this function?'],
+    ['side','Lateral Location',6.5,'Observe the yoke as it shifts. Which faces limit its motion to the left and right? Which fits control its lateral position?'],
+    ['updown','Vertical Location',6.5,'Which faces support the yoke, and which only need to remain clear? Which fits control its vertical position?'],
+    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. Did adding clearance correct the problem, or compensate for it?'],
+    ['propose','Your Proposal',6,'Propose one simple change to the yoke, the block or both. How many fits does your design require? Complete its stack-up at ±0.1 mm and compare the clearance it requires with the 0.2 to 0.5 mm required here.']],
+  rules:[{t:'Is this yoke and block a good design? Explain why or why not.',ok:1},{t:'Is adding clearance to every fit the right decision, or is there a better one?',ok:1},{t:'Is there a simple design change that shortens the stack-ups and allows the parts to function with less clearance? Sketch it and show its stack-up.',ok:1}],
+  ideas:['Every fit is a chain, and every chain requires a stack-up.','Note which faces make contact as the yoke moves.','Use the Try it sliders on New Nominals to test an idea before sketching it.','More than one answer is valid. Support yours with numbers.']}};
 
 function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
-    if(id==='intro'){d.lift=60*(1-ease(seg(u,.2,1)));d.gaps=0;d.marks=0;}
-    if(id==='parts'){d.lift=Math.max(0,30*(1-ease(seg(u,0,.35))));d.hl=u<.4?null:Math.min(3,Math.floor((u-.4)/.15));d.gaps=u>.35;
+    if(id==='intro'){d.lift=34*(1-ease(seg(u,.15,.95)));d.gaps=0;d.marks=0;}
+    if(id==='parts'){d.hl=u<.4?null:Math.min(4,Math.floor((u-.4)/.12));d.gaps=u>.12;
       d.labels.push({sx:575,sy:170,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
     if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:170,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
     if(id==='tol'){const w=60+T*Math.sin(2*Math.PI*u*1.5);d.v.W=w;d.dims=[{id:'W',c:C.blkS}];d.hl=0;
-      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,3)}, inside 59.90 to 60.10`,k:'eq'});}
+      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,2)}, within 59.90 to 60.10`,k:'eq'});}
     if(id==='clear'){const s=Math.sin(2*Math.PI*u);d.v.W=60+.1*s;d.v.G=60-.08*s;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
       const c=fitv(d.v,0);d.labels.push({sx:575,sy:170,t:`Fit 1 = ${fmt(d.v.G,2)} − ${fmt(d.v.W,2)} = <b style="color:${c<0?C.red:C.grn}">${sgn(c)}</b> ${c<0?'interference':'clearance'}`,k:'eq'});}
     if(id==='mmc'){const k=ease(seg(u,.1,.6));d.v.W=60+.1*k;d.v.G=60-.1*k;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
@@ -313,41 +430,50 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
     d.rule=id==='clear'?0:id==='mmc'?1:id==='nominal'?2:-1;}
   if(tab==='mc'){const data=runs('old',NOM);
     if(id==='intro'){d.gaps=1;}
-    if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:170,t:`Random pair ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'goes together':'does not go together'}</b>`,k:'eq'});}
+    if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:170,t:`Sample ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'assembles':'does not assemble'}</b>`,k:'eq'});}
     if(id==='print'){const i=Math.min(5,Math.floor(u*6)),v=pair(NOM,rng(300+i));d.v=v;d.ps=settle(v,u*6*2*Math.PI);const ok=d.ps.p.ok;
-      d.labels.push({sx:575,sy:170,t:`Print ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'it went together':'it did not go together'}</b>`,k:'eq'});
-      d.labels.push({sx:575,sy:240,t:'One print is one sample. Only a stack-up<br>shows every print will assemble.',k:'eq'});}
+      d.labels.push({sx:575,sy:170,t:`Pair ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'assembled':'did not assemble'}</b>`,k:'eq'});
+      d.labels.push({sx:575,sy:240,t:'One pair is one sample. Only a stack-up<br>shows that every in-spec pair will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
-      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v={...NOM};
-      if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit fails about half the time. Only <b>${d.okPct}%</b> of pairs go together.`,k:'eq',show:u>.85});
+      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=4;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86&&!RM){d.ps=settle(d.v);d.ghosts=trail(data,n);}
+      if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit interferes in roughly half the samples. Only <b>${d.okPct}%</b> assemble.`,k:'eq',show:u>.85});
       if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
     d.rule=id==='rule'?0:id==='print'?3:-1;}
-  if(tab==='stack'){const ids=['f1','f2','f3','f4'],k=ids.indexOf(id);
+  if(tab==='stack'){const ids=['f1','f2','f3','f4','f5'],k=ids.indexOf(id);
     if(k>=0){d.hl=k;d.dims=Object.entries(FITS[k].c).map(([dim,c])=>({id:dim,c:c>0?C.grn:C.red}));
-      const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${Math.abs(c)>1?Math.abs(c):''}${SYM[dim]}`).join('');
-      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} = ${terms}<br>band ±${fmt(band(k),1)}`,k:'eq'});
-      d.labels.push({sx:578,sy:235,t:'<i style="background:#1E9E5A"></i>opens the gap&ensp;<i style="background:#D62828"></i>closes it',k:'key'});}
-    if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Bands: fit 1 ±0.2, fit 2 ±0.4, fit 3 ±0.4, fit 4 ±0.5',k:'eq'});}
-    d.rule=k===1?1:k===3?0:-1;}
-  if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4'],k=steps.indexOf(id),dims=['W','d','f','S'];
-    const cur={...NOM};for(let j=0;j<4;j++){if(k>j||id==='verify'||id==='done')cur[dims[j]]=NEW[dims[j]];else if(k===j)cur[dims[j]]=lerp(NOM[dims[j]],NEW[dims[j]],ease(seg(u,.15,.7)));}
-    if(man&&(id==='verify'||id==='done'))for(const q of dims)cur[q]=man[q];
-    cur.dR=cur.d;
+      const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${term(dim,c)}`).join('');
+      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} = ${terms}<br>range ±${fmt(band(k),2)}`,k:'eq'});
+      d.labels.push({sx:578,sy:235,t:'<i style="background:#107C41"></i>increases clearance&ensp;<i style="background:#C00000"></i>decreases clearance',k:'key'});
+      const N=Object.keys(FITS[k].c).length,shown=Math.min(N+1,Math.floor(u*(N+1.6))+1);d.sheet={...fitSheet(k,NOM,shown,null),nom:NOM};}
+    if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Worst case ranges: ±0.2, ±0.45, ±0.35, ±0.4, ±0.5',k:'eq'});d.sheet={...sumSheet(NOM,'Summary, current nominals'),nom:NOM};}
+    d.rule=k===1?1:k===3?2:k===4?0:-1;}
+  if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4','n5'],k=steps.indexOf(id),dims=['W','g',null,'f','S'],ch=['W','g','f','S'];
+    const cur={...NOM};for(let j=0;j<5;j++){const q=dims[j];if(!q)continue;if(k>j||id==='verify'||id==='done')cur[q]=NEW[q];else if(k===j)cur[q]=lerp(NOM[q],NEW[q],ease(seg(u,.15,.7)));}
+    if(man&&(id==='verify'||id==='done'))for(const q of ch)cur[q]=man[q];
     d.nom=cur;d.v={...cur};
-    if(k>=0){d.hl=k;d.dims=dims[k]==='d'?[{id:'d',c:C.op},{id:'dR',c:C.op}]:[{id:dims[k],c:C.op}];const c0=fitv(cur,k),b=band(k);
+    if(k>=0){d.hl=k;d.dims=dims[k]?[{id:dims[k],c:C.op}]:[];const c0=fitv(cur,k),b=band(k);
       /* show the worst case pair for this fit: every dimension at the limit that closes the gap */
       d.v={...cur};for(const [dim,c] of Object.entries(FITS[k].c))d.v[dim]=cur[dim]-Math.sign(c)*T*ease(seg(u,.75,.95));
-      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});}
-    if(id==='verify'){const key=man?'m'+dims.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
-      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
-    if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
+      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});
+      d.sheet={...fitSheet(k,cur,99,dims[k]||''),nom:cur};}
+    if(id==='verify'){const key=man?'m'+ch.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
+      d.svgx=hists(d,data,n);d.vals={W:cur.W,g:cur.g,f:cur.f,S:cur.S};if(!man&&u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}}
+    if(id==='verify'||id==='done')d.sheet={...sumSheet(cur,'Summary, revised nominals'),nom:cur};
+    if(id==='done'){d.table=1;d.vals={W:cur.W,g:cur.g,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
+  if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:170,t,k:'eq q'});
+    if(id==='count'){d.hl=u<.15?null:Math.min(4,Math.floor((u-.15)/.15));Q('Five fits. Twenty dimensions. Four revised nominals.<br><b>How many fits does the yoke actually need?</b>');}
+    if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1,2];Q('<b>Which faces limit lateral motion?</b><br>Observe the legs and foot tips as the yoke shifts.');}
+    if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces support the yoke?</b><br>Which only need to remain clear?');}
+    if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'g',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Correction, or compensation?</b><br>Four nominals changed to create clearance.');}
+    if(id==='propose'){d.ps=settle(d.v);Q('<b>Propose one simple change.</b><br>How many fits? What worst case at ±0.1 mm?');}
+    d.rule=id==='count'||id==='cost'?1:id==='propose'?2:id==='intro'?0:-1;}
   if(id==='intro'){d.marks=0;}
   if(!d.ps)d.ps=settle(d.v);}
 
 /* ---------- player ---------- */
 const sv=$('sv'),ov=$('ov');
-const TABORDER=['terms','mc','stack','fix'];
+const TABORDER=['terms','mc','stack','fix','reflect'];
 for(const k of TABORDER)TABS[k].beats[0][2]+=2;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur='terms',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1;
@@ -357,6 +483,7 @@ const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v
 function buildTabs(){$('tabs').innerHTML=TABORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${TABS[k].name}</button>`).join('');}
 function buildFeature(){const F=TABS[cur];buildTabs();
   $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
+  $('rulesh').textContent=F.rulesTitle||'Design rules';
   $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
   $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
   $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}" value="${NEW[q.id]}">`).join('');lastBi=-1;}
@@ -364,28 +491,29 @@ function render(d){
   NARROW=$('draw').clientWidth<560;
   const Wd=$('draw').clientWidth,Ht=$('draw').clientHeight,k=Math.min(Wd/900,Ht/600),ox=(Wd-900*k)/2,oy=(Ht-600*k)/2;
   const sh=d.intro?1-(d.introK||0):0;
-  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(-30*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
+  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(115*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
   let html='';
   for(const lb of d.labels){if(lb.show===false)continue;const x=ox+lb.sx*k,y=oy+lb.sy*k;
     const st=lb.col?`color:${lb.col}`:'';html+=`<div class="lb ${lb.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${st}">${lb.t}</div>`;}
-  if(d.table){html+=`<div class="tbl"><table><caption>New nominals, every dimension ±0.1</caption><thead><tr><th>Part</th><th>Dimension</th><th>Was</th><th>Now</th></tr></thead><tbody>
-    ${[['W','V-block','Block width'],['d','V-block','Slot depth, both slots'],['f','Yoke','Foot height'],['S','Yoke','Foot bottom to shoulder']].map(([q,pt,n])=>`<tr><td>${pt}</td><td>${n} (${q})</td><td>${fmt(NOM[q],1)}</td><td><b>${fmt(d.vals[q],2).replace(/0$/,'')}</b></td></tr>`).join('')}</tbody></table></div>`;}
-  if(d.ex&&bi>0)html+=`<div class="exn">Tolerances drawn ${d.ex}× actual</div>`;
+  if(d.table){html+=`<div class="tbl"><table><caption>Revised nominals, all dimensions ±0.1 mm</caption><thead><tr><th>Part</th><th>Dimension</th><th>Was</th><th>Now</th></tr></thead><tbody>
+    ${[['W','V-block','Block width'],['g','Yoke','Between the foot tips'],['f','Yoke','Foot height'],['S','Yoke','Foot bottom to shoulder']].map(([q,pt,n])=>`<tr><td>${pt}</td><td>${n} (${q})</td><td>${fmt(NOM[q],1)}</td><td><b>${fmt(d.vals[q],2).replace(/0$/,'')}</b></td></tr>`).join('')}</tbody></table></div>`;}
+  if(d.ex&&bi>0)html+=`<div class="exn">Tolerances shown at ${d.ex}× scale</div>`;
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
   ov.innerHTML=html;
+  const xw=$('xlwrap');if(d.sheet){xw.hidden=false;const key=JSON.stringify(d.sheet.R.map(r=>r.cells))+d.sheet.formula;if(xw.dataset.k!==key){xw.dataset.k=key;xw.innerHTML=sheetHTML(d.sheet);$('xldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetCSV(d.sheet.nom)],{type:'text/csv'}));a.download='yoke-vblock-stackup.csv';a.click();}catch(e){}};}}else{xw.hidden=true;xw.dataset.k='';}
   const fv=FITS.map((_,i)=>fitp(d.v,i));
-  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${d.hl==null||d.hl===i?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
-    `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Goes together<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
+  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],2)}</b></li>`).join('')+
+    `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Assembles<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
 function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
   [...$('rules').children].forEach((li,i)=>li.classList.toggle('on',d.rule===i));
   [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*cl(t/B[2]))+'%');
   if(d.vals&&!man)for(const q in d.vals){const el=$('s_'+q);if(el){el.value=d.vals[q];$('o_'+q).textContent=fmt(d.vals[q],2);}}
-  if(cur==='fix'&&d.vals){const data=runs(man?'m'+['W','d','f','S'].map(q=>d.vals[q]).join():'new',{...NOM,...d.vals});const bad=data.filter(r=>!r.ok).length;
-    $('tryres').innerHTML=`<b>${bad===0?'All 1000 pairs go together.':bad+' of 1000 pairs do not go together.'}</b> Worst cases: ${FITS.map((_,k)=>sgn(fitv({...NOM,...d.vals},k)-band(k))).join(', ')}`;}
+  if(cur==='fix'&&d.vals){const data=runs(man?'m'+['W','g','f','S'].map(q=>d.vals[q]).join():'new',{...NOM,...d.vals});const bad=data.filter(r=>!r.ok).length;
+    $('tryres').innerHTML=`<b>${bad===0?'All 1000 assemblies succeed.':bad+' of 1000 assemblies fail.'}</b> Worst cases: ${FITS.map((_,k)=>sgn(fitv({...NOM,...d.vals},k)-band(k))).join(', ')}`;}
   const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
 function draw(){const F=TABS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={labels:[],rule:-1};
-  pose(cur,B[0],u,d,man);if(bi===0){const k=RM?0:ease(seg(u,.78,1));d.intro={t:F.name==='Terms'?'Tolerance stack-up':F.beats[0][1],s:F.tag,op:(RM?1:ease(seg(u,0,.2)))*(1-k)};d.introK=k;}
+  pose(cur,B[0],u,d,man);if(bi===0){const k=RM?0:ease(seg(u,.78,1));d.intro={t:F.beats[0][1],s:F.tag,op:(RM?1:ease(seg(u,0,.2)))*(1-k)};d.introK=k;}
   render(d);syncUI(d);}
 function go(i){const n=TABS[cur].beats.length;bi=cl(i,0,n-1);t=RM?TABS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
 let last=performance.now();
