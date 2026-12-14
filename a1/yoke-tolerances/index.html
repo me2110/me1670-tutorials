@@ -64,7 +64,7 @@ html:fullscreen .wrap{max-width:none}
 .vl,.hl{position:absolute;background:#E3E6EA}
 .inset{position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 0 8px;font-size:12.5px;color:#5E6773;text-align:center}.inset div{font-weight:600;color:#1E2329}.inset svg{display:block}.inset small{font-size:12px;font-variant-numeric:tabular-nums}
 .intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
-.lb.eq{transform:none;left:0;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
+.lb.eq{transform:none;left:0;max-width:35%;white-space:normal;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
 .xlwrap{background:#fff;border:1px solid #E3E6EA;border-radius:14px;overflow:hidden;font-family:Aptos,Calibri,"Segoe UI",Arial,sans-serif}
 .xlbar{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #D9D9D9;background:#F3F3F3;font-size:13px;flex-wrap:wrap}
 .xlbar .xlt{font-weight:600;color:#1E2329;margin-right:6px}.xlbar .nm{min-width:44px;background:#fff;border:1px solid #D0D0D0;padding:2px 6px;font-variant-numeric:tabular-nums}
@@ -477,21 +477,21 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
   if(tab==='terms'){
     if(id==='intro'){d.lift=34*(1-ease(seg(u,.15,.95)));d.gaps=0;d.marks=0;}
     if(id==='parts'){d.hl=u<.4?null:Math.min(4,Math.floor((u-.4)/.12));d.gaps=u>.12;
-      d.labels.push({sx:575,sy:170,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
-    if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:170,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
+      d.labels.push({sx:575,sy:300,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
+    if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:300,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
     if(id==='tol'){const w=60+T*Math.sin(2*Math.PI*u*1.5);d.v.W=w;d.dims=[{id:'W',c:C.blkS}];d.hl=0;
-      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,2)}, within 59.90 to 60.10`,k:'eq'});}
+      d.labels.push({sx:575,sy:300,t:`Block width ${fmt(w,2)}, within 59.90 to 60.10`,k:'eq'});}
     if(id==='clear'){const s=Math.sin(2*Math.PI*u);d.v.W=60+.1*s;d.v.G=60-.08*s;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
-      const c=fitv(d.v,0);d.labels.push({sx:575,sy:170,t:`Fit 1 = ${fmt(d.v.G,2)} − ${fmt(d.v.W,2)} = <b style="color:${c<0?C.red:C.grn}">${sgn(c)}</b> ${c<0?'interference':'clearance'}`,k:'eq'});}
+      const c=fitv(d.v,0);d.labels.push({sx:575,sy:300,t:`Fit 1 = ${fmt(d.v.G,2)} − ${fmt(d.v.W,2)} = <b style="color:${c<0?C.red:C.grn}">${sgn(c)}</b> ${c<0?'interference':'clearance'}`,k:'eq'});}
     if(id==='mmc'){const k=ease(seg(u,.1,.6));d.v.W=60+.1*k;d.v.G=60-.1*k;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
-      d.labels.push({sx:575,sy:170,t:`MMC: block 60.10, yoke 59.90. Fit 1 = <b style="color:${C.red}">${sgn(fitv(d.v,0))}</b>`,k:'eq'});}
+      d.labels.push({sx:575,sy:300,t:`MMC: block 60.10, yoke 59.90. Fit 1 = <b style="color:${C.red}">${sgn(fitv(d.v,0))}</b>`,k:'eq'});}
     d.rule=id==='clear'?0:id==='mmc'?1:id==='nominal'?2:-1;}
   if(tab==='mc'){const data=runs('old',NOM);
     if(id==='intro'){d.gaps=1;}
-    if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:170,t:`Sample ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'assembles':'does not assemble'}</b>`,k:'eq'});}
+    if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:300,t:`Sample ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'assembles':'does not assemble'}</b>`,k:'eq'});}
     if(id==='print'){const i=Math.min(5,Math.floor(u*6)),v=pair(NOM,rng(300+i));d.v=v;d.ps=settle(v,u*6*2*Math.PI);const ok=d.ps.p.ok;
-      d.labels.push({sx:575,sy:170,t:`Pair ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'assembled':'did not assemble'}</b>`,k:'eq'});
-      d.labels.push({sx:575,sy:240,t:'One pair is one sample. Only a stack-up<br>shows that every in-spec pair will assemble.',k:'eq'});}
+      d.labels.push({sx:575,sy:300,t:`Pair ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'assembled':'did not assemble'}</b>`,k:'eq'});
+      d.labels.push({sx:575,sy:370,t:'One pair is one sample. Only a stack-up<br>shows that every in-spec pair will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
       d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=4;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86&&!RM){d.ps=settle(d.v);d.ghosts=trail(data,n);}
       if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit interferes in roughly half the samples. Only <b>${d.okPct}%</b> assemble.`,k:'eq',show:u>.85});
