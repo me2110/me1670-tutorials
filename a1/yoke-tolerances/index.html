@@ -382,7 +382,7 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.labels.push({sx:575,sy:170,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
     if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:170,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
     if(id==='tol'){const w=60+T*Math.sin(2*Math.PI*u*1.5);d.v.W=w;d.dims=[{id:'W',c:C.blkS}];d.hl=0;
-      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,3)}, inside 59.90 to 60.10`,k:'eq'});}
+      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,2)}, within 59.90 to 60.10`,k:'eq'});}
     if(id==='clear'){const s=Math.sin(2*Math.PI*u);d.v.W=60+.1*s;d.v.G=60-.08*s;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
       const c=fitv(d.v,0);d.labels.push({sx:575,sy:170,t:`Fit 1 = ${fmt(d.v.G,2)} − ${fmt(d.v.W,2)} = <b style="color:${c<0?C.red:C.grn}">${sgn(c)}</b> ${c<0?'interference':'clearance'}`,k:'eq'});}
     if(id==='mmc'){const k=ease(seg(u,.1,.6));d.v.W=60+.1*k;d.v.G=60-.1*k;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
@@ -463,7 +463,7 @@ function render(d){
   ov.innerHTML=html;
   const xw=$('xlwrap');if(d.sheet){xw.hidden=false;const key=JSON.stringify(d.sheet.R.map(r=>r.cells))+d.sheet.formula;if(xw.dataset.k!==key){xw.dataset.k=key;xw.innerHTML=sheetHTML(d.sheet);$('xldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetCSV(d.sheet.nom)],{type:'text/csv'}));a.download='yoke-vblock-stackup.csv';a.click();}catch(e){}};}}else{xw.hidden=true;xw.dataset.k='';}
   const fv=FITS.map((_,i)=>fitp(d.v,i));
-  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
+  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],2)}</b></li>`).join('')+
     `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Assembles<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
 function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
