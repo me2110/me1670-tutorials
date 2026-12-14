@@ -213,7 +213,8 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
       gp(fx0,sb,fx1,t0[1],t0[1]-sb,2);gp(fx0,t1[1],fx1,st,st-t1[1],2);
       const s0=Tf(sd*24,Sh),s1=Tf(sd*G/2,Sh),shY=(s0[1]+s1[1])/2;
       gp(sd*24,g.top,sd<0?Math.max(xF,s1[0]):Math.min(xF,s1[0]),shY,shY-g.top,3);}}
-  if(d.marks){const at=[[g.xR+5,(g.stR+g.top)/2+6],[g.xR-q.dR/2-1,(g.sbR+g.stR)/2+9],[g.flR-6,g.sbR+2],[32,g.top+5]];
+  /* fit numbers sit at fixed spots from the nominal geometry, so they hold still while the parts vary */
+  if(d.marks){const at=[[35,-6],[26,-21],[18,-34],[32,5]];
     at.forEach(([x,y],k)=>{const on=d.hl==null||d.hl===k;s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
   for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
   return s.join('');}
