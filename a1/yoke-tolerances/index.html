@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yoke and V-block tolerances</title>
+<meta name="claude:search" content="A step-through explainer of tolerance stack-up for an engineering graphics course, on a yoke that drops over a V-block. Four tabs cover terms (nominal, tolerance, clearance, interference, maximum material condition), a Monte Carlo of 1000 random pairs showing about half fail when fits are line to line, the stack-up for each of four fits, and the new yoke nominals that make every pair assemble at plus or minus 0.1 mm.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
+--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--boss:#0E9F8E;--cut:#1F6FD6;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tabs{display:flex;justify-content:center}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--fill);padding:3px;border-radius:9px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:34px}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:550;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.seg button:disabled{color:var(--ink3);cursor:default}
+.seg button:focus-visible,.strip button:focus-visible,.prog button:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+</style>
+
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:1240px;margin:0 auto;background:#fff}
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.strip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.strip button{border:0;background:none;border-radius:8px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink2);cursor:pointer;font-size:14px}
+.strip button:hover{background:var(--fill);color:var(--ink)}
+.strip svg{width:18px;height:18px}
+.strip .primary{background:var(--ink);color:var(--sheet);padding:0 14px;font-weight:550}
+.strip .primary:hover{background:var(--ink);color:var(--sheet);opacity:.9}
+.step{flex:1;font-size:14px;color:var(--ink2);padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step b{color:var(--ink);font-weight:600}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 6px;min-height:34px}
+.sw input{appearance:none;width:30px;height:18px;border-radius:9px;background:var(--rule);position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{left:14px}
+.sw input:focus-visible{outline:2px solid var(--curve);outline-offset:2px}
+.draw{position:relative;aspect-ratio:3/2;max-height:calc(100vh - 200px);min-height:300px;background:#fff}
+html:fullscreen,html:-webkit-full-screen{background:#fff;overflow:auto}
+html:fullscreen .wrap{max-width:none}
+.draw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;pointer-events:none;font-size:13px;color:#1E2329}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#9AA2AD;font-size:14px}#load[hidden]{display:none}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.88);line-height:1.35}
+.lb.pl{color:#5E6773;background:none;transform:none;font-size:12.5px}
+.lb.ft{font-weight:600;border:1px solid #E3E6EA}
+.lb.op{color:#7B3FBF;font-weight:600}
+.lb.ok::before,.lb.bad::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#1F9D55}
+.lb.bad::before,.rules li.no::before{display:none}
+.nv{flex:none;display:inline-block;background:#D33A2C;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:4px;margin-right:9px;line-height:1.5}
+.lb.ok,.lb.bad{font-size:15px;font-weight:550;border:1px solid #E3E6EA;padding:5px 12px}
+.cell{position:absolute;font-size:12.5px;color:#5E6773;padding:8px 12px}
+.vl,.hl{position:absolute;background:#E3E6EA}
+.inset{position:absolute;right:12px;bottom:12px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 0 8px;font-size:12.5px;color:#5E6773;text-align:center}.inset div{font-weight:600;color:#1E2329}.inset svg{display:block}.inset small{font-size:12px;font-variant-numeric:tabular-nums}
+.intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
+.lb.eq{transform:none;left:0;font-size:clamp(13px,1.7vw,17px);background:#fff;border:1px solid #E3E6EA;border-radius:10px;padding:6px 12px;color:#1E2329;font-variant-numeric:tabular-nums}
+.lb.key{transform:none;font-size:13px;color:#5E6773}.lb.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
+.lb.dim{font-size:clamp(11px,1.35vw,14px);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px}.lb.dim.l{transform:translate(-100%,-50%)}.lb.dim.r{transform:translate(0,-50%)}
+.lb.hl{transform:none;font-size:clamp(11px,1.3vw,13px);color:#1E9E5A;background:none;padding:0}.lb.hl b{display:inline-block;background:#1F3A68;color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px;font-size:11px;margin-right:4px}.lb.hl.bad{color:#D62828;font-weight:600}
+.lb.cap{font-size:12px;color:#5E6773;background:none}
+.exn{position:absolute;left:12px;top:12px;font-size:12.5px;color:#5E6773;background:rgba(255,255,255,.9);border:1px solid #E3E6EA;border-radius:10px;padding:4px 10px}
+.tbl{position:absolute;right:14px;bottom:14px;background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:10px 12px;font-size:clamp(12px,1.5vw,15px)}.tbl caption{text-align:left;font-weight:600;margin-bottom:6px;color:#1E2329}.tbl th{text-align:left;color:#5E6773;font-weight:500;padding:2px 10px 2px 0}.tbl td{padding:3px 10px 3px 0;font-variant-numeric:tabular-nums}
+.treebox .tree li.tot{border-top:1px solid #E3E6EA;margin-top:3px;padding-top:5px}.tree .fn{display:inline-block;width:18px;height:18px;border-radius:50%;background:#1F3A68;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px;margin-right:6px}.tree li b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}.treebox .tree li{display:flex;align-items:center}
+.tryres{margin-top:10px;font-size:14px;color:#5E6773}
+.mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#7B3FBF;color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.prog{display:flex;gap:3px;padding:10px 12px 0}
+.prog button{flex:1;height:14px;border:0;padding:5px 0;background:none;cursor:pointer}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--ink)}
+.hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
+.hint .n,.ideas .n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--curve);color:#fff;font-size:11.5px;font-weight:700;margin:0 4px 0 6px;vertical-align:1px}
+.hint .n:first-child{margin-left:0}
+</style>
+<main class="wrap">
+  <nav class="tabs"><div class="seg" id="tabs" role="tablist" aria-label="Chapter"></div></nav>
+  <section class="stage" aria-label="Animation">
+    <div class="strip">
+      <button id="back" title="Previous step (Left arrow)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4 6 9l5 5"/></svg>Back</button>
+      <button id="play" title="Play or pause (Space)"></button>
+      <div class="step" id="stepname"></div>
+      <label class="sw"><input type="checkbox" id="auto" checked>Play through</label>
+      <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
+      <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
+    </div>
+    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section view of the yoke on the V-block, with the four fits colored green for clearance and red for interference" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="ov"></div><div class="treebox" id="treebox"><h2>Fits, clearance in mm</h2><ol class="tree" id="tree"></ol></div></div>
+    <div class="prog" id="prog"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
+.below section{padding:4px 0}
+.below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
+#sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px}
+.below>.note{grid-column:1/-1;margin:0}
+.treebox{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid #E3E6EA;border-radius:12px;padding:8px 6px 6px;min-width:190px;pointer-events:none}
+.treebox h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 8px 4px}
+.treebox .tree li{padding:3px 8px;font-size:13px}
+.tree,.rules,.ideas{list-style:none;margin:0;padding:0}
+.tree li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;color:var(--ink3);font-size:14px}
+.tree li small{margin-left:auto;font-size:12.5px;color:var(--ink3)}
+.tree li.done{color:var(--ink)}
+.tree li.act{background:var(--fill);color:var(--ink);font-weight:600}
+.tree li svg{width:16px;height:16px;flex:none}
+.rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
+.rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
+.rules li.no::before{background:var(--bad)}
+.rules li.on{background:var(--fill);color:var(--ink)}
+.ideas li{padding:5px 0;font-size:14px;color:var(--ink2)}
+.ideas li+li{border-top:1px solid var(--rule)}
+.try label{display:block;font-size:13px;color:var(--ink2);margin:10px 0 2px}
+.try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.try input{width:100%;accent-color:#7B3FBF;height:28px}
+.note{font-size:12.5px;color:var(--ink3);margin:6px 0 0}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}}
+@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}}
+</style>
+  <div class="below">
+    <section><h2 id="rulesh">Design rules</h2><ul class="rules" id="rules"></ul></section>
+    <section><h2>Key ideas</h2><ul class="ideas" id="ideas"></ul></section>
+    <section class="try" id="try" hidden><h2>Try it</h2>
+      <div id="sl"></div><div class="tryres" id="tryres" aria-live="polite"></div>
+      <p class="note">Sliders take over from the animation. Replay to hand control back.</p>
+    </section>
+    <p class="note">Dimensions in mm. Every dimension on both drawings is ±0.1.</p>
+  </div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SV='http://www.w3.org/2000/svg';
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(u,a,b)=>cl((u-a)/(b-a));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const C={ink:'#1E2329',ink2:'#5E6773',ink3:'#9AA2AD',blk:'#DCE1E7',blkS:'#7D8793',yk:'#D6E4F7',ykS:'#1F5FBF',grn:'#1E9E5A',red:'#D62828',op:'#7B3FBF',nav:'#1F3A68',org:'#F29D38'};
+const fmt=(x,n=2)=>{const s=(Math.abs(x)<5e-7?0:x).toFixed(n);return s.startsWith('-')?'−'+s.slice(1):s;};
+const sgn=(x,n=2)=>(x>=5e-7?'+':'')+fmt(x,n);
+const T=0.1;
+/* Yoke on V-block, from the A1 drawings (Stack-Up Lab, Level 2). Every dimension ±0.1.
+   Each feature varies on its own: the two slots carry their own depth (d, dR) and location from the block
+   bottom (loc, locR), because each is its own feature on the part even under one callout. */
+const NOM={G:60,g:48,f:12,S:36,W:60,d:6,dR:6,h:12,loc:24,locR:24,H:60};
+const NEW={...NOM,W:59.8,d:6.1,dR:6.1,f:11.6,S:36.1};
+const SYM={G:'G',g:'g',f:'f',S:'S',W:'W',d:'dL',dR:'dR',h:'h',loc:'locL',locR:'locR',H:'H'};
+const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},{n:'Foot tips to slot floors',c:{g:1,W:-1,d:1,dR:1}},{n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},{n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,locR:1,h:1}}];
+/* chain value (for the stack-up and worst case band) */
+const fitv=(v,k)=>Object.entries(FITS[k].c).reduce((a,[id,c])=>a+c*v[id],0);
+const band=k=>Object.values(FITS[k].c).reduce((a,c)=>a+Math.abs(c)*T,0);
+/* what a real pair has: fit 3 takes the worse slot arrangement, fit 4 the lower slot */
+function fitp(v,k){if(k===2)return v.h-v.f-Math.abs(v.loc-v.locR);if(k===3)return v.S-v.f-v.H+Math.min(v.loc,v.locR)+v.h;return fitv(v,k);}
+/* Where can the yoke sit? It slides side to side (e), up and down (y, foot bottom above the block bottom) and
+   tips a little (th, small angle). Every yoke corner that can touch the block gives a limit. For each tilt the
+   limits give a side to side window and an up and down window; the pair goes together if some tilt leaves both open. */
+function placeYoke(v){const G=v.G,g=v.g,S=v.S,f=v.f,W=v.W,l1=v.loc,l2=v.locR,h=v.h,H=v.H;
+  const XC=[[-G/2,f,-1,-W/2],[-G/2,S,-1,-W/2],[G/2,f,1,W/2],[G/2,S,1,W/2],[-g/2,0,-1,-W/2+v.d],[-g/2,f,-1,-W/2+v.d],[g/2,0,1,W/2-v.dR],[g/2,f,1,W/2-v.dR]];
+  const YC=[[-G/2,0,1,l1],[-g/2,0,1,l1],[-G/2,f,-1,l1+h],[-g/2,f,-1,l1+h],[G/2,0,1,l2],[g/2,0,1,l2],[G/2,f,-1,l2+h],[g/2,f,-1,l2+h],[-G/2,S,1,H],[-24,S,1,H],[24,S,1,H],[G/2,S,1,H]];
+  let best=null;
+  for(let i=-50;i<=50;i++){const th=i*2e-4;let elo=-9,ehi=9,ylo=-99,yhi=99;
+    for(const [px,py,s,b] of XC){const c=px-th*py;if(s<0)ehi=Math.min(ehi,b-c);else elo=Math.max(elo,b-c);}
+    for(const [px,py,s,b] of YC){const c=py+th*px;if(s<0)yhi=Math.min(yhi,b-c);else ylo=Math.max(ylo,b-c);}
+    const m=Math.min(ehi-elo,yhi-ylo);if(!best||m>best.m)best={m,th,elo,ehi,ylo,yhi};}
+  best.ok=best.m>=-1e-9;return best;}
+/* a pose to draw: settled on its lower limit, rattling side to side through its window */
+function settle(v,ph=null){const p=placeYoke(v),em=(p.elo+p.ehi)/2,ew=Math.max(0,p.ehi-p.elo)/2;
+  return {e:ph==null?em:em+.92*ew*Math.sin(ph),y:p.ok?p.ylo:(p.ylo+p.yhi)/2,th:p.th,p};}
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function normal(r){let z;do{z=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());}while(Math.abs(z)>3);return z;}
+function pair(nom,r){const v={};for(const k in nom)v[k]=nom[k]+normal(r)*T/3;return v;}
+/* 1000 seeded pairs: four fit values and whether the pair goes together */
+const MC={};function runs(key,nom){if(MC[key])return MC[key];const r=rng(1670),out=[];
+  for(let i=0;i<1000;i++){const v=pair(nom,r),row=FITS.map((_,k)=>fitp(v,k));row.ok=placeYoke(v).ok;out.push(row);}return MC[key]=out;}
+
+/* ---------- drawing (model mm to stage px; tolerances and the yoke's play drawn exaggerated) ---------- */
+const S=5.0,OX=300,OY=212;
+let NARROW=false;
+const X=x=>OX+x*S,Y=y=>OY-y*S;
+/* Every fit is line to line at NOM, so drawing each feature at NOM + ex x deviation and the pose at ex x its
+   offset from the nominal pose keeps every gap at ex x its true size. */
+function geo(v,ex,ps,lift=0){const q={};for(const k in v)q[k]=NOM[k]+(v[k]-NOM[k])*ex;
+  const xL=-q.W/2,xR=q.W/2,yb=-60,top=yb+q.H,sbL=yb+q.loc,stL=sbL+q.h,sbR=yb+q.locR,stR=sbR+q.h,flL=xL+q.d,flR=xR-q.dR;
+  const e=ex*ps.e,yy=yb+NOM.loc+ex*(ps.y-NOM.loc)+lift,th=ex*ps.th;
+  const Tf=(px,py)=>[e+px-th*py,yy+py+th*px];
+  return {q,xL,xR,yb,top,sbL,stL,sbR,stR,flL,flR,Tf};}
+const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf;
+  const VF=20-20/Math.tan(50*Math.PI/180);
+  s.push(`<polygon points="${P([[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
+  const G=q.G,gg=q.g,f=q.f,Sh=q.S,yk=[[-G/2,Sh],[-G/2,f],[-gg/2,f],[-gg/2,0],[-40,0],[-40,Sh+30],[40,Sh+30],[40,0],[gg/2,0],[gg/2,f],[G/2,f],[G/2,Sh],[24,Sh]];
+  for(let a=6;a<180;a+=6)yk.push([24*Math.cos(a*Math.PI/180),Sh+24*Math.sin(a*Math.PI/180)]);yk.push([-24,Sh]);
+  s.push(`<polygon points="${P(yk.map(p=>Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
+  if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
+      const hl=d.hl==null||d.hl===k;s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
+    for(const sd of [-1,1]){const xF=sd<0?g.xL:g.xR,fl=sd<0?g.flL:g.flR,sb=sd<0?g.sbL:g.sbR,st=sd<0?g.stL:g.stR;
+      const L0=Tf(sd*G/2,f),L1=Tf(sd*G/2,Sh),legX=(L0[0]+L1[0])/2;
+      gp(xF,Math.max(st,L0[1]),legX,Math.min(g.top,L1[1]),sd*(legX-xF),0);
+      const t0=Tf(sd*gg/2,0),t1=Tf(sd*gg/2,f),tipX=(t0[0]+t1[0])/2;
+      gp(fl,Math.max(sb,t0[1]),tipX,Math.min(st,t1[1]),sd*(tipX-fl),1);
+      const fx0=sd<0?Math.max(xF,legX):Math.max(fl,tipX),fx1=sd<0?Math.min(fl,tipX):Math.min(xF,legX);
+      gp(fx0,sb,fx1,t0[1],t0[1]-sb,2);gp(fx0,t1[1],fx1,st,st-t1[1],2);
+      const s0=Tf(sd*24,Sh),s1=Tf(sd*G/2,Sh),shY=(s0[1]+s1[1])/2;
+      gp(sd*24,g.top,sd<0?Math.max(xF,s1[0]):Math.min(xF,s1[0]),shY,shY-g.top,3);}}
+  if(d.marks){const at=[[g.xR+5,(g.stR+g.top)/2+6],[g.xR-q.dR/2-1,(g.sbR+g.stR)/2+9],[g.flR-6,g.sbR+2],[32,g.top+5]];
+    at.forEach(([x,y],k)=>{const on=d.hl==null||d.hl===k;s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
+  for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
+  return s.join('');}
+/* dimension lines: where each controlling dimension is drawn */
+function dimPlace(id,g){const q=g.q,Tf=g.Tf;switch(id){
+  case 'W':return {h:1,y:-66,a:g.xL,b:g.xR,ex:[[g.xL,g.yb],[g.xR,g.yb]]};
+  case 'G':{const a=Tf(-q.G/2,0),b=Tf(q.G/2,0);return {h:1,y:-73,a:a[0],b:b[0],ex:[a,b]};}
+  case 'g':{const a=Tf(-q.g/2,0),b=Tf(q.g/2,0);return {h:1,y:a[1]-6,a:a[0],b:b[0],ex:[a,b]};}
+  case 'd':return {h:1,y:g.sbL+3,a:g.xL,b:g.flL,ex:[]};
+  case 'dR':return {h:1,y:g.sbR+3,a:g.flR,b:g.xR,ex:[]};
+  case 'H':return {v:1,x:-47,a:g.yb,b:g.top,ex:[[g.xL,g.yb],[g.xL,g.top]]};
+  case 'loc':return {v:1,x:-39,a:g.yb,b:g.sbL,ex:[[g.xL,g.sbL]]};
+  case 'locR':return {v:1,x:53,a:g.yb,b:g.sbR,ex:[[g.xR,g.yb],[g.xR,g.sbR]]};
+  case 'h':return {v:1,x:g.flL+2.5,a:g.sbL,b:g.stL,ex:[]};
+  case 'f':{const a=Tf(q.g/2-4,0),b=Tf(q.g/2-4,q.f);return {v:1,x:a[0],a:a[1],b:b[1],ex:[]};}
+  case 'S':{const a=Tf(40,0),b=Tf(q.G/2,q.S);return {v:1,x:47,a:a[1],b:b[1],ex:[a,b]};}}}
+function dimSvg(dm,g,v,d){const p=dimPlace(dm.id,g),col=dm.c||C.op,s=[],w=1.4;
+  const ar=(x,y,ang)=>{const a=ang*Math.PI/180,L=8,W=3;return `<polygon points="${X(x)},${Y(y)} ${(X(x)-L*Math.cos(a)+W*Math.sin(a)).toFixed(1)},${(Y(y)+L*Math.sin(a)+W*Math.cos(a)).toFixed(1)} ${(X(x)-L*Math.cos(a)-W*Math.sin(a)).toFixed(1)},${(Y(y)+L*Math.sin(a)-W*Math.cos(a)).toFixed(1)}" fill="${col}"/>`;};
+  const txt=dm.t??`${SYM[dm.id]} ${fmt(v[dm.id],2)}`;
+  if(p.h){for(const [x,y] of p.ex)s.push(`<line x1="${X(x)}" y1="${Y(y)+(y>p.y?3:-3)}" x2="${X(x)}" y2="${Y(p.y)+(y>p.y?4:-4)}" stroke="${col}" stroke-width="1"/>`);
+    s.push(`<line x1="${X(p.a)}" y1="${Y(p.y)}" x2="${X(p.b)}" y2="${Y(p.y)}" stroke="${col}" stroke-width="${w}"/>`+ar(p.a,p.y,180)+ar(p.b,p.y,0));
+    d.labels.push({sx:(X(p.a)+X(p.b))/2,sy:Y(p.y)-12,t:txt,k:'dim',col});}
+  else{for(const [x,y] of p.ex)s.push(`<line x1="${X(x)+(x<p.x?3:-3)}" y1="${Y(y)}" x2="${X(p.x)+(x<p.x?4:-4)}" y2="${Y(y)}" stroke="${col}" stroke-width="1"/>`);
+    s.push(`<line x1="${X(p.x)}" y1="${Y(p.a)}" x2="${X(p.x)}" y2="${Y(p.b)}" stroke="${col}" stroke-width="${w}"/>`+ar(p.x,p.a,-90)+ar(p.x,p.b,90));
+    d.labels.push({sx:X(p.x)+(p.x<0?-10:10),sy:(Y(p.a)+Y(p.b))/2,t:txt,k:'dim '+(p.x<0?'l':'r'),col});}
+  return s.join('');}
+/* histograms: four fits, 2 x 2, on the right */
+function hists(d,data,n){const s=[],x0=575,y0=240,w=150,h=136,gx=12,gy=52,NB=24;let okn=0;for(let i=0;i<n;i++)okn+=data[i].ok?1:0;
+  FITS.forEach((F,k)=>{const b0=band(k),m0=fitv(d.nom,k),lo=Math.min(0,m0-b0)-.06,hi=Math.max(0,m0+b0)+.06,cx=x0+(k%2)*(w+gx),cy=y0+Math.floor(k/2)*(h+gy),cnt=new Array(NB).fill(0);let bad=0;
+    for(let i=0;i<n;i++){const x=data[i][k];if(x<-1e-9)bad++;cnt[Math.min(NB-1,Math.max(0,Math.floor((x-lo)/(hi-lo)*NB)))]++;}
+    const mx=Math.max(30,...cnt),bw=w/NB,Xs=x=>cx+(x-lo)/(hi-lo)*w,on=d.hl==null||d.hl===k;
+    s.push(`<g opacity="${on?1:.35}"><rect x="${cx-4}" y="${cy-4}" width="${w+8}" height="${h+8}" rx="8" fill="#fff" stroke="#E3E6EA"/>`);
+    cnt.forEach((c,j)=>{if(!c)return;const mid=lo+(j+.5)*(hi-lo)/NB,bh=c/mx*(h-34);s.push(`<rect x="${(cx+j*bw+.5).toFixed(1)}" y="${(cy+h-14-bh).toFixed(1)}" width="${(bw-1).toFixed(1)}" height="${bh.toFixed(1)}" fill="${mid<0?C.red:C.grn}" opacity=".85"/>`);});
+    s.push(`<line x1="${cx}" y1="${cy+h-14}" x2="${cx+w}" y2="${cy+h-14}" stroke="${C.ink3}"/>`);
+    s.push(`<line x1="${Xs(0)}" y1="${cy+16}" x2="${Xs(0)}" y2="${cy+h-8}" stroke="${C.ink}" stroke-width="1.2"/>`);
+    for(const e of [m0-b0,m0+b0])s.push(`<line x1="${Xs(e)}" y1="${cy+16}" x2="${Xs(e)}" y2="${cy+h-8}" stroke="${C.nav}" stroke-width="1.3" stroke-dasharray="4 3"/>`);
+    s.push(`</g>`);
+    d.labels.push({sx:cx-2,sy:cy-22,t:`<b>${k+1}</b> ${n?Math.round(bad/n*100)+(NARROW?'%':'% interfere'):''}`,k:'hl'+(bad&&n?' bad':'')});});
+  d.okPct=n?Math.round(okn/n*100):null;
+  d.labels.push({sx:x0+w+gx/2,sy:y0+2*h+gy+12,t:`${n} of 1000 pairs. <b>${n?okn:0} go together.</b> Dashed: worst case band.`,k:'cap'});
+  return s.join('');}
+
+/* ---------- the four tabs ---------- */
+const lineup=(d,u)=>({...NOM});
+const TABS={
+terms:{name:'Terms',tag:'Nominal, tolerance, clearance and worst case on the yoke and V-block.',
+  beats:[['intro','Tolerance stack-up',2.6,'Why a yoke made to the drawing may not fit a V-block made to the drawing.'],
+    ['parts','Four fits',4.2,'The yoke drops over the V-block. Its feet ride in the side slots and its shoulders land over the top face. Four places have to fit, numbered 1 to 4.'],
+    ['nominal','Nominal',3.6,'Nominal is the size written on the drawing. On these drawings every fit is line to line at nominal: the clearance is exactly 0.'],
+    ['tol','Tolerance and limits',4.6,'Every dimension is ±0.1. A block drawn 60 wide can be made anywhere from 59.9 to 60.1. Those are its limits, and the tolerance is the 0.2 between them.'],
+    ['clear','Clearance and interference',4.6,'Clearance is the gap between mating parts. When it goes negative it is interference: the parts overlap and will not assemble. Fit 1 below swings between the two.'],
+    ['mmc','Worst case',4,'Maximum material condition (MMC) is the size with the most material: the widest block, the narrowest yoke. Worst case puts both parts at MMC at once. For fit 1 that is −0.2.']],
+  rules:[{t:'Read every fit as clearance: positive assembles, negative interferes.',ok:1},{t:'Find the worst case by putting each part at MMC.',ok:1},{t:'Design a fit line to line at nominal when parts carry a tolerance.'}],
+  ideas:['Nominal is the drawn size. Real parts land anywhere inside the limits.','Clearance can go negative. That is interference.','MMC is the most material: the biggest shaft or block, the smallest hole or opening.','Worst case is every dimension at its MMC at the same time.']},
+mc:{name:'Monte Carlo',tag:'A thousand random pairs, the way a shop makes them.',
+  beats:[['intro','A thousand builds',2.6,'Take random yokes and random blocks off the shelf and see how many go together.'],
+    ['pair','Random pairs',8,'Each pair takes one yoke and one block, every feature somewhere inside its ±0.1, most near nominal. The yoke settles onto the block and rattles in whatever room it has. Watch the fits flip between green and red.'],
+    ['build','Build 1000 pairs',7,'A Monte Carlo simulation builds many random assemblies and counts what happens. Each fit interferes in about half the pairs. A pair needs all four, so almost none go together.'],
+    ['spread','More dimensions, wider band',4.6,'Fit 4 chains five dimensions, so its worst case band is ±0.5, the widest. But builds rarely reach its ends: all five would have to be at their worst at once.'],
+    ['print','One print proves nothing',7.2,'The Woodruff School printer is specified at ±0.1 mm on every dimension, the same as these drawings. Each line to line fit is a coin flip, and the assembly needs all of them. If your one print went together, that is one pair, not evidence. Only a stack-up shows a design will assemble every time.'],
+    ['rule','Design to the worst case',3.6,'Every yoke must fit every block. So the design has to work at the worst case, not at nominal and not on average.']],
+  rules:[{t:'Design to the worst case when every pair must assemble.',ok:1},{t:'Back a manufacturability claim in your report with a stack-up analysis.',ok:1},{t:'Trust the average of the builds. Half the pairs can still fail.'},{t:'Claim a design is ready for manufacturing because your one print went together.'}],
+  ideas:['Monte Carlo: build many random assemblies and count the failures.','The school printer holds ±0.1 mm. Each line to line fit is a coin flip, and the whole assembly needs every fit.','Line to line at nominal scraps nearly every pair.','A long chain has a wide worst case band, but rarely reaches its ends.','A statistical stack-up (root sum square) estimates that narrower spread.']},
+stack:{name:'Stack-up',tag:'Add the dimensions around each fit.',
+  beats:[['intro','The stack-up',2.6,'Each fit is a chain of dimensions. Add them with their signs and you get the clearance and its worst case band.'],
+    ['f1','Fit 1: legs around the block',4.4,'Clearance = G − W. Two dimensions, each ±0.1, so the band is ±0.2.'],
+    ['f2','Fit 2: foot tips to slot floors',4.4,'Clearance = g − W + dL + dR. Each slot is its own feature, so both depths count. Four dimensions, band ±0.4.'],
+    ['f3','Fit 3: feet in both slots',5.4,'Clearance = h − f + locR − locL. The feet are one rigid part, but each slot is located from the block bottom on its own. If the left slot sits higher, one foot lands on its slot bottom while the other reaches the top of its slot. Four dimensions, band ±0.4.'],
+    ['f4','Fit 4: shoulders over the top face',5,'Clearance = S − f − H + locR + h, on whichever slot sits lower (here the right). Five dimensions, so the band is ±0.5. Every one of them moves the shoulders.'],
+    ['sum','Worst case band',3.6,'Worst case band = the sum of the tolerances in the chain, each times how often it appears. At nominal 0, every fit can go negative.']],
+  rules:[{t:'Walk the loop from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Count every feature in the loop, even two features under one callout, like the two slots.',ok:1},{t:'Leave a dimension out because it is on the other part.'}],
+  ideas:['Clearance = the dimensions that open the gap minus those that close it.','Worst case band = sum of |coefficient| x tolerance.','More dimensions in a chain means a wider band.','Fewer dimensions in a chain, or tighter ones, narrow it.']},
+fix:{name:'New nominals',tag:'Move nominals on both parts so every pair assembles.',
+  beats:[['intro','New nominals',2.6,'Keep ±0.1 on every dimension. Move the nominals so each fit is line to line at the worst case instead of at nominal.'],
+    ['n1','Fit 1: block 60 to 59.8',4,'Fit 1 can lose 0.2. Narrow the V-block by 0.2: W = 59.8. Now its worst case is exactly 0. The narrower block also gives fit 2 a head start of 0.2.'],
+    ['n2','Fit 2: slots 6 to 6.1',4,'Fit 2 can lose 0.4 and already has 0.2. Deepen each slot by 0.1: dL = dR = 6.1.'],
+    ['n3','Fit 3: foot 12 to 11.6',4.6,'Fit 3 can lose 0.4. Make the foot 0.4 thinner: f = 11.6. That room is what lets the rigid yoke land in two slots that sit at different heights.'],
+    ['n4','Fit 4: shoulder 36 to 36.1',4.6,'With the 11.6 foot, fit 4 sits at +0.4 nominal and can lose 0.5. Raise the shoulder 0.1: S = 36.1. Its worst case is now 0.'],
+    ['verify','1000 builds again',6,'Same ±0.1, same shop, new nominals. Every one of the 1000 pairs goes together, with room for the yoke to rattle.'],
+    ['done','The changes',5,'Two changes on the V-block, two on the yoke. Clearance belongs to the fit, so the designer chooses which part gives it up. Every dimension keeps ±0.1, and every pair assembles.']],
+  rules:[{t:'Keep the tolerance and move the nominal until the worst case is line to line.',ok:1},{t:'Put the change on the part you control. A purchased or shared part usually keeps its drawing.',ok:1},{t:'Tighten every tolerance to make a bad nominal work. It costs more to make.'}],
+  ideas:['New nominal = old nominal + the worst case shortfall.','Fit 4 shares the foot height with fit 3, so fix fit 3 first.','Line to line at worst case is the minimum. Add margin if the parts must slide.','These are the new nominals for the A1 V-Block assembly.'],
+  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'d',t:'Slot depth d, both slots',min:5.8,max:6.3,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'}};
+
+function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
+  if(tab==='terms'){
+    if(id==='intro'){d.lift=60*(1-ease(seg(u,.2,1)));d.gaps=0;d.marks=0;}
+    if(id==='parts'){d.lift=Math.max(0,30*(1-ease(seg(u,0,.35))));d.hl=u<.4?null:Math.min(3,Math.floor((u-.4)/.15));d.gaps=u>.35;
+      d.labels.push({sx:575,sy:170,t:FITS[d.hl??0].n,k:'eq',show:u>.4});}
+    if(id==='nominal'){d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];d.labels.push({sx:575,sy:170,t:'Fit 1 = G − W = 60.00 − 60.00 = 0.00',k:'eq'});d.hl=0;}
+    if(id==='tol'){const w=60+T*Math.sin(2*Math.PI*u*1.5);d.v.W=w;d.dims=[{id:'W',c:C.blkS}];d.hl=0;
+      d.labels.push({sx:575,sy:170,t:`Block width ${fmt(w,3)}, inside 59.90 to 60.10`,k:'eq'});}
+    if(id==='clear'){const s=Math.sin(2*Math.PI*u);d.v.W=60+.1*s;d.v.G=60-.08*s;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
+      const c=fitv(d.v,0);d.labels.push({sx:575,sy:170,t:`Fit 1 = ${fmt(d.v.G,2)} − ${fmt(d.v.W,2)} = <b style="color:${c<0?C.red:C.grn}">${sgn(c)}</b> ${c<0?'interference':'clearance'}`,k:'eq'});}
+    if(id==='mmc'){const k=ease(seg(u,.1,.6));d.v.W=60+.1*k;d.v.G=60-.1*k;d.hl=0;d.dims=[{id:'W',c:C.blkS},{id:'G',c:C.ykS}];
+      d.labels.push({sx:575,sy:170,t:`MMC: block 60.10, yoke 59.90. Fit 1 = <b style="color:${C.red}">${sgn(fitv(d.v,0))}</b>`,k:'eq'});}
+    d.rule=id==='clear'?0:id==='mmc'?1:id==='nominal'?2:-1;}
+  if(tab==='mc'){const data=runs('old',NOM);
+    if(id==='intro'){d.gaps=1;}
+    if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:170,t:`Random pair ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'goes together':'does not go together'}</b>`,k:'eq'});}
+    if(id==='print'){const i=Math.min(5,Math.floor(u*6)),v=pair(NOM,rng(300+i));d.v=v;d.ps=settle(v,u*6*2*Math.PI);const ok=d.ps.p.ok;
+      d.labels.push({sx:575,sy:170,t:`Print ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'it went together':'it did not go together'}</b>`,k:'eq'});
+      d.labels.push({sx:575,sy:240,t:'One print is one sample. Only a stack-up<br>shows every print will assemble.',k:'eq'});}
+    if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
+      d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v={...NOM};
+      if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit fails about half the time. Only <b>${d.okPct}%</b> of pairs go together.`,k:'eq',show:u>.85});
+      if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
+    d.rule=id==='rule'?0:id==='print'?3:-1;}
+  if(tab==='stack'){const ids=['f1','f2','f3','f4'],k=ids.indexOf(id);
+    if(k>=0){d.hl=k;d.dims=Object.entries(FITS[k].c).map(([dim,c])=>({id:dim,c:c>0?C.grn:C.red}));
+      const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${Math.abs(c)>1?Math.abs(c):''}${SYM[dim]}`).join('');
+      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} = ${terms}<br>band ±${fmt(band(k),1)}`,k:'eq'});
+      d.labels.push({sx:578,sy:235,t:'<i style="background:#1E9E5A"></i>opens the gap&ensp;<i style="background:#D62828"></i>closes it',k:'key'});}
+    if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Bands: fit 1 ±0.2, fit 2 ±0.4, fit 3 ±0.4, fit 4 ±0.5',k:'eq'});}
+    d.rule=k===1?1:k===3?0:-1;}
+  if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4'],k=steps.indexOf(id),dims=['W','d','f','S'];
+    const cur={...NOM};for(let j=0;j<4;j++){if(k>j||id==='verify'||id==='done')cur[dims[j]]=NEW[dims[j]];else if(k===j)cur[dims[j]]=lerp(NOM[dims[j]],NEW[dims[j]],ease(seg(u,.15,.7)));}
+    if(man&&(id==='verify'||id==='done'))for(const q of dims)cur[q]=man[q];
+    cur.dR=cur.d;
+    d.nom=cur;d.v={...cur};
+    if(k>=0){d.hl=k;d.dims=dims[k]==='d'?[{id:'d',c:C.op},{id:'dR',c:C.op}]:[{id:dims[k],c:C.op}];const c0=fitv(cur,k),b=band(k);
+      /* show the worst case pair for this fit: every dimension at the limit that closes the gap */
+      d.v={...cur};for(const [dim,c] of Object.entries(FITS[k].c))d.v[dim]=cur[dim]-Math.sign(c)*T*ease(seg(u,.75,.95));
+      d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});}
+    if(id==='verify'){const key=man?'m'+dims.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
+      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
+    if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
+    d.rule=id==='done'?1:k>=0?0:-1;}
+  if(id==='intro'){d.marks=0;}
+  if(!d.ps)d.ps=settle(d.v);}
+
+/* ---------- player ---------- */
+const sv=$('sv'),ov=$('ov');
+const TABORDER=['terms','mc','stack','fix'];
+for(const k of TABORDER)TABS[k].beats[0][2]+=2;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur='terms',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1;
+const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
+  pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
+  replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
+function buildTabs(){$('tabs').innerHTML=TABORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${TABS[k].name}</button>`).join('');}
+function buildFeature(){const F=TABS[cur];buildTabs();
+  $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
+  $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
+  $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}" value="${NEW[q.id]}">`).join('');lastBi=-1;}
+function render(d){
+  NARROW=$('draw').clientWidth<560;
+  const Wd=$('draw').clientWidth,Ht=$('draw').clientHeight,k=Math.min(Wd/900,Ht/600),ox=(Wd-900*k)/2,oy=(Ht-600*k)/2;
+  const sh=d.intro?1-(d.introK||0):0;
+  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(-30*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
+  let html='';
+  for(const lb of d.labels){if(lb.show===false)continue;const x=ox+lb.sx*k,y=oy+lb.sy*k;
+    const st=lb.col?`color:${lb.col}`:'';html+=`<div class="lb ${lb.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${st}">${lb.t}</div>`;}
+  if(d.table){html+=`<div class="tbl"><table><caption>New nominals, every dimension ±0.1</caption><thead><tr><th>Part</th><th>Dimension</th><th>Was</th><th>Now</th></tr></thead><tbody>
+    ${[['W','V-block','Block width'],['d','V-block','Slot depth, both slots'],['f','Yoke','Foot height'],['S','Yoke','Foot bottom to shoulder']].map(([q,pt,n])=>`<tr><td>${pt}</td><td>${n} (${q})</td><td>${fmt(NOM[q],1)}</td><td><b>${fmt(d.vals[q],2).replace(/0$/,'')}</b></td></tr>`).join('')}</tbody></table></div>`;}
+  if(d.ex&&bi>0)html+=`<div class="exn">Tolerances drawn ${d.ex}× actual</div>`;
+  if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
+  ov.innerHTML=html;
+  const fv=FITS.map((_,i)=>fitp(d.v,i));
+  const pp=d.ps.p;$('tree').innerHTML=FITS.map((F,i)=>`<li class="${d.hl==null||d.hl===i?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],3)}</b></li>`).join('')+
+    `<li class="act tot"><span class="fn" style="background:${pp.ok?C.grn:C.red}">${pp.ok?'\u2713':'\u00d7'}</span>Goes together<b style="color:${pp.ok?C.grn:C.red}">${pp.ok?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
+function syncUI(d){const F=TABS[cur],B=F.beats[bi];
+  if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
+  [...$('rules').children].forEach((li,i)=>li.classList.toggle('on',d.rule===i));
+  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*cl(t/B[2]))+'%');
+  if(d.vals&&!man)for(const q in d.vals){const el=$('s_'+q);if(el){el.value=d.vals[q];$('o_'+q).textContent=fmt(d.vals[q],2);}}
+  if(cur==='fix'&&d.vals){const data=runs(man?'m'+['W','d','f','S'].map(q=>d.vals[q]).join():'new',{...NOM,...d.vals});const bad=data.filter(r=>!r.ok).length;
+    $('tryres').innerHTML=`<b>${bad===0?'All 1000 pairs go together.':bad+' of 1000 pairs do not go together.'}</b> Worst cases: ${FITS.map((_,k)=>sgn(fitv({...NOM,...d.vals},k)-band(k))).join(', ')}`;}
+  const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
+function draw(){const F=TABS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={labels:[],rule:-1};
+  pose(cur,B[0],u,d,man);if(bi===0){const k=RM?0:ease(seg(u,.78,1));d.intro={t:F.name==='Terms'?'Tolerance stack-up':F.beats[0][1],s:F.tag,op:(RM?1:ease(seg(u,0,.2)))*(1-k)};d.introK=k;}
+  render(d);syncUI(d);}
+function go(i){const n=TABS[cur].beats.length;bi=cl(i,0,n-1);t=RM?TABS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
+let last=performance.now();
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=TABS[cur],B=F.beats[bi];
+  if(playing){t+=dt;if(t>=B[2]){if(auto&&bi<F.beats.length-1)go(bi+1);else if(auto){if(t>=B[2]+3)setFeat(TABORDER[(TABORDER.indexOf(cur)+1)%TABORDER.length]);}else{t=B[2];playing=false;}}dirty=true;}
+  if(dirty){dirty=false;try{draw();}catch(e){console.error(e);}}requestAnimationFrame(tick);}
+function setFeat(k){if(!TABS[k])return;cur=k;man=null;buildFeature();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.k);});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(b){man=null;go(+b.dataset.i);}});
+$('next').onclick=()=>{man=null;go(bi+1);};$('back').onclick=()=>{man=null;go(bi-1);};
+$('play').onclick=()=>{const F=TABS[cur],B=F.beats[bi];if(playing)playing=false;else if(bi===F.beats.length-1&&t>=B[2]){man=null;go(0);}else{if(t>=B[2])go(bi+1);else playing=true;}dirty=true;};
+$('auto').onchange=e=>{auto=e.target.checked;if(auto&&!playing)playing=true;dirty=true;};
+$('sl').addEventListener('input',()=>{const F=TABS[cur];man={};for(const el of $('sl').querySelectorAll('input')){man[el.dataset.id]=+el.value;$('o_'+el.dataset.id).textContent=fmt(+el.value,2);}
+  const tf=F.beats.findIndex(b=>b[0]===F.tryFrom);if(bi!==tf)bi=tf;playing=false;t=F.beats[bi][2];dirty=true;});
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;if((e.key==='f'||e.key==='F')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){fsToggle&&fsToggle();return;}if(e.key==='ArrowRight'){man=null;go(bi+1);e.preventDefault();}else if(e.key==='ArrowLeft'){man=null;go(bi-1);e.preventDefault();}else if(e.key===' '){$('play').click();e.preventDefault();}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(TABS[k]&&k!==cur)setFeat(k);});
+const root=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let fsToggle=null;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=false;
+  fsToggle=()=>{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}};
+  $('fs').addEventListener('click',fsToggle);
+  const fsSync=()=>{const on=!!fsEl();$('fsl').textContent=on?'Exit full screen':'Full screen';dirty=true;};
+  document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);}
+new ResizeObserver(()=>{dirty=true;}).observe($('draw'));
+const h0=location.hash.slice(1);cur=TABS[h0]?h0:'terms';buildFeature();go(0);requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
