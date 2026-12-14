@@ -681,7 +681,7 @@ function yokeDraw(F, v) {
   F.datum(xL, -46, -1, 0, xL - 10, -46, 'B');
   F.line(xL, yb, xL - 14, yb, C.gray, .8); F.datum(xL - 9, yb, 0, -1, xL - 9, yb - 3.5, 'A');
   const lab = (x, y, n) => { F.o.push(`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="10" fill="${C.navy}"/><text x="${F.X(x)}" y="${F.Y(y) + 4.5}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>`); };
-  lab(45, (stR + top) / 2, 1); lab(xR - 12, (sbR + stR) / 2, 2); lab(45, sbR + 2, 3); lab(45, top + 4, 4);
+  lab(45, -12, 1); lab(18, -30, 2); lab(45, -34, 3); lab(45, 4, 4);   // fixed at the nominal geometry so the numbers hold still
 }
 
 LIB.push({id: 'shaft', level: 2, title: 'Shaft in a hole', type: 'chain',
