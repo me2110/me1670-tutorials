@@ -97,6 +97,7 @@ html:fullscreen .wrap{max-width:none}
 .below h2{font-size:15px;font-weight:650;margin:0 0 8px}
 .below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
 #sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 32px}
+.sg{min-width:0}
 .below>.note{grid-column:1/-1;margin:0}
 .rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
 .rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
@@ -757,7 +758,7 @@ function buildFeature(){const F=FEATS[cur];buildTabs();
   $('rulesh').textContent=F.rulesTitle;
   $('rules').innerHTML=F.rules.map(r=>`<li class="${r.k==='av'?'av':r.ok?'':'no'}">${r.k==='av'?'<b class="nv av">AVOID</b>':r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
   $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
-  $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}">`).join('');
+  $('sl').innerHTML=(F.sliders||[]).map(q=>`<div class="sg"><label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}"></div>`).join('');
   $('flowh').textContent=F.chart.title;$('flow').innerHTML=chartSVG(F.chart);flowEl=$('flow').firstChild;
   $('load').textContent=F.svg?'':'Loading the 3D view';lastBi=-1;}
 const dec=id=>{const q=(FEATS[cur].sliders||[]).find(s=>s.id===id);return q&&q.step<1?(q.step%.5?2:1):0;};
