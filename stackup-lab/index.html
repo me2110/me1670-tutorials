@@ -535,7 +535,7 @@ LIB.push({id: 'yokeintro', level: 2, title: 'Yoke on V-block: a thousand builds'
     const tilesNow = () => {
       const pp = placeYoke(st.v), gc = pp.ok ? 'var(--grn)' : 'var(--red)';
       document.getElementById('rs').innerHTML = Y.results.map((R, k) => { const x = YFIT(k, st.v), [c, w] = verdict(R, x);
-        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 3)}</div><div class="k">${w}</div></div>`; }).join('') +
+        return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${sg(x, 2)}</div><div class="k">${w}</div></div>`; }).join('') +
         `<div style="border-color:${gc}"><div class="k">The pair</div><div class="n" style="color:${gc}">${pp.ok ? 'goes together' : 'does not fit'}</div><div class="k">${pp.ok ? 'side to side play ' + f(Math.max(0, pp.ehi - pp.elo), 2) : 'no spot clears every face'}</div></div>`;
       document.getElementById('lab').textContent = st.label; fig();
     };
