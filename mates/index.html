@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mates explainer</title>
-<meta name="claude:search" content="An animated, step-through explainer of three SolidWorks assembly mates for an engineering graphics course. Angle on two chain links on a pin, with Flip dimension and a changed value. Parallel on a block over a base plate, showing what stays free and how Coincident and Distance set the gap. Width on a tab in a clevis slot, compared with a Right Plane coincident mate when clearance changes and when the slot is off center. Live sliders for the angle, gap and slot size.">
+<meta name="claude:search" content="An animated, step-through explainer of three SolidWorks assembly mates for an engineering graphics course. Angle on two chain links on a pin, mated by the plane through the center of each link, with Flip dimension and a changed value. Parallel on a block over a base plate, showing what stays free and how Coincident and Distance set the gap. Width on a tab in a clevis slot, compared with a Right Plane coincident mate when clearance changes and when the slot is off center. Live sliders for the angle, gap and slot size.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
 <style>
@@ -194,8 +194,8 @@ function arrow(d,key,a,b,op=1){if(op<.02)return;const A=new THREE.Vector3(...a),
   d.meshes.push({key:'cone',build:()=>new THREE.ConeGeometry(1,3,18),color:C.op,op,mat:m,top:1});}
 function twoWay(d,key,c,v,op=1){arrow(d,key+'a',c,[c[0]+v[0],c[1]+v[1],c[2]+v[2]],op);arrow(d,key+'b',c,[c[0]-v[0],c[1]-v[1],c[2]-v[2]],op);}
 /* a reference plane: rectangle given by 4 corners */
-function refPlane(d,key,P,op,col=C.ink3,name,lp){if(op<.02)return;
-  d.meshes.push({key:key+':pf:'+P.flat().map(x=>x.toFixed(1)),basic:1,build:()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...P[0],...P[1],...P[2],...P[0],...P[2],...P[3]],3));return g;},color:col,op:.08*op});
+function refPlane(d,key,P,op,col=C.ink3,name,lp,fo=.08){if(op<.02)return;
+  d.meshes.push({key:key+':pf:'+P.flat().map(x=>x.toFixed(1)),basic:1,build:()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...P[0],...P[1],...P[2],...P[0],...P[2],...P[3]],3));return g;},color:col,op:fo*op});
   poly3(d,key+':pl',[...P,P[0]],col,1.4,op);if(name&&op>.5)d.labels.push({p:lp||P[3],t:name,k:'pl',dx:6,dy:4});}
 const fx1=x=>(Math.abs(x)<.05?0:x).toFixed(1);
 
@@ -206,22 +206,22 @@ const AN=(()=>{const L=40,R=7,T=4,rh=3;
     return [P,circle(rh,32,0,0).reverse(),circle(rh,32,L,0).reverse()];})();
   const PIN=[circle(rh-.05,32)];
   const beats=[
-    ['intro','Angle mate',2.6,'Angle holds two faces or axes at the angle you type. Step through it on two links of a chain.'],
-    ['free','One turn left',4,'Link 2 sits on the pin with Concentric and Coincident mates. It still has one degree of freedom: it can turn about the pin.'],
-    ['select','Select a face on each part',3,'Select a flat side face of Link 1 (teal) and the matching face of Link 2 (orange). Faces that move with each link keep the angle tied to the parts.'],
-    ['mate','Type the angle',3.4,'Type 120 degrees. Link 2 turns until the two faces are 120 degrees apart. The last free turn is gone.'],
-    ['flip','Flip dimension',3.6,'120 degrees fits two positions, one on each side of Link 1. Flip dimension picks the side.'],
-    ['value','Change the value',6,'Change the angle and the assembly moves with it. A CSWA problem does exactly this, then asks you to measure again.'],
-    ['done','Fully defined',3,'Link 2 is fully defined. Dragging it does nothing, and changing the value is the only way to move it.']];
+    ['intro','Angle mate',2.6,'The Angle mate holds two planes at the value of its Angle parameter. This example uses two links of a chain on a pin.'],
+    ['free','One rotation remains',4,'Concentric1 and Coincident1 locate Link 2 on the pin. One degree of freedom remains, rotation about the pin axis.'],
+    ['select','Select a plane on each part',3,'In the Mate PropertyManager, select the Front Plane of Link 1 (teal) and the Front Plane of Link 2 (orange). Each plane passes through the center of its link and through the axes of both pin holes.'],
+    ['mate','Set the Angle parameter',3.4,'Click Angle and set the parameter to 120°. Link 2 rotates until the two planes are 120° apart. Rotation about the pin is now constrained.'],
+    ['flip','Flip Dimension',3.6,'An angle of 120° is satisfied by two positions, one on each side of Link 1. Flip Dimension selects the position the mate uses.'],
+    ['value','Edit the parameter',6,'Double-click Angle1 in the FeatureManager design tree, edit the value and rebuild (Ctrl+B). Link 2 moves to the new angle. CSWA problems use this sequence, then ask for a new measurement.'],
+    ['done','Fully defined',3,'Link 2 is fully defined and cannot be dragged. The Angle1 parameter is the only control over its position.']];
   const tree=[{n:'Concentric1',a:'free',ic:'conc'},{n:'Coincident1',a:'free',ic:'coin'},{n:'Angle1',a:'mate',ic:'ang'}];
-  const rules=[{t:'Select two planar faces, planes, straight edges or axes, one on each part.',ok:1},
-    {t:'Pick faces that move with each part, so the angle follows the parts.',ok:1},
-    {t:'Use Flip dimension when the part lands on the wrong side.',ok:1},
-    {t:'Drag a part to an angle by eye. It moves the next time anything changes.'},
+  const rules=[{t:'Select one plane on each part, such as the Front Plane through the center of each link.',ok:1},
+    {t:'Select planes in place of faces. A face mate fails when a feature edit replaces the selected face. Feature edits do not rebuild planes.',ok:1},
+    {t:'Use Flip Dimension to move the part to the other side of the reference.',ok:1},
+    {t:'Position a part at an angle by dragging it. A dragged position is not controlled and changes when other parts move.'},
     {t:'Use Fix to hold a part at an angle.'}];
-  const ideas=['Angle removes 1 degree of freedom, the turn that changes the angle.','The same value fits two positions. Flip dimension picks the side.','Change the value and the assembly moves. Then measure again.','Perpendicular is an Angle mate set to 90 degrees.'];
+  const ideas=['Angle removes 1 degree of freedom, the rotation that changes the angle.','A plane through the center of each link is unaffected by edits to the link features. A side face can be replaced by an edit.','Every Angle value is satisfied by two positions. Flip Dimension selects one.','Editing the Angle parameter moves the assembly. Measure again after each change.','Perpendicular is equivalent to an Angle mate with the parameter set to 90°.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
-  function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-54,-2,-47],[48,10,44]];
+  function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-54,-2,-47],[48,13,44]];
     let phi=60,flip=1,arcOp=0,selOp=0,dof='';
     const swing=60+38*Math.sin(TAU*1.25*u);
     if(i<=1){phi=i===1?swing:60;dof=i===1?'<b>Link 2:</b> 1 turn free':'';}
@@ -236,7 +236,11 @@ const AN=(()=>{const L=40,R=7,T=4,rh=3;
     solid(d,'l1',LINK,0,T,M1);solid(d,'l2',LINK,0,T,M2,{color:C.move});
     solid(d,'p0',PIN,-1.5,2*T+1.5,UP,{color:C.pin});solid(d,'p1',PIN,-1.5,T+1.5,mul(UP,TR(-L,0,0)),{color:C.pin});
     solid(d,'p2',PIN,T-1.5,2*T+1.5,mul(UP,RZ(phi*D2R),TR(L,0,0)),{color:C.pin});
-    sideFace(d,'s1',LINK[0],0,0,T,M1,C.selF,selOp);sideFace(d,'s2',LINK[0],0,0,T,M2,C.selM,selOp);
+    /* each link's Front Plane: local y=0, through the center of the link and both pin holes */
+    const fp=M=>[pt(M,-R-5,0,-4),pt(M,L+R+5,0,-4),pt(M,L+R+5,0,T+4),pt(M,-R-5,0,T+4)];
+    const nm=i>=2&&i<=3;
+    refPlane(d,'fp1',fp(M1),selOp,C.selF,nm?'Front Plane (Link 1)':'',pt(M1,-R-5,0,T+4),.2);
+    refPlane(d,'fp2:'+phi.toFixed(2),fp(M2),selOp,C.selM,nm?'Front Plane (Link 2)':'',pt(M2,L+R+5,0,T+4),.2);
     if(i>=1){d.labels.push({p:pt(M1,L*.2,-R-2,0),t:'Link 1 (fixed)',k:'ft',dy:18});d.labels.push({p:pt(M2,L*.62,R+2,T),t:'Link 2',k:'ft',dy:-16});}
     if(arcOp>.02){const r=17,z=2*T+.3,a0=phi>=0?phi*D2R:-Math.PI,a1=phi>=0?Math.PI:phi*D2R,n=40,P=[];
       for(let k=0;k<=n;k++){const a=lerp(a0,a1,k/n);P.push(pt(UP,r*Math.cos(a),r*Math.sin(a),z));}
@@ -244,9 +248,9 @@ const AN=(()=>{const L=40,R=7,T=4,rh=3;
       poly3(d,'r1',[pt(UP,0,0,z),pt(UP,-r-4,0,z)],C.op,1.2,arcOp*.8,{top:1});poly3(d,'r2',[pt(UP,0,0,z),pt(UP,(r+4)*Math.cos(phi*D2R),(r+4)*Math.sin(phi*D2R),z)],C.op,1.2,arcOp*.8,{top:1});
       const am=(a0+a1)/2;d.labels.push({p:pt(UP,(r+9)*Math.cos(am),(r+9)*Math.sin(am),z),t:'Angle1 = '+Math.round(180-Math.abs(phi))+'°',k:'op'});}
     if(i===1){const r=30,P=[];for(let k=0;k<=24;k++){const a=(22+116*k/24)*D2R;P.push(pt(UP,r*Math.cos(a),r*Math.sin(a),2*T+1));}poly3(d,'swa',P,C.op,2,.9,{top:1});d.labels.push({p:pt(UP,r+8,r*.9,2*T+1),t:'Turns about the pin',k:'op'});}
-    if(i===4&&u>.4&&u<.7)d.labels.push({p:pt(UP,-L*.55,R+16,0),t:'Flip dimension',k:'op'});
+    if(i===4&&u>.4&&u<.7)d.labels.push({p:pt(UP,-L*.55,R+16,0),t:'Flip Dimension',k:'op'});
   }
-  return {name:'Angle',tag:'Holds two faces at the angle you type.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
+  return {name:'Angle',tag:'Holds two planes at a specified angle.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
     sliders:[{id:'ang',t:'Angle1 (degrees)',min:60,max:175,step:1}],tryFrom:'value'};})();
 
 /* ================= PARALLEL: a block over a base plate ================= */
