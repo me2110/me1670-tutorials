@@ -152,7 +152,7 @@ const sgn=(x,n=2)=>(x>=5e-7?'+':'')+fmt(x,n);
 const T=0.1;
 /* Yoke on V-block, from the A1 drawings (Stack-Up Lab, Level 2). Every dimension ±0.1. */
 const NOM={G:60,g:48,f:12,S:36,W:60,d:6,h:12,loc:24,H:60};
-const NEW={...NOM,G:60.2,g:48.4,f:11.8,S:36.3};
+const NEW={...NOM,W:59.8,d:6.1,f:11.8,S:36.3};
 const DIM={G:'Yoke 60 between the legs',g:'Yoke 48 between the foot tips',f:'Yoke foot height 12',S:'Yoke 36, foot bottom to shoulder',
   W:'Block width 60',d:'Block slot depth 6',h:'Block slot height 12',loc:'Block slot location 24',H:'Block height 60'};
 const FITS=[{n:'Legs around the block',c:{G:1,W:-1}},{n:'Foot tips to slot floors',c:{g:1,W:-1,d:2}},{n:'Foot in the slot',c:{h:1,f:-1}},{n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,loc:1,h:1}}];
@@ -168,7 +168,7 @@ const S=5.0,OX=300,OY=212;
 let NARROW=false;
 const X=x=>OX+x*S,Y=y=>OY-y*S;
 function geo(v,ex,lift=0){const q={};for(const k in v)q[k]=NOM[k]+(v[k]-NOM[k])*ex;
-  const xL=-30,yb=-60,top=yb+q.H,sb=yb+q.loc,st=sb+q.h,xR=xL+q.W,flL=xL+q.d,flR=xR-q.d,Vc=xL+30,Cx=0;
+  const xL=-q.W/2,yb=-60,top=yb+q.H,sb=yb+q.loc,st=sb+q.h,xR=xL+q.W,flL=xL+q.d,flR=xR-q.d,Vc=0,Cx=0;
   const yl=Cx-q.G/2,yr=Cx+q.G/2,ft=st+lift,fb=ft-q.f,tl=Cx-q.g/2,tr=Cx+q.g/2,sh=fb+q.S;
   return {q,xL,yb,top,sb,st,xR,flL,flR,Vc,Cx,yl,yr,ft,fb,tl,tr,sh};}
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
@@ -256,17 +256,17 @@ stack:{name:'Stack-up',tag:'Add the dimensions around each fit.',
     ['sum','Worst case band',3.6,'Worst case band = the sum of the tolerances in the chain, each times how often it appears. At nominal 0, every fit can go negative.']],
   rules:[{t:'Walk the loop from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Count a dimension once for every time it appears in the loop.',ok:1},{t:'Leave a dimension out because it is on the other part.'}],
   ideas:['Clearance = the dimensions that open the gap minus those that close it.','Worst case band = sum of |coefficient| x tolerance.','More dimensions in a chain means a wider band.','Fewer dimensions in a chain, or tighter ones, narrow it.']},
-fix:{name:'New nominals',tag:'Move the yoke so every pair assembles.',
+fix:{name:'New nominals',tag:'Move nominals on both parts so every pair assembles.',
   beats:[['intro','New nominals',2.6,'Keep ±0.1 on every dimension. Move the nominals so each fit is line to line at the worst case instead of at nominal.'],
-    ['n1','Fit 1: legs 60 to 60.2',4,'Fit 1 can lose 0.2. Open the yoke legs by 0.2: G = 60.2. Now the worst case is exactly 0.'],
-    ['n2','Fit 2: tips 48 to 48.4',4,'Fit 2 can lose 0.4. Spread the foot tips by 0.4: g = 48.4.'],
+    ['n1','Fit 1: block 60 to 59.8',4,'Fit 1 can lose 0.2. Narrow the V-block by 0.2: W = 59.8. Now its worst case is exactly 0. The narrower block also gives fit 2 a head start of 0.2.'],
+    ['n2','Fit 2: slots 6 to 6.1',4,'Fit 2 can lose 0.4 and already has 0.2. Deepen each slot by 0.1, which counts twice: d = 6.1.'],
     ['n3','Fit 3: foot 12 to 11.8',4,'Fit 3 can lose 0.2. Make the foot 0.2 thinner: f = 11.8.'],
     ['n4','Fit 4: shoulder 36 to 36.3',4.6,'With the thinner foot, fit 4 sits at +0.2 nominal and can lose 0.5. Raise the shoulder 0.3: S = 36.3. Its worst case is now 0.'],
     ['verify','1000 builds again',6,'Same ±0.1, same shop, new nominals. Every one of the 1000 pairs assembles in all four fits.'],
-    ['done','The changes',5,'All four changes go on the yoke. The V-block keeps its drawing. Every dimension keeps ±0.1, and every pair assembles.']],
-  rules:[{t:'Keep the tolerance and move the nominal until the worst case is line to line.',ok:1},{t:'Change the part that is easiest to change. Here that is the yoke, so the V-block drawing stays.',ok:1},{t:'Tighten every tolerance to make a bad nominal work. It costs more to make.'}],
+    ['done','The changes',5,'Two changes on the V-block, two on the yoke. Clearance belongs to the fit, so the designer chooses which part gives it up. Every dimension keeps ±0.1, and every pair assembles.']],
+  rules:[{t:'Keep the tolerance and move the nominal until the worst case is line to line.',ok:1},{t:'Put the change on the part you control. A purchased or shared part usually keeps its drawing.',ok:1},{t:'Tighten every tolerance to make a bad nominal work. It costs more to make.'}],
   ideas:['New nominal = old nominal + the worst case shortfall.','Fit 4 shares the foot height with fit 3, so fix fit 3 first.','Line to line at worst case is the minimum. Add margin if the parts must slide.','These are the new nominals for the A1 V-Block assembly.'],
-  sliders:[{id:'G',t:'Yoke legs G',min:59.8,max:60.4,step:.05},{id:'g',t:'Foot tips g',min:47.8,max:48.6,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'}};
+  sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'d',t:'Slot depth d',min:5.8,max:6.3,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'}};
 
 function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
@@ -299,7 +299,7 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.labels.push({sx:578,sy:235,t:'<i style="background:#1E9E5A"></i>opens the gap&ensp;<i style="background:#D62828"></i>closes it',k:'key'});}
     if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Bands: fit 1 ±0.2, fit 2 ±0.4, fit 3 ±0.2, fit 4 ±0.5',k:'eq'});}
     d.rule=k===1?1:k===3?0:-1;}
-  if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4'],k=steps.indexOf(id),dims=['G','g','f','S'];
+  if(tab==='fix'){d.ex=15;const steps=['n1','n2','n3','n4'],k=steps.indexOf(id),dims=['W','d','f','S'];
     const cur={...NOM};for(let j=0;j<4;j++){if(k>j||id==='verify'||id==='done')cur[dims[j]]=NEW[dims[j]];else if(k===j)cur[dims[j]]=lerp(NOM[dims[j]],NEW[dims[j]],ease(seg(u,.15,.7)));}
     if(man&&(id==='verify'||id==='done'))for(const q of dims)cur[q]=man[q];
     d.nom=cur;d.v={...cur};
@@ -308,8 +308,8 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
       d.v={...cur};for(const [dim,c] of Object.entries(FITS[k].c))d.v[dim]=cur[dim]-Math.sign(c)*T*ease(seg(u,.75,.95));
       d.labels.push({sx:575,sy:170,t:`Fit ${k+1} nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`,k:'eq'});}
     if(id==='verify'){const key=man?'m'+dims.map(q=>cur[q]).join():'new';const data=runs(key,cur);const n=man?1000:Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));
-      d.svgx=hists(d,data,n);d.vals={G:cur.G,g:cur.g,f:cur.f,S:cur.S};}
-    if(id==='done'){d.table=1;d.vals={G:cur.G,g:cur.g,f:cur.f,S:cur.S};}
+      d.svgx=hists(d,data,n);d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
+    if(id==='done'){d.table=1;d.vals={W:cur.W,d:cur.d,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
   if(id==='intro'){d.marks=0;}}
 
@@ -337,8 +337,7 @@ function render(d){
   for(const lb of d.labels){if(lb.show===false)continue;const x=ox+lb.sx*k,y=oy+lb.sy*k;
     const st=lb.col?`color:${lb.col}`:'';html+=`<div class="lb ${lb.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${st}">${lb.t}</div>`;}
   if(d.table){html+=`<div class="tbl"><table><caption>New nominals, every dimension ±0.1</caption><thead><tr><th>Part</th><th>Dimension</th><th>Was</th><th>Now</th></tr></thead><tbody>
-    ${[['G','Between the legs'],['g','Between the foot tips'],['f','Foot height'],['S','Foot bottom to shoulder']].map(([q,n])=>`<tr><td>Yoke</td><td>${n} (${q})</td><td>${fmt(NOM[q],1)}</td><td><b>${fmt(d.vals[q],2).replace(/0$/,'')}</b></td></tr>`).join('')}
-    <tr><td>V-block</td><td>All dimensions</td><td colspan="2">No change</td></tr></tbody></table></div>`;}
+    ${[['W','V-block','Block width'],['d','V-block','Slot depth, each'],['f','Yoke','Foot height'],['S','Yoke','Foot bottom to shoulder']].map(([q,pt,n])=>`<tr><td>${pt}</td><td>${n} (${q})</td><td>${fmt(NOM[q],1)}</td><td><b>${fmt(d.vals[q],2).replace(/0$/,'')}</b></td></tr>`).join('')}</tbody></table></div>`;}
   if(d.ex&&bi>0)html+=`<div class="exn">Tolerances drawn ${d.ex}× actual</div>`;
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
   ov.innerHTML=html;
@@ -349,7 +348,7 @@ function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   [...$('rules').children].forEach((li,i)=>li.classList.toggle('on',d.rule===i));
   [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*cl(t/B[2]))+'%');
   if(d.vals&&!man)for(const q in d.vals){const el=$('s_'+q);if(el){el.value=d.vals[q];$('o_'+q).textContent=fmt(d.vals[q],2);}}
-  if(cur==='fix'&&d.vals){const data=runs(man?'m'+['G','g','f','S'].map(q=>d.vals[q]).join():'new',{...NOM,...d.vals});const bad=data.filter(r=>r.some(x=>x<-1e-9)).length;
+  if(cur==='fix'&&d.vals){const data=runs(man?'m'+['W','d','f','S'].map(q=>d.vals[q]).join():'new',{...NOM,...d.vals});const bad=data.filter(r=>r.some(x=>x<-1e-9)).length;
     $('tryres').innerHTML=`<b>${bad===0?'All 1000 pairs assemble.':bad+' of 1000 pairs fail.'}</b> Worst cases: ${FITS.map((_,k)=>sgn(fitv({...NOM,...d.vals},k)-band(k))).join(', ')}`;}
   const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
 function draw(){const F=TABS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={labels:[],rule:-1};
