@@ -243,9 +243,10 @@ mc:{name:'Monte Carlo',tag:'A thousand random pairs, the way a shop makes them.'
     ['pair','Random pairs',6,'Each pair takes one yoke and one block, every dimension somewhere inside its ±0.1, most near nominal. Watch the fits flip between green and red.'],
     ['build','Build 1000 pairs',7,'A Monte Carlo simulation builds many random assemblies and counts what happens. Fit 1 interferes in about half the pairs. Line to line at nominal is a coin flip.'],
     ['spread','More dimensions, wider band',4.6,'Fit 4 chains five dimensions, so its worst case band is ±0.5, the widest. But builds rarely reach its ends: all five would have to be at their worst at once.'],
+    ['print','One print proves nothing',5,'The Woodruff School printer is specified at ±0.1 mm on every dimension, the same as these drawings. Print one yoke and one block and it is a coin flip whether they go together. If yours did, that is one pair, not evidence. Only a stack-up shows a design will assemble every time.'],
     ['rule','Design to the worst case',3.6,'Every yoke must fit every block. So the design has to work at the worst case, not at nominal and not on average.']],
-  rules:[{t:'Design to the worst case when every pair must assemble.',ok:1},{t:'Trust the average of the builds. Half the pairs can still fail.'}],
-  ideas:['Monte Carlo: build many random assemblies and count the failures.','Line to line at nominal scraps about half the pairs.','A long chain has a wide worst case band, but rarely reaches its ends.','A statistical stack-up (root sum square) estimates that narrower spread.']},
+  rules:[{t:'Design to the worst case when every pair must assemble.',ok:1},{t:'Back a manufacturability claim in your report with a stack-up analysis.',ok:1},{t:'Trust the average of the builds. Half the pairs can still fail.'},{t:'Claim a design is ready for manufacturing because your one print went together.'}],
+  ideas:['Monte Carlo: build many random assemblies and count the failures.','The school printer holds ±0.1 mm. A line to line print assembles about half the time.','Line to line at nominal scraps about half the pairs.','A long chain has a wide worst case band, but rarely reaches its ends.','A statistical stack-up (root sum square) estimates that narrower spread.']},
 stack:{name:'Stack-up',tag:'Add the dimensions around each fit.',
   beats:[['intro','The stack-up',2.6,'Each fit is a chain of dimensions. Add them with their signs and you get the clearance and its worst case band.'],
     ['f1','Fit 1: legs around the block',4.4,'Clearance = G − W. Two dimensions, each ±0.1, so the band is ±0.2.'],
@@ -283,11 +284,14 @@ function pose(tab,id,u,d,man){d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.mar
   if(tab==='mc'){const data=runs('old',NOM);
     if(id==='intro'){d.gaps=1;}
     if(id==='pair'){const i=Math.floor(u*10);d.v=data._v?.[i]||pair(NOM,rng(100+i));d.labels.push({sx:575,sy:170,t:`Random pair ${i+1}`,k:'eq'});}
+    if(id==='print'){const i=Math.floor(u*8),v=pair(NOM,rng(300+i)),f=FITS.map((_,k)=>fitv(v,k)),ok=f.every(x=>x>=-1e-9);d.v=v;
+      d.labels.push({sx:575,sy:170,t:`Print ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'it went together':'it did not go together'}</b>`,k:'eq'});
+      d.labels.push({sx:575,sy:240,t:'One print is one sample. Only a stack-up<br>shows every print will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
       d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=3;d.v={...NOM};
       if(id==='build')d.labels.push({sx:575,sy:170,t:'Fit 1: about half the pairs interfere',k:'eq',show:u>.85});
       if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
-    d.rule=id==='rule'?0:-1;}
+    d.rule=id==='rule'?0:id==='print'?3:-1;}
   if(tab==='stack'){const ids=['f1','f2','f3','f4'],k=ids.indexOf(id);
     if(k>=0){d.hl=k;d.dims=Object.entries(FITS[k].c).map(([dim,c])=>({id:dim,c:c>0?C.grn:C.red}));
       const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${Math.abs(c)>1?Math.abs(c):''}${dim}`).join('');
