@@ -2038,9 +2038,24 @@ import ManifoldModule from 'manifold-3d';
 
 const CFG = Object.assign({
   partName:'Part', material:'AISI 1020 Steel', densityGcc:7.9,
-  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02
+  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[]
 }, JSON.parse(document.getElementById('cfg').textContent));
 
+// Ignore zones (reference frame): cylindrical bands left out of alignment, scoring and the difference view,
+// e.g. a modeled thread whose start angle varies between correct models. The mass check still covers them.
+const ZONES=(CFG.ignore||[]).map(z=>({o:z.origin||[0,0,0], a:(()=>{const v=z.axis||[0,0,1], l=Math.hypot(...v); return v.map(x=>x/l);})(), r0:z.rMin||0, r1:z.rMax, t0:z.tMin, t1:z.tMax, label:z.label||'One region'}));
+function inZone(x,y,z){
+  for(const Z of ZONES){ const dx=x-Z.o[0], dy=y-Z.o[1], dz=z-Z.o[2], t=dx*Z.a[0]+dy*Z.a[1]+dz*Z.a[2];
+    if(t<Z.t0||t>Z.t1) continue; const r=Math.hypot(dx-t*Z.a[0], dy-t*Z.a[1], dz-t*Z.a[2]); if(r>=Z.r0&&r<=Z.r1) return true; }
+  return false;
+}
+function zoneEdges(g){   // edge lines minus those inside an ignore zone (a thread's helix edges would bury the view)
+  const e=new THREE.EdgesGeometry(g,25); if(!ZONES.length) return e;
+  const p=e.attributes.position.array, o=[];
+  for(let i=0;i<p.length;i+=6) if(!inZone((p[i]+p[i+3])/2,(p[i+1]+p[i+4])/2,(p[i+2]+p[i+5])/2)) for(let k=0;k<6;k++) o.push(p[i+k]);
+  const out=new THREE.BufferGeometry(); out.setAttribute('position',new THREE.Float32BufferAttribute(o,3)); return out;
+}
+function dropZone(pts){ if(!ZONES.length) return pts; const o=[]; for(let i=0;i<pts.length;i+=3) if(!inZone(pts[i],pts[i+1],pts[i+2])) o.push(pts[i],pts[i+1],pts[i+2]); return Float32Array.from(o); }
 const $ = id => document.getElementById(id);
 $('kvPart').textContent = CFG.partName;
 $('kvMat').textContent = CFG.material;
@@ -2074,7 +2089,7 @@ function fillOverlay(){
   if(!overCol) return;
   const a=overCol.array, t=CFG.geomTolMm, R=CFG.colorRangeMm, c=new THREE.Color();
   for(let i=0;i<devArr.length;i++){
-    const e=Math.abs(devArr[i]), w=(diffGroup||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
+    const e=Math.abs(devArr[i])||0, w=(diffGroup||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
     c.copy(OV_MATCH).lerp(OV_OFF,w);
     a[4*i]=c.r; a[4*i+1]=c.g; a[4*i+2]=c.b; a[4*i+3]=overOpacity+(1-overOpacity)*Math.max(w?0.85:0,w);
   }
@@ -2114,7 +2129,7 @@ function occt(){
 }
 async function readStep(bytes){
   const o = await occt();
-  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm, angularDeflection:0.2 });
+  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm, angularDeflection:CFG.angularDeflection });
   if(!r || !r.success || !r.meshes.length) throw new Error('This file could not be read as a STEP solid.');
   const pos=[], idx=[]; let off=0;
   for(const m of r.meshes){
@@ -2209,17 +2224,20 @@ function xformPts(pts, M){ const e=M.elements, out=new Float32Array(pts.length);
   for(let i=0;i<pts.length;i+=3){ const x=pts[i],y=pts[i+1],z=pts[i+2];
     out[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; out[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; out[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]; }
   return out; }
-function scoreM(M, S, refB, Rp, stuB){
-  const ps=xformPts(S,M), d1=[]; for(let i=0;i<ps.length;i+=3) d1.push(closest(refB,ps[i],ps[i+1],ps[i+2]));
+function scoreM(M, S, refB, Rp, stuB, keep=0.97){
+  const ps=xformPts(S,M), d1=[]; for(let i=0;i<ps.length;i+=3) if(!inZone(ps[i],ps[i+1],ps[i+2])) d1.push(closest(refB,ps[i],ps[i+1],ps[i+2]));
   const rs=xformPts(Rp, M.clone().invert()), d2=[]; for(let i=0;i<rs.length;i+=3) d2.push(closest(stuB,rs[i],rs[i+1],rs[i+2]));
-  return (trimmedMean(d1)+trimmedMean(d2))/2;
+  return (trimmedMean(d1,keep)+trimmedMean(d2,keep))/2;   // nearly the whole surface, so a small feature (flats, an eye) still counts
 }
 function icp(M0, S, refB, iters){
   let M=M0.clone(); const n=S.length/3;
   for(let it=0;it<iters;it++){
     const ps=xformPts(S,M), pr=[], d=[];
-    for(let i=0;i<n;i++){ tmpV.set(ps[3*i],ps[3*i+1],ps[3*i+2]); refB.closestPointToPoint(tmpV,hit); d.push(hit.distance); pr.push(hit.point.x,hit.point.y,hit.point.z); }
-    const cut=Float64Array.from(d).sort()[Math.floor(n*0.8)];
+    let nz=0;
+    for(let i=0;i<n;i++){
+      if(inZone(ps[3*i],ps[3*i+1],ps[3*i+2])){ d.push(Infinity); pr.push(0,0,0); continue; }
+      tmpV.set(ps[3*i],ps[3*i+1],ps[3*i+2]); refB.closestPointToPoint(tmpV,hit); d.push(hit.distance); pr.push(hit.point.x,hit.point.y,hit.point.z); nz++; }
+    const cut=Float64Array.from(d).sort()[Math.floor(nz*0.8)];
     let cp=new THREE.Vector3(), cq=new THREE.Vector3(), m=0;
     for(let i=0;i<n;i++) if(d[i]<=cut){ cp.x+=ps[3*i];cp.y+=ps[3*i+1];cp.z+=ps[3*i+2]; cq.x+=pr[3*i];cq.y+=pr[3*i+1];cq.z+=pr[3*i+2]; m++; }
     cp.divideScalar(m); cq.divideScalar(m);
@@ -2247,7 +2265,7 @@ function cubeRotations(){
   return out;
 }
 async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
-  const S=samplePoints(stuG,700,7).pts, Rp=samplePoints(refG,700,11).pts;
+  const S=samplePoints(stuG,900,7).pts, Rp=dropZone(samplePoints(refG,900,11).pts);
   const toRef=new THREE.Matrix4().makeTranslation(refInfo.c.x,refInfo.c.y,refInfo.c.z);
   const fromStu=new THREE.Matrix4().makeTranslation(-stuInfo.c.x,-stuInfo.c.y,-stuInfo.c.z);
   const rots=cubeRotations();
@@ -2257,7 +2275,10 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
     const Rr=new THREE.Matrix4().makeBasis(ra[0],ra[1],ra[0].clone().cross(ra[1]));
     const s0=sa[0].clone().multiplyScalar(sg[0]), s1=sa[1].clone().multiplyScalar(sg[1]);
     const Rs=new THREE.Matrix4().makeBasis(s0,s1,s0.clone().cross(s1));
-    rots.push(Rr.multiply(Rs.transpose()));
+    const base=Rr.clone().multiply(Rs.transpose());
+    rots.push(base);
+    // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 30 degree turns about each axis.
+    for(const ax of ra) for(let k=1;k<12;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/6).multiply(base));
   }
   const cands=[];
   for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
@@ -2309,7 +2330,7 @@ async function loadReference(){
   const txt=document.getElementById('ref-step').textContent;
   const g=await readStep(new TextEncoder().encode(txt));
   const info=massProps(g), bvh=new MeshBVH(g);
-  const eg=new THREE.EdgesGeometry(new THREE.Mesh(g).geometry, 25);
+  const eg=zoneEdges(g);
   const edges=new THREE.LineSegments(eg, new THREE.LineDashedMaterial({color:0x111111, dashSize:1, gapSize:1, transparent:true, opacity:.85}));
   REF={g,info,bvh,edges}; busy(null);
 }
@@ -2337,7 +2358,7 @@ async function showCandidate(k){
   const sg=subdivide(g,L), p=sg.attributes.position.array, nv=p.length/3;
   const dev=new Float32Array(nv);
   for(let i=0;i<nv;i++){
-    dev[i]=signedDev(REF.bvh,p[3*i],p[3*i+1],p[3*i+2]);
+    dev[i]=inZone(p[3*i],p[3*i+1],p[3*i+2]) ? NaN : signedDev(REF.bvh,p[3*i],p[3*i+1],p[3*i+2]);
     if(i%4000===0) await tick();
   }
   overCol=new THREE.Float32BufferAttribute(new Float32Array(nv*4),4);
@@ -2350,18 +2371,19 @@ async function showCandidate(k){
   studentMesh=new THREE.Mesh(sg,overMat); studentMesh.renderOrder=2;
   root.add(studentMesh);
   if(stuEdges){ root.remove(stuEdges); stuEdges.geometry.dispose(); }
-  stuEdges=new THREE.LineSegments(new THREE.EdgesGeometry(g,25), new THREE.LineBasicMaterial({color:0x7B3FBF}));
+  stuEdges=new THREE.LineSegments(zoneEdges(g), new THREE.LineBasicMaterial({color:0x7B3FBF}));
   root.add(stuEdges);
   if(refEdges) root.remove(refEdges);
   refEdges=REF.edges; refEdges.computeLineDistances(); root.add(refEdges);
   if(k===0) fitView(box);
   // stats from area-weighted samples
   const S=samplePoints(g,12000,21).pts; let inTol=0, mxE=0, mxM=0;
-  for(let i=0;i<S.length;i+=3){ const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
+  let nS=0;
+  for(let i=0;i<S.length;i+=3){ if(inZone(S[i],S[i+1],S[i+2])) continue; nS++; const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
   // reference surface the student never reaches (e.g. a missing face)
-  const Rs=samplePoints(REF.g,6000,23).pts, inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
+  const Rs=dropZone(samplePoints(REF.g,6000,23).pts), inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
   for(let i=0;i<rs.length;i+=3){ if(closest(current.bvh,rs[i],rs[i+1],rs[i+2])<=CFG.geomTolMm) refCov++; }
-  const pct=100*inTol/(S.length/3), cov=100*refCov/(rs.length/3);
+  const pct=100*inTol/Math.max(1,nS), cov=100*refCov/Math.max(1,rs.length/3);
   busy(null);
   renderResults(pct,cov,mxE,mxM);
   ['bAlign','bFit'].forEach(id=>$(id).disabled=false);
@@ -2383,6 +2405,7 @@ function renderResults(pct,cov,mxE,mxM){
   if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${mxE.toFixed(2)} mm, shown in red. Look for a missing cut or a feature that is too large.`));
   if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${mxM.toFixed(2)} mm, shown in blue. Look for a cut that is too large or too deep.`));
   if(cov<99 && !ok) m.push(li(SCORE(cov),`${(100-cov).toFixed(1)}% of the reference surface has no matching face on your part.`));
+  for(const Z of ZONES) m.push(li('#9AA2AD',`${Z.label} is not compared face by face, because correct models can differ there. The mass check still covers it.`));
   if(!ok && pct<50) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
   $('msgs').innerHTML=m.join('');
 }
@@ -2433,7 +2456,7 @@ function trimSkin(geo, stuBvh, inv, L){
     c.set((p[a]+p[b]+p[d])/3,(p[a+1]+p[b+1]+p[d+1])/3,(p[a+2]+p[b+2]+p[d+2])/3);
     const dr=closest(REF.bvh,c.x,c.y,c.z); q.copy(c).applyMatrix4(inv);
     const ds=closest(stuBvh,q.x,q.y,q.z);
-    if(Math.max(dr,ds)>lim) keep.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2]);
+    if(Math.max(dr,ds)>lim && !inZone(c.x,c.y,c.z)) keep.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2]);
   }
   if(!keep.length) return null;
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(keep,3)); g.computeVertexNormals(); return g;
@@ -2478,7 +2501,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(!h){ tip.style.display='none'; return; }
   const {a,b,c}=h.face, bc=h.barycoord||new THREE.Vector3(1/3,1/3,1/3);
   const d=devArr[a]*bc.x+devArr[b]*bc.y+devArr[c]*bc.z;
-  tip.textContent = Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${Math.abs(d).toFixed(2)} mm ${d>0?'extra material':'material removed'}`;
+  tip.textContent = Number.isNaN(d) ? 'Not compared here. The mass check covers this region.' : Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${Math.abs(d).toFixed(2)} mm ${d>0?'extra material':'material removed'}`;
   tip.style.left=(e.clientX-view.getBoundingClientRect().left)+'px'; tip.style.top=(e.clientY-view.getBoundingClientRect().top)+'px'; tip.style.display='block';
 });
 renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
