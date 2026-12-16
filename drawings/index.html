@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering drawing explainer</title>
+<meta name="claude:search" content="An animated, step-through explainer of engineering drawing skills for an engineering graphics course. Each tab starts with a drawing done incorrectly, then moves the views and dimensions into the correct arrangement and shows why. Opens with five fundamentals on a pillow block, then covers third-angle views, sections, overall sizes, locations, function, chains, hole and bolt patterns, callouts, diameters, gears, inch drawings, fits, notes, values and SolidWorks clean-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
+--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--boss:#0E9F8E;--cut:#1F6FD6;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tabs{display:flex;justify-content:center}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--fill);padding:3px;border-radius:9px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:34px}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:550;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.seg button:focus-visible,.strip button:focus-visible,.prog button:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:1240px;margin:0 auto;background:#fff}
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.strip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.strip button{border:0;background:none;border-radius:8px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink2);cursor:pointer;font-size:14px}
+.strip button:hover{background:var(--fill);color:var(--ink)}
+.strip svg{width:18px;height:18px}
+.strip .primary{background:var(--ink);color:var(--sheet);padding:0 14px;font-weight:550}
+.strip .primary:hover{background:var(--ink);color:var(--sheet);opacity:.9}
+.step{flex:1;font-size:14px;color:var(--ink2);padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step b{color:var(--ink);font-weight:600}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 6px;min-height:34px}
+.sw input{appearance:none;width:30px;height:18px;border-radius:9px;background:var(--rule);position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{left:14px}
+.draw{position:relative;aspect-ratio:3/2;max-height:calc(100vh - 250px);min-height:300px;background:#fff}
+html:fullscreen,html:-webkit-full-screen{background:#fff;overflow:auto}
+html:fullscreen .wrap{max-width:none}
+.draw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;pointer-events:none;font-size:13px;color:#1E2329}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.88);line-height:1.35}
+.lb.ft{font-weight:600;border:1px solid #E3E6EA}
+.lb.op{color:#7B3FBF;font-weight:600}
+.lb.dm{color:#5E6773;font-variant-numeric:tabular-nums;font-weight:550}
+.lb.ok,.lb.bad,.lb.myth{font-size:15px;font-weight:550;border:1px solid #E3E6EA;padding:5px 12px}
+.lb.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#1F9D55}
+.nv{display:inline-block;background:#D33A2C;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:4px;margin-right:9px;line-height:1.5}
+.cell{position:absolute;font-size:12.5px;color:#5E6773;padding:8px 12px}
+.intro{position:absolute;left:28px;bottom:18px;pointer-events:none;max-width:60%}.intro b{display:block;font-size:clamp(34px,5.6vw,66px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.7vw,20px);color:#5E6773}
+.mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#7B3FBF;color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.card{position:absolute;transform:translate(-50%,0);background:#fff;border:1px solid #E3E6EA;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.55;min-width:170px}
+.card h3{margin:0 0 2px;font-size:13px;font-weight:650}
+.card div{display:flex;gap:8px;align-items:baseline;color:#5E6773}.card div b{margin-left:auto;color:#1E2329;font-weight:600;font-variant-numeric:tabular-nums}
+.card i{flex:none;width:8px;height:8px;border-radius:50%;background:#E3E6EA;transform:translateY(-1px)}
+.card i.y{background:#1F9D55}.card i.n{background:#D33A2C}
+.rd{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.94);border:1px solid #E3E6EA;border-radius:12px;padding:8px 12px 8px;min-width:200px;pointer-events:none;font-size:13px}
+.rd h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 0 4px}
+.rd div{display:flex;gap:14px;padding:1px 0;color:#5E6773}.rd div b{margin-left:auto;color:#1E2329;font-weight:600;font-variant-numeric:tabular-nums}
+.rd div.hl b{color:#7B3FBF}
+.prog{display:flex;gap:3px;padding:4px 12px 0}
+.prog button{flex:1;height:24px;border:0;padding:10px 0;background:none;cursor:pointer}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--ink)}
+.hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
+.hint .n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--curve);color:#fff;font-size:11.5px;font-weight:700;margin:0 4px 0 6px;vertical-align:1px}
+.hint .n:first-child{margin-left:0}
+@media (max-width:640px){.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.rd{display:none}}
+</style>
+<style>
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
+.below section{padding:4px 0}
+.below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
+#sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px}
+.sg{min-width:0}
+.below>.note{grid-column:1/-1;margin:0}
+.rules,.ideas{list-style:none;margin:0;padding:0}
+.rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
+.rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
+.rules li.no::before{display:none}
+.ideas li{padding:5px 0;font-size:14px;color:var(--ink2)}
+.ideas li+li{border-top:1px solid var(--rule)}
+.try label{display:block;font-size:13px;color:var(--ink2);margin:10px 0 2px}
+.try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.try input{width:100%;accent-color:#7B3FBF;height:28px}
+.note{font-size:12.5px;color:var(--ink3);margin:6px 0 0}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.draw svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bdg{position:absolute;left:16px;top:12px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(16px,2vw,24px);letter-spacing:.01em;pointer-events:none}
+.bdg svg{position:static;width:1.1em;height:1.1em;flex:none}
+.bdg span{display:flex;align-items:center;gap:8px}
+.bdg .av{color:#C00000}.bdg .pr{color:#107C41}
+.bdg .dots{gap:6px}.bdg .dots i{width:11px;height:11px;border-radius:50%;background:#C00000;transition:background .4s}
+.bdg .dots i.ok{background:#107C41}
+.cmp{display:flex;align-items:center;gap:12px;padding:8px 16px 0;font-size:14px;color:var(--ink2)}
+.cmp[hidden]{display:none}
+.cmp input{flex:1;accent-color:#7B3FBF;height:28px}
+.hint{font-size:17px;min-height:3.6em}
+.rules li{color:var(--ink);font-size:15px}
+.tabs[hidden]{display:none}.grps button{font-size:15px;font-weight:500}.tabs:not(.grps) .seg{background:none;padding:0}.tabs:not(.grps) button[aria-selected=true]{background:var(--fill);box-shadow:none}
+.below{grid-template-columns:minmax(0,1fr)}
+.note{color:var(--ink2)}
+@media (max-width:640px){.tabs{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.seg{flex-wrap:nowrap;flex:none}.seg button{white-space:nowrap}.hint{font-size:15px}.draw{min-height:0}.step{order:9;flex-basis:100%}.strip .primary{margin-left:auto}.bdg{top:3px;left:12px;font-size:13px;gap:8px}.bdg .dots i{width:8px;height:8px}}
+</style>
+<main class="wrap">
+  <nav class="tabs grps" id="grpwrap"><div class="seg" id="grps" role="tablist" aria-label="Topic"></div></nav>
+  <nav class="tabs" id="tabwrap"><div class="seg" id="tabs" role="tablist" aria-label="Drawing skill"></div></nav>
+  <section class="stage" aria-label="Animation">
+    <div class="strip">
+      <button id="back" title="Previous step (Left arrow)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 4 6 9l5 5"/></svg>Back</button>
+      <button id="play" title="Play or pause (Space)"></button>
+      <div class="step" id="stepname"></div>
+      <label class="sw"><input type="checkbox" id="auto" checked>Play through</label>
+      <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
+      <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
+    </div>
+    <div class="draw" id="draw"><svg id="sv" role="img" aria-label="Animated engineering drawing" preserveAspectRatio="xMidYMid meet"></svg><div class="bdg" id="bdg"></div><div id="ov"></div></div>
+    <div class="cmp" id="cmp" hidden><label for="wipe">After</label><input type="range" id="wipe" min="0" max="100" value="0" aria-label="Before and after comparison"><span>Before</span></div>
+    <div class="prog" id="prog"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+  <div class="below">
+    <section><h2>Check your drawing</h2><ul class="rules" id="rules"></ul></section>
+    <p class="note">Dimensions in mm. Each drawing shows only the dimensions its skill needs. A real part sheet defines every feature.</p>
+  </div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,TAU=2*Math.PI;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,seg=(u,a,b)=>cl((u-a)/(b-a));
+const mix=(a,b,k)=>a+(b-a)*k,n1=x=>(+x).toFixed(1);
+const INK='#1E2329',RED='#C00000',GRN='#107C41',GREY='#5E6773',PUR='#7B3FBF',FILL='#F3F5F7',BLU='#1F6FD6',VER='#1A9E3A';
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const cmix=(a,b,k)=>{k=cl(k);if(k<=0)return a;if(k>=1)return b;const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(mix(v,B[i],k)).toString(16).padStart(2,'0')).join('');};
+
+/* ---------- drafting primitives, SVG strings in a 900 x 600 drawing ---------- */
+const mc=document.createElement('canvas').getContext('2d');
+const tw=(t,s=26,w=400)=>{mc.font=`${w} ${s}px "Roboto Flex",Roboto,Arial,sans-serif`;const c=t.trim();return (c?mc.measureText(c).width:0)+(t.length-c.length)*s*.27;};
+const grp=(s,op=1,tr='')=>op<=.004?'':`<g${op<.999?` opacity="${op.toFixed(3)}"`:''}${tr?` transform="${tr}"`:''}>${s}</g>`;
+const line=(x1,y1,x2,y2,c=INK,w=1.6,dash='')=>`<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+const poly=(P,o={})=>`<path d="M${P.map(p=>n1(p[0])+','+n1(p[1])).join('L')}${o.open?'':'Z'}" fill="${o.fill||'none'}" stroke="${o.c||INK}" stroke-width="${o.w??3.2}" stroke-linejoin="round"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.fo!=null?` fill-opacity="${o.fo}"`:''}/>`;
+const rect=(x,y,w,h,o={})=>`<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${o.r||0}" fill="${o.fill||FILL}" stroke="${o.c||INK}" stroke-width="${o.w??3.2}"/>`;
+const circ=(x,y,r,o={})=>`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="${o.fill||'#fff'}" stroke="${o.c||INK}" stroke-width="${o.w??2.6}"${o.dash?` stroke-dasharray="${o.dash}"`:''}/>`;
+const HID='9 5',CEN='18 5 5 5';
+const arrow=(x,y,a,c=INK,L=15,h=4.5)=>{const bx=x-L*Math.cos(a),by=y-L*Math.sin(a),px=-Math.sin(a)*h,py=Math.cos(a)*h;return `<polygon points="${n1(x)},${n1(y)} ${n1(bx+px)},${n1(by+py)} ${n1(bx-px)},${n1(by-py)}" fill="${c}"/>`;};
+const txt=(x,y,t,o={})=>`<text x="${n1(x)}" y="${n1(y)}" font-size="${o.s||26}" fill="${o.c||INK}" text-anchor="${o.a||'middle'}"${o.w?` font-weight="${o.w}"`:''}>${t}</text>`;
+/* tokens: strings plus CB (counterbore) and DP (depth) drawn symbols */
+const SY=26,rw=T=>T.reduce((s,t)=>s+(t==='CB'||t==='DP'?SY*.95:tw(t)),0);
+function rich(x,y,T,c){let o='';for(const t of T){
+  if(t==='CB'){const a=x+2,h=15,w=16;o+=poly([[a,y-h],[a,y],[a+w,y],[a+w,y-h]],{open:1,c,w:2});x+=SY*.95;}
+  else if(t==='DP'){const a=x+4,m=a+7;o+=line(a,y-18,a+14,y-18,c,2)+line(m,y-18,m,y-5,c,2)+arrow(m,y+1,Math.PI/2,c,10,4.5);x+=SY*.95;}
+  else{o+=txt(x+(t.length-t.trimStart().length)*SY*.27,y,t.trim(),{c,a:'start'});x+=tw(t);}}return o;}
+/* a label is a string, or {a,b,k} that swaps a for b: the old value drops out, the new one lands */
+const lab=(a,b,k)=>k<=0?a:k>=1?b:{a,b,k};
+const lw=l=>typeof l==='string'?tw(l):mix(tw(l.a),tw(l.b),l.k);
+function label(x,y,l,c,a='middle',bg=1){let o='';const w=lw(l),x0=a==='middle'?x-w/2:a==='end'?x-w:x;
+  if(bg)o+=`<rect x="${n1(x0-5)}" y="${n1(y-21)}" width="${n1(w+10)}" height="28" fill="#fff"/>`;
+  if(typeof l==='string')return o+txt(x,y,l,{c,a});
+  return o+grp(txt(x,y+18*l.k,l.a,{c:RED,a}),1-seg(l.k,.1,.5))+grp(txt(x,y-18*(1-l.k),l.b,{c,a}),seg(l.k,.5,.85));}
+const ev=(x,yf,yd,c)=>yd<yf?line(x,yf-6,x,yd-9,c,1.3):line(x,yf+6,x,yd+9,c,1.3);
+const eh=(y,xf,xd,c)=>xd<xf?line(xf-6,y,xd-9,y,c,1.3):line(xf+6,y,xd+9,y,c,1.3);
+function hd(x1,x2,yd,f1,f2,l,c=INK,o={}){let s=(o.ne1?'':ev(x1,f1,yd,c))+(o.ne2?'':ev(x2,f2,yd,c));const w=lw(l);
+  if(x2-x1>w+46)return grp(s+line(x1,yd,x2,yd,c,1.3)+arrow(x1,yd,Math.PI,c)+arrow(x2,yd,0,c)+label((x1+x2)/2,yd+9,l,c),o.op);
+  if(o.in&&x2-x1>w+10)return grp(s+line(x1-28,yd,x1,yd,c,1.3)+line(x2,yd,x2+28,yd,c,1.3)+arrow(x1,yd,0,c)+arrow(x2,yd,Math.PI,c)+label((x1+x2)/2,yd+9,l,c),o.op);
+  s+=line(x1-28,yd,x2+28,yd,c,1.3)+arrow(x1,yd,0,c)+arrow(x2,yd,Math.PI,c);
+  return grp(s+(o.side<0?label(x1-34,yd+9,l,c,'end',0):label(x2+34,yd+9,l,c,'start',0)),o.op);}
+function vd(y1,y2,xd,f1,f2,l,c=INK,o={}){const s=eh(y1,f1,xd,c)+eh(y2,f2,xd,c);
+  if(y2-y1>64)return grp(s+line(xd,y1,xd,y2,c,1.3)+arrow(xd,y1,-Math.PI/2,c)+arrow(xd,y2,Math.PI/2,c)+label(xd,(y1+y2)/2+9,l,c),o.op);
+  return grp(s+line(xd,y1-28,xd,y2+28,c,1.3)+arrow(xd,y1,Math.PI/2,c)+arrow(xd,y2,-Math.PI/2,c)+(o.side<0?label(xd-12,(y1+y2)/2+9,l,c,'end',0):label(xd+12,(y1+y2)/2+9,l,c,'start',0)),o.op);}
+function lead(tx,ty,ex,ey,l,side=1,c=INK,op=1){const s=line(tx,ty,ex,ey,c,1.3)+arrow(tx,ty,Math.atan2(ty-ey,tx-ex),c)+line(ex,ey,ex+side*16,ey,c,1.3);
+  if(Array.isArray(l))return grp(s+rich(side>0?ex+22:ex-22-rw(l),ey+9,l,c),op);
+  return grp(s+label(ex+side*22,ey+9,l,c,side>0?'start':'end',0),op);}
+const tip=(cx,cy,r,ex,ey)=>{const d=Math.hypot(ex-cx,ey-cy);return [cx+r*(ex-cx)/d,cy+r*(ey-cy)/d];};
+const cmark=(x,y,r,k=1,c=INK)=>k<=0?'':[[1,0],[0,1]].map(([a,b])=>line(x-5*a*k,y-5*b*k,x+5*a*k,y+5*b*k,c,1.2)+[1,-1].map(s=>line(x+s*9*a,y+s*9*b,x+s*mix(9,r+11,k)*a,y+s*mix(9,r+11,k)*b,c,1.2)).join('')).join('');
+const ring=(x,y,op,c=RED)=>grp(`<circle cx="${n1(x)}" cy="${n1(y)}" r="11" fill="none" stroke="${c}" stroke-width="3"/>`,op);
+const tag=(x,y,t,op=1,c=INK)=>{const w=tw(t,20,600)+26;return grp(`<rect x="${n1(x-w/2)}" y="${n1(y-18)}" width="${n1(w)}" height="36" rx="9" fill="#fff" stroke="${c}" stroke-width="1.6"/>`+txt(x,y+7,t,{s:20,w:600,c}),op);};
+const vl=(x,y,t,op=1,c=GREY)=>grp(txt(x,y,t,{s:19,c}),op);
+const hatch=(P,op=1)=>grp(P.map(p=>poly(p,{fill:'url(#hx)',w:0,c:'none'})).join(''),op);
+/* caliper: rigid jaws (length CJ) and a fixed beam, so it only slides. x1, x2 measuring faces, ty jaw tips */
+const CJ=150,caliper=(x1,x2,ty,read,op,c=INK)=>{const by=ty+CJ,J=(x,d)=>`<path d="M${n1(x)},${n1(ty)}V${n1(by+10)}H${n1(x+26*d)}V${n1(ty+38)}Z" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/>`;return grp(J(x1,-1)+J(x2,1)+`<rect x="${n1(x1-26)}" y="${n1(by-2)}" width="540" height="24" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/><rect x="${n1(x2-26)}" y="${n1(by-9)}" width="108" height="40" rx="6" fill="#fff" stroke="${GREY}" stroke-width="1.6"/>`+txt(x2+28,by+20,read,{c,w:600}),op);};
+
+/* ---------- 3D projection for the pictorials ---------- */
+const prj=(yaw,pitch,C,S,s)=>{const a=yaw*D2R,b=pitch*D2R,cy=Math.cos(a),sy=Math.sin(a),cp=Math.cos(b),sp=Math.sin(b);
+  return (x,y,z)=>{x-=C[0];y-=C[1];z-=C[2];return [S[0]+s*(x*cy-z*sy),S[1]-s*(y*cp-sp*(x*sy+z*cy))];};};
+const arc3=(f,n=36,a0=0,a1=TAU)=>Array.from({length:n+1},(_,i)=>f(a0+(a1-a0)*i/n));
+
+/* ---------- pose state: k(id) runs 0 to 1 through that step, c(id) is the color of the thing it fixes ---------- */
+function state(F,i,u){const ids=F.beats.map(b=>b[0]),ix=id=>ids.indexOf(id);
+  return {i,u,id:ids[i],at:id=>i===ix(id),beatAfter:id=>i===ix(id)+1,
+    k:(id,a=.22,b=.7)=>i<ix(id)?0:i>ix(id)?1:ease(seg(u,a,b)),
+    c(id,a=.22,b=.7){const j=ix(id);if(i===0)return cmix(INK,RED,seg(u,.45,.6));if(i<j)return RED;if(i===j)return cmix(RED,GRN,ease(seg(u,a,b)));if(i===j+1)return cmix(GRN,INK,seg(u,0,.25));return INK;},
+    red(id){const j=ix(id);return i===0?seg(u,.45,.6):i<j?1:i===j?1-seg(u,.15,.35):0;},
+    fresh(id,a=.5,b=.75){const j=ix(id);return i===j?seg(u,a,b):i===j+1?1-seg(u,0,.2):0;}};}
+
+/* ================= 0. FUNDAMENTALS: pillow block for a 30 mm bearing and a snap ring ================= */
+const FUND={name:'Fundamentals',tag:'If nobody can read it, you dimensioned nothing',
+  beats:[['wrong','Dimension spam',8,'Every number you need is on this sheet. Try to find the height of the bore.'],
+    ['read','First, it has to be readable',7,'It doesn’t matter how complicated the part is. If the reader can’t read the drawing, the information is useless. Clear it and build it back with intent.'],
+    ['story','1. Tell a story',7,'Before you add a number, decide where each feature’s dimensions will live. Grouped by feature, outside the part, on the view that shows it best.'],
+    ['size','2. Size and location',8,'Every feature gets a size, and a location in each direction. Go feature by feature until nothing is left to guess.'],
+    ['overall','3. Width, length, height',6,'Every part gets its three overall sizes, measured to the outer edges.'],
+    ['func','4. What the function needs',7,'The bore height sets the shaft, and the hole spacing has to match the base. Give each one directly, as a single dimension.'],
+    ['prec','5. Match the vendor',6.5,'Say how tightly the two that matter are held. Our vendor holds about ±0.1. Everything else stays a clean number.'],
+    ['see','Can’t see it? Add a view',8,'The bore steps down inside the block. Cut the part open, and the sizes land on edges the reader can see.'],
+    ['detail','Too small? Enlarge it',8,'A snap ring groove is lost at this scale. If the reader can’t see what an extension line touches, add a detail view.']],
+  rules:['You decided what goes where. Dimension spam gets half credit and no detailed review.','Story: could someone who has never seen the model find any dimension without hunting?','Size and location: could they rebuild the part from this page alone?','Overall size: are width, length and height there, with nothing to add up?','Function: what two or three values does the job depend on, and is each one a single dimension?','Precision: does the sheet show which features matter?','Every feature shows as visible edges in at least one view. Use as many views as it takes.','Small features get a detail view with its scale labeled.'],
+  stills:{read:1},
+  pose(S){const s=3.25,cx=292,yb=432,X=v=>cx+v*s,Y=v=>yb-v*s,ty=118,TY=v=>ty+v*s,sx=586,Z=v=>sx+v*s;
+    const rd=S.at('read')?seg(S.u,.1,.6):S.i>1?1:0,ov=S.k('overall',.08,.5),sz=S.k('size',.05,.75),se=S.k('see',.2,.5),sd=S.k('see',.5,.7),de=S.k('detail',.12,.4),dd=S.k('detail',.45,.7);
+    const fc=id=>S.at(id)?GRN:S.id==='done'?INK:S.beatAfter(id)?cmix(GRN,INK,seg(S.u,0,.2)):INK,st=(k,i,n)=>ease(seg(k*n,i,i+1));let o='';
+    /* top, front and right views */
+    o+=rect(X(-50),ty,100*s,20*s)+line(X(-25),ty,X(-25),TY(20),INK,2.6)+line(X(25),ty,X(25),TY(20),INK,2.6);
+    for(const q of [-38,38])o+=circ(X(q),TY(10),4.5*s)+cmark(X(q),TY(10),4.5*s);
+    const arch=arc3(t=>[X(25*Math.cos(t)),Y(36+25*Math.sin(t))],30,0,Math.PI);
+    o+=poly([[X(-50),yb],[X(50),yb],[X(50),Y(12)],[X(25),Y(12)],...arch,[X(-25),Y(12)],[X(-50),Y(12)]],{fill:FILL});
+    for(const q of [-38,38]){for(const e of [-4.5,4.5])o+=line(X(q+e),Y(12),X(q+e),yb,INK,1.6,HID);o+=line(X(q),Y(12)-9,X(q),yb+9,INK,1.1,CEN);}
+    o+=circ(cx,Y(36),15*s)+circ(cx,Y(36),12*s,{w:2.4})+cmark(cx,Y(36),15*s);
+    /* side view turns into Section A-A */
+    const face=[[[0,61],[20,61],[20,48],[12,48],[12,51],[3,51],[3,51.7],[1.7,51.7],[1.7,51],[0,51]],[[0,0],[20,0],[20,24],[12,24],[12,21],[3,21],[3,20.3],[1.7,20.3],[1.7,21],[0,21]]].map(P=>P.map(q=>[Z(q[0]),Y(q[1])]));
+    o+=rect(sx,Y(61),20*s,61*s);
+    if(se<1)o+=grp(line(sx,Y(12),Z(20),Y(12),INK,2.6)+[51,21].map(v=>line(sx,Y(v),Z(12),Y(v),INK,1.6,HID)).join('')+[48,24].map(v=>line(Z(12),Y(v),Z(20),Y(v),INK,1.6,HID)).join('')+line(Z(12),Y(51),Z(12),Y(21),INK,1.6,HID),1-se);
+    if(se>0){o+=grp(rect(sx,Y(61),20*s,61*s,{fill:'#fff'})+line(Z(12),Y(48),Z(12),Y(24),INK,2.4)+[1.7,3].map(v=>line(Z(v),Y(51),Z(v),Y(21),INK,1.1)).join('')+hatch(face)+face.map(p=>poly(p,{w:2.8})).join(''),se);
+      const c=S.at('see')?PUR:INK,e=S.k('see',.04,.25),A=(y)=>arrow(cx-34,y,Math.PI,c,18,7)+line(cx-18,y,cx,y,c,2.8)+txt(cx-50,y+9,'A',{c,w:600});
+      o+=line(cx,Y(61)-24,cx,mix(Y(61)-24,yb+24,e),c,2.8,'26 7 7 7 7 7')+grp(A(Y(61)-24)+A(yb+24),seg(e,.5,1))+vl(Z(10),yb+30,'SECTION A-A',se,INK);}
+    else o+='';
+    o+=line(sx-12,Y(36),Z(20)+12,Y(36),INK,1.1,CEN);
+    if(se<.5)o+=vl(Z(10),yb+30,'Right',rd*(1-2*se))+vl(X(38),yb+30,'Front',rd*(1-2*se));
+    o+=bracketPB(prj(-38,28,[0,30,10],[803,124],1.72),rd);
+    /* 2: overall sizes */
+    const c2=fc('overall');
+    o+=hd(X(-50),X(50),yb+106,yb,yb,'100',c2,{op:st(ov,0,3)})+vd(ty,TY(20),34,X(-50),X(-50),'20',c2,{op:st(ov,1,3)})+vd(Y(61),yb,34,cx,X(-50),'61',c2,{op:st(ov,2,3)});
+    /* 3: sizes and locations */
+    const c3=fc('size'),n=7,pr=S.k('prec'),cK=S.at('func')||S.at('prec')?GRN:S.beatAfter('prec')?fc('prec'):c3;
+    o+=vd(Y(36),yb,84,X(-15)-10,X(-50),lab('36','36 ±0.1',pr),cK,{op:st(sz,0,n)});
+    const t1=[X(25*Math.cos(.8)),Y(36+25*Math.sin(.8))];o+=lead(t1[0],t1[1],t1[0]+36,t1[1]-40,'R25',1,c3,st(sz,1,n));
+    o+=vd(Y(12),yb,X(50)+30,X(50),X(50),'12',c3,{op:st(sz,2,n)});
+    const t2=tip(X(38),TY(10),4.5*s,X(38)+62,ty-32);o+=lead(t2[0],t2[1],X(38)+62,ty-32,'2X Ø9',1,c3,st(sz,3,n));
+    o+=hd(X(-38),X(38),ty-34,TY(10)-4.5*s-8,TY(10)-4.5*s-8,lab('76','76 ±0.1',pr),cK,{op:st(sz,4,n)});
+    o+=vd(TY(10),TY(20),84,X(-38)-4.5*s-8,X(-50),'10',c3,{op:st(sz,5,n)});
+    /* the bore and the hole pattern share this centerline: one dimension locates it */
+    const cp=S.k('see',.04,.2);o+=grp(line(cx,Y(61)-14,cx,yb+14,S.at('size')?GRN:INK,1.3,CEN),st(sz,6,n)*(1-cp))+hd(X(-50),cx,yb+60,yb,mix(yb+12,yb+26,cp),'50',c3,{op:st(sz,6,n)});
+    if(S.at('func')){const k=seg(S.u,.12,.28);o+=tag(86,462,'Shaft height',k,GRN)+tag(X(0),TY(10),'Bolt spacing',seg(S.u,.32,.48),GRN);}
+    if(S.at('story')||S.at('size')){const k=S.at('story')?1:1-seg(S.u,0,.12),u=S.at('story')?S.u:1,Zn=(x,y,w,h,tx,tz,t,i)=>grp(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${PUR}" fill-opacity=".05" stroke="${PUR}" stroke-width="2" stroke-dasharray="7 5"/>`+tag(tx,tz,t,1,PUR),k*seg(u,.1+i*.13,.22+i*.13));
+      o+=Zn(138,62,480,50,400,87,'Mounting holes',0)+Zn(392,206,130,180,457,290,'Housing',1)+Zn(8,62,112,380,64,250,'Heights',2)+Zn(138,468,326,90,301,513,'Lengths',3)+Zn(528,212,356,358,790,420,'Bore',4);}
+    /* 4: the stepped bore */
+    const c4=fc('see');
+    o+=vd(Y(51),Y(21),sx-38,sx,sx,'Ø30',c4,{op:st(sd,0,3)})+vd(Y(48),Y(24),Z(20)+38,Z(20),Z(20),'Ø24',c4,{op:st(sd,1,3)})+hd(sx,Z(12),Y(61)-36,Y(61),Y(48),'12',c4,{op:st(sd,2,3),side:-1});
+    /* 5: detail of the groove, 4X the sheet scale */
+    if(de>0){const c=S.at('detail')?PUR:INK,k=4*s,R0=84,fx=Z(6.2),fy=Y(51),r0=R0/4,gx=mix(fx,806,de),gy=mix(fy,398,de),m=mix(1,4,de)*s,R=mix(r0,R0,de),D=(a,b)=>[gx+(a-6.2)*m,gy-(b-51)*m];
+      o+=`<circle cx="${n1(fx)}" cy="${n1(fy)}" r="${r0}" fill="none" stroke="${c}" stroke-width="2"/>`+grp(txt(fx-34,fy-21,'B',{c,w:600}),de);
+      const top=[[0,61],[20,61],[20,48],[12,48],[12,51],[3,51],[3,51.7],[1.7,51.7],[1.7,51],[0,51]].map(q=>D(...q)),e=(a,b)=>line(D(a,b)[0],D(a,b)[1],D(a,30)[0],D(a,30)[1],INK,1.3);
+      o+=`<clipPath id="db"><circle cx="${n1(gx)}" cy="${n1(gy)}" r="${n1(R)}"/></clipPath><g clip-path="url(#db)"><rect x="${n1(gx-R)}" y="${n1(gy-R)}" width="${n1(2*R)}" height="${n1(2*R)}" fill="#fff"/>${e(1.7,51)+e(3,51)+hatch([top])+poly(top,{w:3})}${line(D(12,48)[0],D(12,48)[1],D(12,30)[0],D(12,30)[1],INK,2.6)}</g>`+circ(gx,gy,R,{fill:'none',c,w:2});
+      o+=vl(806,294,'DETAIL B, 4 : 1',seg(de,.8,1),INK);
+      if(dd>0){const c5=fc('detail'),g=D(2.35,51.7);
+        o+=hd(D(3,0)[0],D(12,0)[0],532,D(3,51)[1]+4,D(12,48)[1],'9',c5,{op:st(dd,0,2)});
+        o+=lead(g[0],g[1],g[0]-46,540,['1.3 X Ø31.4'],-1,c5,st(dd,1,2));}}
+    /* 1: the spam, falling off the sheet */
+    if(rd<1){let i=0;const q=h=>{const a=seg(rd,(i*7%31)/62,(i*7%31)/62+.5);i++;return a>=1?'':grp(h,1-a,`translate(0 ${n1(90*a*a)})`);},z=S.i===0?cmix(INK,RED,seg(S.u,.7,.82)):RED,V=(a,b,x,l,f=X(-50))=>q(vd(Y(b),Y(a),x,f,f,l,z)),H=(a,b,y,l,f=yb)=>q(hd(X(a),X(b),y,f,f,l,z)),K=(a,b,ex,ey,l,d=1)=>q(lead(X(a),Y(b),ex,ey,l,d,z));
+      o+=H(-50,-42.5,yb+26,'7.50')+H(-50,-38,yb+38,'12.00')+H(-50,-25,yb+52,'25.00')+H(-50,-15,yb+66,'35.00')+H(-50,0,yb+80,'50.00')+H(-50,15,yb+96,'65.00')+H(-50,25,yb+110,'75.00')+H(-50,50,yb+128,'100.00')+H(25,50,yb+44,'25.00')
+        +V(0,12,X(-50)-24,'12.00')+V(0,21,X(-50)-38,'21.00')+V(0,24,X(-50)-50,'24.00')+V(0,36,X(-50)-64,'36.00',cx)+V(0,48,X(-50)-74,'48.00',cx)+V(0,51,X(-50)-84,'51.00',cx)+V(0,61,X(-50)-94,'61.00',cx)+V(12,61,X(-30),'49.00',cx)+V(21,51,cx,'30.00',X(-15))
+        +K(10.6,46.6,X(34),Y(50),'R15.00')+K(17.7,53.7,X(30),Y(60),'R25.00')+K(-17,53,X(-40),Y(58),'R25.00',-1)+K(8.5,27.5,X(30),Y(22),'Ø24.00')+K(12,36,X(28),Y(37),'Ø30.00')+K(38,12,X(44),Y(26),'2X 4.50')
+        +q(hd(X(-38),X(38),ty-18,TY(5),TY(5),'76.00',z))+q(hd(X(-50),X(-38),ty-34,ty,TY(5),'12.00',z))+q(hd(X(-25),X(25),TY(9),ty,ty,'50.00',z))+q(hd(X(-12),X(38),TY(16),ty,ty,'50.00',z))+q(hd(X(38),X(50),ty-32,TY(5),ty,'12.00',z))+q(vd(TY(0),TY(20),X(50)+34,X(50),X(50),'20.00',z))+q(vd(TY(10),TY(20),X(50)+62,X(40),X(50),'10.00',z))+q(lead(X(-38)+9,TY(10)-9,X(-32),TY(-5),'Ø9.00',1,z))
+        +q(hd(sx,Z(20),Y(61)-20,Y(61),Y(61),'20.00',z))+q(hd(sx,Z(12),Y(61)-40,Y(61),Y(51),'12.00',z))+q(hd(Z(12),Z(20),yb+24,yb,yb,'8.00',z))+q(hd(sx,Z(3),yb+46,Y(21),Y(21),'3.00',z))+q(vd(Y(51),Y(21),Z(20)+26,Z(12),Z(12),'30.00',z))+q(vd(Y(48),Y(24),Z(20)+48,Z(20),Z(20),'24.00',z))+q(vd(Y(61),yb,sx-30,sx,sx,'61.00',z))+q(vd(Y(12),yb,sx-12,sx,sx,'12.00',z));
+      FUND.count=i;
+      if(S.i===0){const k=seg(S.u,.72,.84);if(k)o+=tag(730,120,i+' dimensions, none readable',k,RED);}}
+    return o;}};
+/* pillow block pictorial, seen from the bore side */
+function bracketPB(p,op){if(op<=0)return '';const f=(P,fill,w=2)=>poly(P.map(q=>p(...q)),{fill,w}),z=20,A=(a,b,zz)=>arc3(t=>[25*Math.cos(t),36+25*Math.sin(t),zz],24,a,b);
+  let o=f([[-50,0,0],[-50,12,0],[-50,12,z],[-50,0,z]],'#CBD3DC')+f([[-50,12,0],[-25,12,0],[-25,12,z],[-50,12,z]],'#F3F5F7')+f([[25,12,0],[50,12,0],[50,12,z],[25,12,z]],'#F3F5F7');
+  for(const q of [-38,38])o+=poly(arc3(t=>p(q+4.5*Math.cos(t),12,10+4.5*Math.sin(t)),20),{fill:'#AEB7C2',w:1.6});
+  o+=f([[-25,12,0],[-25,36,0],[-25,36,z],[-25,12,z]],'#CBD3DC',0);
+  const L=[...A(Math.PI*.22,Math.PI,0)],M=[...A(Math.PI*.22,Math.PI,z)].reverse();o+=f([...L,[-25,12,0],[-25,12,z],...M],'#DCE1E7');
+  o+=f([[-50,0,z],[50,0,z],[50,12,z],[25,12,z],...A(0,Math.PI,z),[-25,12,z],[-50,12,z]],'#E9ECF0');
+  const C=(r,zz)=>arc3(t=>p(r*Math.cos(t),36+r*Math.sin(t),zz),36);
+  o+=`<clipPath id="pb1"><path d="M${C(15,z).map(q=>n1(q[0])+','+n1(q[1])).join('L')}Z"/></clipPath>`+poly(C(15,z),{fill:'#C2CAD4',w:2})+`<g clip-path="url(#pb1)">${poly(C(15,8),{fill:'#E9ECF0',w:1.6})+poly(C(12,8),{fill:'#AEB7C2',w:1.6})}<clipPath id="pb2"><path d="M${C(12,8).map(q=>n1(q[0])+','+n1(q[1])).join('L')}Z"/></clipPath><g clip-path="url(#pb2)">${poly(C(12,0),{fill:'#fff',w:1.4})}</g></g>`+poly(C(15,z),{w:2});
+  return grp(o,op);}
+
+/* ================= 1. VIEWS ================= */
+const VB={f:{o:[[0,0],[60,0],[60,15],[20,15],[20,40],[0,40]],v:[],h:[[[35,0],[35,15]],[[45,0],[45,15]]]},
+  t:{o:[[0,0],[60,0],[60,30],[0,30]],v:[[[20,0],[20,30]]],h:[],ci:[40,15,5]},
+  r:{o:[[0,0],[30,0],[30,40],[0,40]],v:[[[0,15],[30,15]]],h:[[[10,0],[10,15]],[[20,0],[20,15]]]}};
+const viewDraw=(V,M)=>{const m=P=>P.map(p=>M(...p));let o=poly(m(V.o),{fill:FILL});for(const l of V.h)o+=poly(m(l),{open:1,w:1.8,dash:HID});for(const l of V.v)o+=poly(m(l),{open:1,w:3});
+  if(V.ci){const [a,b,r]=V.ci;o+=poly(arc3(t=>M(a+r*Math.cos(t),b+r*Math.sin(t))),{w:2.6,fill:'#fff'});}return o;};
+const flat=(x,y,s,h)=>(a,b)=>[x+s*a,y+s*(h-b)];
+function bracket3(p){const f=(P,fill)=>poly(P.map(q=>p(...q)),{fill,w:2.6});
+  return f([[0,40,0],[20,40,0],[20,40,30],[0,40,30]],'#F3F5F7')+f([[20,15,0],[20,40,0],[20,40,30],[20,15,30]],'#CBD3DC')+f([[20,15,0],[60,15,0],[60,15,30],[20,15,30]],'#F3F5F7')
+   +poly(arc3(t=>p(40+5*Math.cos(t),15,15+5*Math.sin(t))),{fill:'#AEB7C2',w:2.2})+f([[60,0,0],[60,15,0],[60,15,30],[60,0,30]],'#CBD3DC')+f([[0,0,30],[60,0,30],[60,15,30],[20,15,30],[20,40,30],[0,40,30]],'#E3E7EC');}
+const VIEWS={name:'Views',tag:'Put every view where the reader expects it',
+  beats:[['wrong','Scattered views',6,'Views dropped anywhere. The reader has to guess which side each one shows.'],
+    ['place','Third-angle placement',5,'Top view goes above the front view. Right view goes to its right.'],
+    ['align','Align and match scale',5,'Same scale, lined up. Every edge now carries straight across from view to view.'],
+    ['box','Why it works',9,'Fold the sheet into a glass box around the part. Each view is what you see through that pane. Unfold it and the layout is third angle.'],
+    ['iso','Add the isometric',4.5,'One isometric shows the overall shape before anyone reads the details. Keep dimensions off it.']],
+  rules:['Top view above, right view to the right.','Projected views line up and share one scale.','One isometric on every part sheet, with no dimensions on it. Show the most informative side, with its edges visible.','A rear view goes to the right of the right view.'],
+  stills:{box:.5},
+  pose(S){const p=S.k('place'),a=S.k('align'),cp=S.c('place'),ca=S.c('align');
+    const fx=mix(330,90,p),fy=mix(95,300,p),bow=Math.sin(Math.PI*p),tx=mix(mix(385,128,p)+230*bow,90,a),ty=mix(mix(365,85,p),85,a),rs=mix(3.3,5,a),rx=mix(mix(90,480,p),455,a),ry=mix(mix(130,270,p)-70*bow,300,a);
+    let f=0;if(S.at('box'))f=ease(seg(S.u,.04,.32))*(1-ease(seg(S.u,.7,.95)));
+    let o='';
+    if(f<=.002){
+      const gl=S.at('align')?seg(S.u,.6,.8):S.at('box')?1-seg(S.u,0,.04):0;
+      if(gl>0){let g='';for(const x of [0,20,35,45,60])g+=line(90+5*x,235,90+5*x,x>20?425:300,BLU,1.8,'5 4');for(const y of [0,15,40])g+=line(y===40?190:390,500-5*y,455,500-5*y,VER,1.8,'5 4');o+=grp(g,gl);}
+      o+=viewDraw(VB.f,flat(fx,fy,5,40))+viewDraw(VB.t,flat(tx,ty,5,30))+viewDraw(VB.r,flat(rx,ry,rs,40));
+      const mc2=(S.i===0||S.at('place'))?cp:S.at('align')?ca:INK,g=c=>c===INK?GREY:c;
+      o+=vl(fx+150,fy+228,'Front')+vl(tx+(S.k('place')>.5?336:150),ty+(S.k('place')>.5?82:178),'Top',1,g(mc2))+vl(rx+75*rs/5,ry+40*rs+28,'Right',1,g(mc2));
+    }else{
+      const C=[30,20,15],P=prj(34*f,26*f,C,[mix(240,400,f),mix(400,345,f)],mix(5,5.3,f)),th=f*90*D2R,m=6.5,c=Math.cos(th),s=Math.sin(th);
+      const MF=(x,y)=>P(x,y,30+m),MT=(x,d)=>{const q=d+m;return P(x,40+m+q*c,30+m-q*s);},MR=(d,y)=>{const q=d+m;return P(60+m+q*c,y,30+m-q*s);};
+      const op=seg(f,.35,.9);o+=grp(bracket3(P),op);
+      if(op>0){const r=seg(S.u,.34,.46)*(1-seg(S.u,.62,.7));let g='';const L=(a,b,c)=>{const A=P(...a),B=P(...b);return line(A[0],A[1],B[0],B[1],c,2,'5 4');};
+        for(const q of [[0,0],[60,0],[0,40],[20,40],[60,15]])g+=L([q[0],q[1],30],[q[0],q[1],36.5],'#EF8A00');
+        for(const q of [[0,30,40],[20,30,40],[60,30,15],[0,0,40],[60,0,15]])g+=L([q[0],q[2],q[1]],[q[0],46.5,q[1]],VER);
+        for(const q of [[0,30,60],[0,0,60],[15,30,60],[15,0,60],[40,30,20],[40,0,20]])g+=L([q[2],q[0],q[1]],[66.5,q[0],q[1]],BLU);o+=grp(g,r);}
+      const pane=(M,a,b)=>poly([M(-m,-m),M(a+m,-m),M(a+m,b+m),M(-m,b+m)],{fill:'#DCE9F9',fo:.28*f,c:'#8FB4E3',w:1.6*f+.01});
+      const vf=1-.0*f,trans=V=>({...V});const thin=(V,M)=>{const mm=Q=>Q.map(q=>M(...q));let g=poly(mm(V.o),{fill:FILL,fo:1-seg(f,0,.5),w:3});for(const l of V.h)g+=poly(mm(l),{open:1,w:1.8,dash:HID});for(const l of V.v)g+=poly(mm(l),{open:1,w:2.8});if(V.ci){const [a,b,r]=V.ci;g+=poly(arc3(t=>M(a+r*Math.cos(t),b+r*Math.sin(t))),{w:2.6});}return g;};
+      o+=pane(MT,60,30)+thin(VB.t,MT)+pane(MR,30,40)+thin(VB.r,MR)+pane(MF,60,40)+thin(VB.f,MF);
+      const q=(M,a,b,t)=>{const z=M(a,b);return tag(z[0],z[1],t,seg(f,.8,1));};o+=q(MT,30,40,'Top')+q(MR,42,20,'Right')+q(MF,30,-9,'Front');
+    }
+    const is=S.k('iso',.1,.5);if(is>0)o+=grp(bracket3(prj(45,35.264,[30,20,15],[735,185],mix(3.2,4.1,is))),is)+vl(735,362,'Isometric',is,S.at('iso')?GRN:GREY);
+    return o;}};
+
+/* ================= 2. SECTIONS ================= */
+const SECT={name:'Sections',tag:'Show inside features as solid edges',
+  beats:[['wrong','Dimensions on dashed lines',6,'The pocket depth and the hole are dimensioned to hidden lines. Dashed edges are hard to read and easy to confuse.'],
+    ['cut','Cut the part',6,'Draw a cutting plane line through the pocket. The arrows show which way you look.'],
+    ['sec','Open it up',5,'The front view becomes Section A-A. Hidden edges turn solid, and hatching marks the material that was cut.'],
+    ['dim','Dimension visible edges',5.5,'The depth now lands on a solid edge. The hole moves to the view where it is a circle.']],
+  rules:['Dimension to visible edges, never to hidden lines.','Every section has a cutting plane line and a matching label.','Place the section on the side opposite the arrows, at the same scale when you can.'],
+  pose(S){const s=5,x=130,ty=85,fy=350,cu=S.k('cut',.05,.35),se=S.k('sec',.15,.75),di=S.k('dim'),cd=S.c('dim'),cx=x+150,my=ty+90;let o='';
+    /* top view 60 x 36, pocket 40 x 24, hole dia 10 */
+    o+=rect(x,ty,300,180)+rect(x+50,ty+30,200,120,{fill:'#fff',w:2.6})+circ(cx,my,25)+cmark(cx,my,25);
+    if(cu>0){const X=mix(x-30,x+330,cu),c=S.at('cut')?PUR:INK;o+=line(x-30,my,X,my,c,2.8,'26 7 7 7 7 7');
+      const a=S.k('cut',.3,.45),A=X0=>line(X0,my+1.4,X0,my-34,c,2.8)+arrow(X0,my-48,-Math.PI/2,c,22,8)+txt(X0,my+32,'A',{c,w:600});o+=grp(A(x-30)+A(x+330),a);}
+    /* front view or section */
+    o+=rect(x,fy,300,150);
+    const L=[[x,fy],[x+50,fy],[x+50,fy+100],[cx-25,fy+100],[cx-25,fy+150],[x,fy+150]],Rr=L.map(q=>[2*cx-q[0],q[1]]);
+    if(se>0){const w=300*se;o+=`<clipPath id="cs"><rect x="${x-3}" y="${fy-3}" width="${n1(w+6*se)}" height="156"/></clipPath><g clip-path="url(#cs)">${rect(x,fy,300,150,{fill:'#fff'})}${hatch([L,Rr])}${poly(L,{w:3.2})}${poly(Rr,{w:3.2})}${line(x+50,fy+100,x+250,fy+100,INK,3)}${line(x+50,fy,x+250,fy,INK,3.2)}${line(cx-25,fy+150,cx+25,fy+150,INK,3.2)}</g>`;
+      if(se<1)o+=line(x+w,fy-14,x+w,fy+164,PUR,3);}
+    const hc=S.i===0?cmix(INK,RED,seg(S.u,.45,.6)):se>0?INK:RED;
+    if(se<1)o+=`<clipPath id="ch"><rect x="${n1(x+300*se)}" y="${fy-3}" width="${n1(300*(1-se))}" height="156"/></clipPath><g clip-path="url(#ch)">${[[[x+50,fy],[x+50,fy+100],[x+250,fy+100],[x+250,fy]],[[cx-25,fy+100],[cx-25,fy+150]],[[cx+25,fy+100],[cx+25,fy+150]]].map(P=>poly(P,{open:1,w:2,dash:HID,c:hc})).join('')}</g>`;
+    o+=line(cx,fy-12,cx,fy+162,INK,1.2,CEN);
+    o+=vd(fy,fy+150,x-60,x,x,'30');
+    /* depth 20: from the dashed floor edge out to the right */
+    o+=vd(fy,fy+100,x+368,x+300,mix(x+250,x+250,di),'20',cd);
+    /* hole size: from hidden lines below to a leader on the circle */
+    o+=hd(cx-25,cx+25,fy+200,fy+150,fy+150,'Ø10',RED,{op:1-seg(di,0,.5),side:1});if(S.i===0&&S.u<.6)o+=hd(cx-25,cx+25,fy+200,fy+150,fy+150,'Ø10',INK,{op:1-seg(S.u,.45,.6)});
+    const t=tip(cx,my,25,x+350,ty-12);o+=lead(t[0],t[1],x+350,ty-12,'Ø10',1,cd,seg(di,.5,1));
+    if(S.i<=1&&se===0)o+=vl(x+24,fy+182,'Front',1-cu);o+=grp(txt(mix(x+52,cx,di),fy+188,'SECTION A-A',{s:20}),se>.5?(S.at('sec')?seg(se,.6,1):1):0);
+    /* pictorial */
+    const iso=S.k('cut',0,.25);if(iso>0){const go=S.k('cut',.45,.9),P=prj(32,30,[30,15,18],[725,390],4),f=(Q,fill,w=2.4)=>poly(Q.map(q=>P(...q)),{fill,w});
+      let g=f([[0,30,0],[60,30,0],[60,30,18],[0,30,18]],'#F3F5F7')+f([[60,0,0],[60,30,0],[60,30,18],[60,0,18]],'#CBD3DC')
+        +f([[10,10,6],[50,10,6],[50,30,6],[10,30,6]],'#DCE1E7')+f([[10,10,6],[10,30,6],[10,30,18],[10,10,18]],'#C2CAD4')+f([[10,10,6],[50,10,6],[50,10,18],[10,10,18]],'#EEF0F3')
+        +poly(arc3(t=>P(30+5*Math.cos(t),10,18-5*Math.sin(t)),18,0,Math.PI),{fill:'#AEB7C2',w:2})+f([[25,0,18],[35,0,18],[35,10,18],[25,10,18]],'#AEB7C2',0);
+      const H=[[[0,0],[25,0],[25,10],[10,10],[10,30],[0,30]],[[60,0],[35,0],[35,10],[50,10],[50,30],[60,30]]].map(Q=>Q.map(q=>P(q[0],q[1],18)));
+      g+=H.map(q=>poly(q,{fill:'#fff',w:2.8})).join('')+hatch(H,seg(go,.2,.8))+H.map(q=>poly(q,{w:2.8})).join('');
+      if(go<1){const z=24*go,F=(Q,fill)=>f(Q.map(q=>[q[0],q[1],q[2]+z]),fill);
+        g+=grp(F([[10,10,18],[50,10,18],[50,10,30],[10,10,30]],'#EEF0F3')+F([[10,10,18],[10,30,18],[10,30,30],[10,10,30]],'#C2CAD4')+F([[60,0,18],[60,30,18],[60,30,36],[60,0,36]],'#CBD3DC')+F([[0,30,18],[10,30,18],[10,30,30],[50,30,30],[50,30,18],[60,30,18],[60,30,36],[0,30,36]],'#F3F5F7')+F([[0,0,36],[60,0,36],[60,30,36],[0,30,36]],'#E3E7EC'),1-seg(go,.45,1));}
+      o+=grp(g,iso);}
+    return o;}};
+
+/* ================= 3. OVERALL SIZE ================= */
+const OVER={name:'Overall size',tag:'Measure to edges the part actually has',
+  beats:[['wrong','Dimensioned to tangent points',6,'44 and 24 stop where the rounds begin. Neither one is the size of the part.'],
+    ['probe','Try to measure it',6,'On the real part the blend is smooth. There is no edge at a tangent point, so there is nothing to measure.'],
+    ['width','Move to the edges',6,'Slide the extension lines out to the edges. The vendor closes a caliper on the part and reads 60.'],
+    ['height','Do the same for height',4.5,'Height runs edge to edge too. The corner radius keeps its own callout.']],
+  rules:['Overall width, length and height are on the sheet, edge to edge.','No dimension ends at a tangent point, or at a tangent line on an edge view.','Radii are called out separately.'],
+  stills:{probe:.6},
+  pose(S){const x=270,y=170,w=360,h=240,r=48,a=S.k('width',.1,.45),b=S.k('height'),ca=S.c('width',.1,.45),cb=S.c('height');let o=rect(x,y,w,h,{r});
+    const ex=r*(1-a),ey=r*(1-b);
+    o+=hd(x+ex,x+w-ex,y-60,mix(y,y+r,a),mix(y,y+r,a),lab('44','60',seg(a,.3,1)),ca)+vd(y+ey,y+h-ey,x-70,mix(x,x+r,b),mix(x,x+r,b),lab('24','40',seg(b,.3,1)),cb);
+    const t=[x+w-r+r*.7071,y+r-r*.7071];o+=lead(t[0],t[1],t[0]+54,t[1]-54,'4X R8');
+    const ra=S.red('width'),rb=S.red('height');for(const q of [x+r,x+w-r])o+=ring(q,y,ra);for(const q of [y+r,y+h-r])o+=ring(x,q,rb);
+    if(S.at('probe')||S.at('width')||S.at('height')){const pr=S.at('probe'),inn=pr?ease(seg(S.u,.05,.25)):1,wob=pr?16*Math.sin(S.u*26)*(1-seg(S.u,.92,1)):0,cl2=S.at('height')?1:pr?0:ease(seg(S.u,.45,.75)),out=S.at('width')?ease(seg(S.u,.1,.42)):S.at('height')?1:0,gone=S.at('height')?seg(S.u,0,.15):0;
+      const g=r*(1-out)-22*out*(1-cl2),ty=mix(y+h+3,y+h-60,out*1),rd=pr||out<1?(pr?n1(44+wob/3)+'?':'?'):cl2<1?'...':'60';
+      o+=caliper(x+g+wob,x+w-g-wob*.6,mix(700,ty,inn),rd,1-gone,pr||out<1?RED:cl2<1?GREY:GRN);}
+    return o;}};
+
+/* ================= 4. SIZE AND LOCATION ================= */
+const LOC={name:'Size and location',tag:'Every feature needs both',
+  beats:[['wrong','Looks finished, is not',6,'One location runs to the edge of the hole, one is missing, and the slot has no width.'],
+    ['center','Locate from the center',5.5,'Add center marks and measure to them. Holes are made and inspected from their centers.'],
+    ['locate','Pin down the height',7,'With no vertical location, the hole and slot could be anywhere. One dimension to their shared centerline locks both.'],
+    ['slot','Size the slot',6.5,'Without a width, the slot could be any size. Give the width, and mark the ends 2X R with no value.']],
+  rules:['Every feature has a size, and a location in each direction.','Holes and slots are located to marked centers.','Slots get a width, one length and 2X R.'],
+  pose(S){const x=250,y=165,s=6,w=360,h=240,a=S.k('center'),b=S.k('locate',.55,.75),d=S.k('slot',.55,.75);
+    const wob=S.at('locate')?(1-ease(seg(S.u,.48,.58)))*seg(S.u,0,.08)*58*Math.sin(S.u*24):0,gw=S.at('slot')?(1-ease(seg(S.u,.48,.58)))*seg(S.u,0,.08)*13*Math.sin(S.u*24):0;
+    const cy=y+120+wob,hx=x+102,r=36,s1=x+204,s2=x+300,sr=24+gw;let o=rect(x,y,w,h);
+    const gh=c=>grp([-58,58].map(q=>circ(hx,y+120+q,r,{fill:'none',c:RED,w:1.6,dash:'5 5'})).join(''),c);if(S.at('locate'))o+=gh(seg(S.u,.02,.1)*(1-seg(S.u,.48,.58)));
+    o+=line(x-12,cy,x+w+12,cy,INK,1.2*a+.001,CEN)+circ(hx,cy,r,{})+`<path d="M${s1},${n1(cy-sr)}H${s2}A${n1(sr)},${n1(sr)} 0 0 1 ${s2},${n1(cy+sr)}H${s1}A${n1(sr)},${n1(sr)} 0 0 1 ${s1},${n1(cy-sr)}Z" fill="#fff" stroke="${S.at('slot')?S.c('slot',.5,.7):S.red('slot')?S.c('slot'):INK}" stroke-width="2.6"/>`;
+    if(a>0){const mcx=S.at('center')?GRN:INK;o+=cmark(hx,cy,r,a,mcx)+cmark(s1,cy,sr,a,mcx)+cmark(s2,cy,sr,a,mcx);}
+    o+=hd(x,mix(hx-r,hx,a),y-55,y,mix(cy,cy-r-8,a),lab('11','17',seg(a,.3,1)),S.c('center'));
+    const t=tip(hx,cy,r,hx+90,y-60);o+=lead(t[0],t[1],hx+90,y-60,'Ø12');
+    o+=hd(x,s1,y+h+55,y+h,cy+sr*.0+(a?sr+10:0),'34')+hd(s1,s2,y+h+55,cy+(a?sr+10:0),cy+(a?sr+10:0),'16',INK,{ne1:1})+hd(x,x+w,y+h+108,y+h,y+h,'60');
+    o+=vd(y,y+h,x-125,x,x,'40');
+    if(S.red('locate')>0||S.at('locate')){const q=S.i===0?seg(S.u,.45,.6):1-b;o+=grp(tag(x-62,y+180,'?',1,RED),q);}
+    o+=vd(y+120,y+h,x-62,x-12,x,'20',S.c('locate',.5,.7),{op:b});
+    if(S.red('slot')>0||S.at('slot')){const q=S.i===0?seg(S.u,.45,.6):1-d;o+=tag(x+w+60,y+120,'?',q,RED);}
+    o+=vd(y+96,y+144,x+w+60,s2,s2,'8',S.c('slot',.5,.7),{op:d});const e=[s2+24*.64,y+120+24*.77];o+=lead(e[0],e[1],x+w+50,y+h-12,'2X R',1,S.c('slot',.5,.7),d);
+    return o;}};
+
+/* ================= 5. FUNCTION ================= */
+function gearD(N,m,phi){const r=m*N/2,rb=r*Math.cos(phi),ra=r+m,rf=r-1.25*m,inv=a=>Math.tan(a)-a,psi=(Math.PI*m/2-.05*m)/(2*r),h=q=>Math.max(.004,psi+inv(phi)-inv(Math.acos(Math.min(1,rb/Math.max(q,rb)))));
+  const rs=[rf],lo=Math.max(rf,rb);for(let k=0;k<=10;k++)rs.push(lo+(ra-lo)*k/10);const P=[],st=TAU/N,A=(q,a)=>P.push((q*Math.cos(a)).toFixed(3)+','+(q*Math.sin(a)).toFixed(3));
+  for(let i=0;i<N;i++){const c=i*st;for(const q of rs)A(q,c-h(q));for(let k=rs.length-1;k>=0;k--)A(rs[k],c+h(rs[k]));}return 'M'+P.join('L')+'Z';}
+const GA=gearD(20,1,20*D2R),GB=gearD(40,1,20*D2R);
+const FUNC={name:'Function',tag:'Dimension what the part has to do',
+  beats:[['wrong','Both holes from the edge',6,'These holes carry two gears, so their spacing sets the mesh. The drawing never states it.'],
+    ['drift','Errors stack up',8,'Each dimension can be off by 0.1. Together the spacing can be off by 0.2, and the gears bind or rattle.'],
+    ['direct','Dimension the spacing',6,'Measure hole to hole. The number the gears depend on is now on the sheet.'],
+    ['hold','One dimension, half the error',7,'The spacing now holds to ±0.1. That is our vendor’s limit and still loose for gears, so design an adjustable mesh too.']],
+  rules:['Features that work together get one direct dimension.','The critical value is stated, never calculated.','Controlled dimensions say how tightly they are held.','Anything you plan to measure on the finished part has the Inspection Dimension outline.'],
+  stills:{drift:.3,hold:.3},
+  pose(S,time){const x=130,y=165,s=6,w=420,h=180,d=S.k('direct'),c=S.c('direct'),cy=y+90;
+    const run=S.at('drift')||S.at('hold'),amp=S.at('drift')?.2:S.at('hold')?.1:0,e=run?amp*Math.sin(S.u*TAU*2+.0)*seg(S.u,0,.06)*(1-seg(S.u,.95,1)):0,X=40;
+    const h1=x+132-(S.at('drift')?e/2*X:0),h2=S.at('drift')?x+312+e/2*X:x+312+e*X;let o=rect(x,y,w,h)+line(x-12,cy,x+w+12,cy,INK,1.2,CEN);
+    for(const [q,n] of [[h1,x+132],[h2,x+312]]){if(run)o+=circ(n,cy,24,{fill:'none',w:1.4,c:'#9AA2AD',dash:'5 4'});o+=circ(q,cy,24)+cmark(q,cy,24);}
+    o+=hd(x,x+132,y+h+60,y+h,cy+34,'22 ±0.1',S.i<3&&!S.at('direct')?S.c('direct'):INK,{in:1});
+    const L=mix(x,x+132,d);o+=hd(L,x+312,mix(y+h+118,y+h+60,d),mix(y+h,cy+34,d),cy+34,lab('52 ±0.1','30 ±0.1',seg(d,.3,1)),c,{in:1,ne1:d>=1});
+    o+=vd(cy,y+h,x-60,x-12,x,'15');
+    /* live spacing band between the holes */
+    if(run){const col=S.at('drift')?RED:GRN;o+=line(h1,y-28,h2,y-28,col,3)+line(h1,y-38,h1,cy-34,col,1.4,'4 4')+line(h2,y-38,h2,cy-34,col,1.4,'4 4')+arrow(h1,y-28,Math.PI,col,17,6)+arrow(h2,y-28,0,col,17,6)+tag((h1+h2)/2,y-28,(30+e).toFixed(2),1,col);}
+    /* lens on the mesh */
+    const lx=735,ly=275,R=138,g=34,a=time*.28,eg=e*3.2,cr=S.i===0?'#E9D9D9':'#fff';
+    const p1=`translate(${n1(lx-10*g-eg*g/2)} ${ly}) scale(${g} ${-g})`,p2=`translate(${n1(lx+20*g+eg*g/2)} ${ly}) scale(${g} ${-g})`,r1=`rotate(${(a/10/D2R).toFixed(3)})`,r2=`rotate(${((Math.PI-Math.PI/40-a/20)/D2R).toFixed(3)})`;
+    const G=(p,r,D,f)=>`<g transform="${p}"><path transform="${r}" d="${D}" fill="${f}" stroke="${INK}" stroke-width="${(2.4/g).toFixed(3)}"/></g>`;
+    o+=`<clipPath id="ln"><circle cx="${lx}" cy="${ly}" r="${R}"/></clipPath><clipPath id="gc"><path transform="${p1} ${r1}" d="${GA}"/></clipPath>
+      <g clip-path="url(#ln)"><rect x="${lx-R}" y="${ly-R}" width="${2*R}" height="${2*R}" fill="#fff"/>${G(p1,r1,GA,'#CDEBE6')}${G(p2,r2,GB,'#D5E3F7')}${eg<-.06?`<g clip-path="url(#gc)">${G(p2,r2,GB,RED)}</g>`:''}</g>${circ(lx,ly,R,{fill:'none',w:2,c:GREY})}`;
+    o+=vl(lx,ly+R+30,run?'Gear mesh, error drawn 3X':'Gear mesh at 30 spacing');
+    if(S.at('drift'))o+=tag(lx,ly+R+66,e<0?'Teeth bind':'Teeth rattle',seg(Math.abs(e),.08,.15),RED);
+    return o;}};
+
+/* ================= 6. ONE DIMENSION, ONCE ================= */
+const ONCE={name:'One dimension, once',tag:'Never give the vendor two answers',
+  beats:[['wrong','Too many answers',6,'The chain already adds up to 60, so all four dimensions compete. The height also appears on two views.'],
+    ['clash','Every dimension is in question',13,'Each step is 0.1 over and passes, yet the part is 60.3. Hold 60 instead and any one of the steps has to give. The vendor can’t tell which of the four to trust.'],
+    ['ref','Make the overall a reference',5,'Parentheses mean for information only. The chain now controls the part, and all four dimensions agree again.'],
+    ['dup','Remove the repeat',5,'Give each size once, on the view that shows it best. A repeat only makes the reader check for a difference.']],
+  rules:['Each feature is dimensioned once, on one view.','A calculated overall goes in parentheses.','Chained dimensions sit on one line.'],
+  stills:{clash:1},
+  pose(S){const x=155,y=170,s=6,h=180,r=S.k('ref'),d=S.k('dup'),yb=y+h,cl4=S.at('clash');
+    /* part error in tenths of a mm, drawn at 9 px per tenth: all steps over, then each step in turn gives up 0.3 to hold 60 */
+    const N=[20,25,15],KF=[[0,[0,0,0]],[.08,[1,1,1]],[.36,[-2,1,1]],[.52,[1,-2,1]],[.68,[1,1,-2]],[.85,[0,0,0]]],u=cl4?S.u:0;
+    let j=0;while(j<5&&u>=KF[j+1][0])j++;const m=j?ease(seg(u,KF[j][0],KF[j][0]+.07)):1,A=KF[Math.max(0,j-1)][1],B=KF[j][1],D=B.map((v,i)=>9*mix(A[i],v,m)),dev=cl4?(j===1?m:j===5?1-m:j?1:0):0;
+    const a=x+120+D[0],b=a+150+D[1],c=b+90+D[2];let o=poly([[x,y],[a,y],[a,y+60],[b,y+60],[b,y+120],[c,y+120],[c,yb],[x,yb]],{fill:FILL});
+    if(dev>0)o+=grp(poly([[x,y],[x+120,y],[x+120,y+60],[x+270,y+60],[x+270,y+120],[x+360,y+120],[x+360,yb],[x,yb]],{w:1.6,c:GREY,dash:'5 4'}),dev);
+    const nm=(K,i,e)=>e?N[i]+'?':K[i]?(N[i]+K[i]/10).toFixed(1):''+N[i],L=i=>cl4?lab(nm(A,i,0),nm(B,i,j===5),m):S.at('ref')?lab(N[i]+'?',''+N[i],r):''+N[i];
+    const cc=i=>!cl4?S.c('ref'):j===0||j===5?RED:B[i]<0?RED:PUR,hold=cl4&&j>=2&&j<=4;
+    o+=hd(x,a,yb+60,yb,yb,L(0),cc(0))+hd(a,b,yb+60,yb,yb,L(1),cc(1),{ne1:1})+hd(b,c,yb+60,yb,yb,L(2),cc(2),{ne1:1,in:1});
+    o+=hd(x,c,yb+115,yb,yb,cl4?(j===5?lab('60','60?',m):'60'):lab(S.at('ref')?'60?':'60','(60)',r),hold?INK:S.c('ref'));
+    o+=vd(y,yb,x-65,x,x,'30',INK);
+    const rx=645;o+=rect(rx,y,120,h)+line(rx,y+60,rx+120,y+60,INK,3)+line(rx,y+120,rx+120,y+120,INK,3)+hd(rx,rx+120,yb+60,yb,yb,'20');
+    o+=grp(vd(y,yb,mix(rx+180,rx+200,d),rx+120,rx+120,'30',S.red('dup')>0||d<1?(S.i===0?S.c('dup'):RED):INK),1-d);
+    if(cl4&&j)o+=tag(x+180,y-66,['','20.1 + 25.1 + 15.1 = 60.3, not 60','Hold 60, and the 20 is wrong','Hold 60, and the 25 is wrong','Hold 60, and the 15 is wrong','All four are in question'][j],m,RED);
+    return o+vl(x+180,y-18,'Front')+vl(rx+60,y-18,'Right');}};
+
+/* ================= 7. HOLE CALLOUTS ================= */
+const HOLES={name:'Hole callouts',tag:'One pattern, one callout',
+  beats:[['wrong','Five leaders for one pattern',6,'Four identical holes, called out one at a time, with the counterbore on its own leader.'],
+    ['count','Count them',5,'Size one hole and put the count first. 4X tells the vendor how many to make.'],
+    ['cb','Merge the counterbore',5.5,'Hole, counterbore, depth: one feature, one line. Two leaders read as two different holes.'],
+    ['pat','Tie the pattern together',6,'Centerlines show the holes belong together. The spacing is what has to match the mating part, so give it directly.']],
+  rules:['Identical holes share one callout, count first, with a capital X.','Hole, counterbore and depth read as one feature.','Patterns get centerlines and a direct spacing.'],
+  pose(S){const x=240,y=170,w=360,h=240,a=S.k('count'),b=S.k('cb'),p=S.k('pat'),H=[[x+60,y+60],[x+300,y+60],[x+60,y+180],[x+300,y+180]];let o=rect(x,y,w,h);
+    const pc=S.at('pat')?GRN:INK;for(const [X,Y] of H)o+=circ(X,Y,20)+circ(X,Y,11);
+    if(p>0){for(const Y of [y+60,y+180])o+=line(mix(x+180,x-14,p),Y,mix(x+180,x+w+14,p),Y,pc,1.3,CEN);for(const X of [x+60,x+300])o+=line(X,mix(y+120,y-14,p),X,mix(y+120,y+h+14,p),pc,1.3,CEN);}
+    if(p<1)o+=grp(H.map(q=>cmark(q[0],q[1],20)).join(''),1-p);
+    const E=[640,112],W=[[x-10,112,-1],[640,112,1],[x+118,112,1],[665,395,1]],cc=S.c('count');
+    H.forEach((q,i)=>{const e=W[i],k=i===1?0:a,ex=mix(e[0],E[0],k),ey=mix(e[1],E[1],k),t=tip(q[0],q[1],11,ex,ey);
+      if(i===1){const T=[];if(a>.5)T.push('4X ');T.push('Ø3.4');if(b>.5)T.push(' ','CB',' Ø6 ','DP',' 3');o+=lead(t[0],t[1],E[0],E[1],T,1,S.at('cb')?S.c('cb'):cc);}
+      else o+=lead(t[0],t[1],ex,ey,'Ø3.4',e[2],S.i===0?cc:RED,1-seg(a,.4,1));});
+    const ex=mix(665,E[0]+60,b),ey=mix(290,E[1],b),t=tip(H[3][0],H[3][1],20,665,290);
+    o+=lead(t[0],t[1],ex,ey,[a>.5?'4X ':'','CB',' Ø6 ','DP',' 3'],1,S.i===0?S.c('cb'):RED,1-seg(b,.4,.8));
+    const c=S.c('pat');
+    o+=hd(x,x+60,y+h+60,y+h,y+205,'10',INK,{side:-1})+hd(mix(x,x+60,p),x+300,mix(y+h+115,y+h+60,p),mix(y+h,y+205,p),y+205,lab('50','40',seg(p,.3,1)),c,{ne1:p>=1});
+    o+=vd(y+180,y+h,x-60,x+35,x,'10',INK,{side:-1})+vd(y+60,mix(y+h,y+180,p),mix(x-125,x-60,p),x+35,mix(x,x+35,p),lab('30','20',seg(p,.3,1)),c);
+    return o;}};
+
+/* ================= 8. DIAMETERS ================= */
+const DIA={name:'Diameters',tag:'Round features read across, not from the middle',
+  beats:[['wrong','Radii everywhere',6,'A knob dimensioned from its centerline, with the symbols swapped.'],
+    ['turn','Measure across',6,'The centerline is not on the part. Stretch each dimension edge to edge and it becomes a diameter you can measure.'],
+    ['bore','Full circles get Ø',4.5,'Holes and bores are always diameters. That is the size of the drill, the pin and the gauge.'],
+    ['arc','Short arcs get R',4.5,'An arc of 180° or less gets a radius. Ø would send the reader looking for a full circle.']],
+  rules:['Round features are dimensioned as full diameters, never from the centerline.','Ø for holes and full circles.','R for arcs of 180° or less.'],
+  pose(S){const x=160,cy=290,t=S.k('turn'),b=S.k('bore'),a=S.k('arc'),c=S.c('turn'),fx=x+180,ex=642;let o='';
+    o+=rect(x,cy-48,180,96)+rect(fx,cy-108,60,216);for(const q of [94.5,52.3])for(const s of [1,-1])o+=line(fx,cy+s*q,fx+60,cy+s*q,INK,2.6);
+    for(const s of [1,-1])o+=line(x,cy+24*s,fx+60,cy+24*s,INK,1.8,HID);o+=line(x-16,cy,fx+78,cy,S.i<2&&t<1?S.c('turn'):INK,S.red('turn')>.5?2:1.3,CEN);
+    o+=vd(cy-48,mix(cy,cy+48,t),x-68,x,mix(x-16,x,t),lab('8','Ø16',seg(t,.3,1)),c,{side:-1})+vd(cy-108,mix(cy,cy+108,t),fx+118,fx+60,mix(fx+78,fx+60,t),lab('18','Ø36',seg(t,.3,1)),c);
+    /* end view: rim with four scallops */
+    const R=108,r=30,P=[],da=2*Math.asin(r/2/R);for(let k=0;k<4;k++){const m=(45+90*k)*D2R,C=[R*Math.cos(m),R*Math.sin(m)],p0=[R*Math.cos(m-da),R*Math.sin(m-da)],p1=[R*Math.cos(m+da),R*Math.sin(m+da)],a0=Math.atan2(p0[1]-C[1],p0[0]-C[0]);let a1=Math.atan2(p1[1]-C[1],p1[0]-C[0]);while(a1>a0)a1-=TAU;
+      for(let j=0;j<=14;j++){const q=a0+(a1-a0)*j/14;P.push([ex+C[0]+r*Math.cos(q),cy-C[1]-r*Math.sin(q)]);}const m2=m+90*D2R;for(let j=1;j<18;j++){const q=mix(m+da,m2-da,j/18);P.push([ex+R*Math.cos(q),cy-R*Math.sin(q)]);}}
+    o+=poly(P,{fill:FILL})+circ(ex,cy,48,{fill:'none',w:1.8,dash:HID})+circ(ex,cy,24)+cmark(ex,cy,108);
+    for(const i of [1,-1])for(const j of [1,-1])o+=cmark(ex+i*R*Math.SQRT1_2,cy+j*R*Math.SQRT1_2,r);
+    if(S.at('bore')){const L=TAU*24*b;o+=`<circle cx="${ex}" cy="${cy}" r="24" fill="none" stroke="${GRN}" stroke-width="5" stroke-dasharray="${n1(L)} 999" opacity="${(1-seg(S.u,.85,1)).toFixed(2)}"/>`;}
+    const B=tip(ex,cy,24,792,345);o+=lead(B[0],B[1],792,345,lab('R4','Ø8',b),1,S.c('bore'));
+    const sc=[ex+R*.7071,cy-R*.7071],E=[sc[0]+62,sc[1]-62],T=[sc[0]-r*.7071,sc[1]+r*.7071];
+    const gh=S.at('arc')?1-seg(S.u,.25,.5):0;if(gh>0)o+=grp(circ(sc[0],sc[1],r,{fill:'none',c:RED,w:1.8,dash:'5 4'}),gh);
+    o+=lead(T[0],T[1],E[0],E[1],lab('4X Ø10','4X R5',a),1,S.c('arc'));
+    return o;}};
+
+/* ================= 9. PLACEMENT ================= */
+const PLACE={name:'Placement',tag:'Same dimensions, easier to read',
+  beats:[['wrong','Find the notch depth',6.5,'Every dimension is correct, and the drawing is still hard to use.'],
+    ['out','Move text outside',5,'Text inside the outline reads like geometry. Move it out and the shape is clear.'],
+    ['order','Small inside, large outside',5,'Stack from smallest to largest. Extension lines stop crossing dimension lines.'],
+    ['group','Group by feature',5.5,'Notch dimensions go at the notch, hole dimensions at the hole. The reader never has to hunt.']],
+  rules:['Dimension text sits outside the part, and never overlaps other text, arrows or lines.','Smallest dimensions are closest to the part, overalls outside.','Dimensions for one feature sit together, on the view that shows it best.'],
+  pose(S){const x=285,y=175,w=360,h=216,a=S.k('out'),b=S.k('order'),g=S.k('group'),hx=x+90,hy=y+108,yb=y+h;
+    const nx=x+240,ny=y+60,q=(id,nx)=>S.at(id)?S.u<.2?cmix(INK,RED,seg(S.u,0,.12)):S.c(id):S.i>1&&S.id===nx?S.c(id):INK,cg=q('group','done'),ca=q('out','order'),cb=q('order','group');
+    let o=poly([[x,y],[nx,y],[nx,ny],[x+w,ny],[x+w,yb],[x,yb]],{fill:FILL})+circ(hx,hy,30)+cmark(hx,hy,30);
+    const ab=S.at('order')&&S.u>.2?cb:S.at('out')||S.at('order')?ca:cb;
+    /* notch depth 10 and width 20 */
+    o+=vd(y,ny,mix(x-175,x+w+60,g),mix(x,nx,g),mix(nx,x+w,g),'10',cg,{side:g<.5?-1:1});
+    o+=hd(nx,x+w,mix(yb+165,y-55,g),mix(ny,y,g),mix(yb,ny,g),'20',cg);
+    /* heights */
+    o+=vd(hy,yb,mix(x-120,x-60,b),hx-40,x,'18',cb)+vd(y,yb,mix(x-60,x-120,b),x,x,'36',cb);
+    /* widths: 60 starts inside */
+    const y60=mix(mix(yb-30,yb+55,a),yb+110,b);o+=hd(x,x+w,y60,a>.3?yb:yb-60,a>.3?yb:yb-60,'60',ab)+hd(x,hx,mix(yb+110,yb+55,b),yb,hy+42,'15',cb,{in:1});
+    const ex=mix(hx+55,hx+46,a),ey=mix(hy-52,y-55,a),t=tip(hx,hy,30,ex,ey);o+=lead(t[0],t[1],ex,ey,'Ø10',1,ca);
+    if(S.i===0)o+=grp(`<circle cx="${x-196}" cy="${y+30}" r="34" fill="none" stroke="${RED}" stroke-width="3"/>`,seg(S.u,.75,.85))+poly([[nx,y],[nx,ny],[x+w,ny]],{open:1,c:RED,w:5*seg(S.u,.75,.85)+.01});
+    if(S.at('group')){const z=seg(S.u,.6,.8);o+=grp(`<rect x="${nx-12}" y="${y-92}" width="244" height="172" rx="12" fill="none" stroke="${PUR}" stroke-width="2" stroke-dasharray="7 5"/>`+`<path d="M${x-92},${y-92}H${nx-26}V${yb-30}H${hx+58}V${yb+82}H${x-92}Z" fill="none" stroke="${PUR}" stroke-width="2" stroke-dasharray="7 5"/>`,z*(1-seg(S.u,.96,1)));}
+    return o;}};
+
+/* ================= 10. VALUES ================= */
+const VAL={name:'Values',tag:'Every digit should mean something',
+  beats:[['wrong','Straight from the model',6,'These numbers were never decisions. They are whatever the sketch or the software gave.'],
+    ['zero','Drop trailing zeros',4.5,'On a metric drawing 60.00 and 60 mean the same thing. Extra zeros are clutter.'],
+    ['lead','Add the leading zero',4.5,'A lone decimal point is easy to miss. Read .5 as 5 and the chamfer is ten times too big.'],
+    ['round','Choose the value',5.5,'Why not 18? If nothing depends on 17.93, use the clean number.'],
+    ['tol','Tolerance where it matters',5.5,'A pin has to fit this hole, so say how tightly it is held. Everything else stays plain.']],
+  rules:['Metric values have no trailing zeros.','Values under 1 start with 0.','Sizes are clean numbers you chose.','Tolerances go on the features that need control.','No wall, rib or slot works out thinner than 0.5 mm.'],
+  pose(S){const x=270,y=170,w=360,h=240,ch=mix(12,12,1),z=S.k('zero'),l=S.k('lead'),r=S.k('round'),t=S.k('tol');
+    const big=S.at('lead')?ease(seg(S.u,.02,.14))*(1-ease(seg(S.u,.24,.42))):0,q=6+54*big,hx=x+mix(107.6,108,r),hy=y+120;
+    let o=poly([[x,y],[x+w-q,y],[x+w,y+q],[x+w,y+h],[x,y+h]],{fill:FILL,c:INK});
+    if(big>.02)o+=grp(line(x+w-q,y,x+w,y+q,RED,5),big);
+    o+=circ(hx,hy,24,{c:S.c('tol')})+cmark(hx,hy,24)+line(x-12,hy,x+w+12,hy,INK,1.2,CEN);
+    o+=hd(x,x+w,y+h+112,y+h,y+h,lab('60.00','60',z),S.c('zero'))+vd(y,y+h,x-125,x,x,lab('40.00','40',z),S.c('zero'))+vd(hy,y+h,x-60,x-12,x,lab('20.00','20',z),S.c('zero'));
+    o+=hd(x,hx,y+h+56,y+h,hy+34,lab('17.93','18',r),S.c('round'),{in:1});
+    const m=[x+w-q/2,y+q/2],E=[x+w+50,y-50];o+=lead(m[0],m[1],E[0],E[1],lab('.5 X 45°','0.5 X 45°',l),1,S.c('lead'));
+    const T=tip(hx,hy,24,hx+75,y-50);o+=lead(T[0],T[1],hx+75,y-50,lab('Ø8','Ø8 ±0.1',t),1,S.c('tol'));
+    if(S.at('tol')){const g=seg(S.u,.65,.8)*(1-seg(S.u,.95,1));o+=grp(`<circle cx="${n1(hx)}" cy="${hy}" r="36" fill="none" stroke="${PUR}" stroke-width="2.4" stroke-dasharray="7 5"/>`,g);}
+    if(big>.3)o+=tag(x+w+95,y+60,'Read as 5',big,RED);
+    return o;}};
+
+/* ---------- shared pieces for the grid tabs ---------- */
+const cellOp=(S,id)=>S.i===0||S.id==='done'||S.at(id)?1:.1;
+const at=(x,y,s,op=1)=>grp(s,op,`translate(${x} ${y})`);
+const K2=[.3,.65];
+function adim(cx,cy,r,a0,a1,l,c=INK,op=1){const P=a=>[cx+r*Math.cos(a),cy-r*Math.sin(a)],p=P(a0),q=P(a1),m=P((a0+a1)/2);
+  return grp(poly(arc3(P,24,a0,a1),{open:1,c,w:1.3})+arrow(p[0],p[1],-a0+Math.PI/2,c)+arrow(q[0],q[1],-a1-Math.PI/2,c)+label(m[0],m[1]+9,l,c),op);}
+
+/* ================= OTHER VIEWS ================= */
+const OTHER={name:'Special views',tag:'Pick the view that answers the question',
+  beats:[['wrong','Four questions, no answers',6,'Each drawing leaves the reader asking something that the right view would show.'],
+    ['place','Section on the correct side',7,'The arrows show where you are looking. They point left, so the section goes on the right.'],
+    ['aux','Auxiliary view',7,'A hole on a slanted face looks oval in a standard view. Look square at the face and it shows its true shape.'],
+    ['alt','Alternate position view',7,'Show both ends of the travel and the reader sees how far the part moves.'],
+    ['explode','Exploded view',7,'Pull the assembly apart along its axis to show how it goes together.']],
+  rules:['Section views sit on the side opposite the arrows, and never crowd another standard view.','Auxiliary views show slanted faces in true shape.','Alternate position views show the range of motion.','Exploded views show how the parts go together.'],
+  cam:{place:[232,195,600],aux:[668,195,600],alt:[232,420,600],explode:[668,420,600]},
+  pose(S){let o='';
+    { const k=S.k('place',...K2),c=S.c('place',...K2),x=mix(50,345,k),y=90+70*Math.sin(Math.PI*k);let g=rect(155,90,130,110)+circ(220,145,30)+cmark(220,145,30);
+      g+=line(220,64,220,226,INK,2.8,'26 7 7 7 7 7')+[64,226].map(v=>arrow(186,v,Math.PI,INK,18,7)+line(202,v,220,v,INK,2.8)+txt(170,v+9,'A',{w:600})).join('');
+      const F=[[[x,y],[x+50,y],[x+50,y+25],[x,y+25]],[[x,y+85],[x+50,y+85],[x+50,y+110],[x,y+110]]];
+      g+=rect(x,y,50,110,{fill:'#fff',c})+hatch(F)+F.map(p=>poly(p,{w:2.8,c})).join('')+vl(x+25,y+138,'SECTION A-A',1,c);o+=at(0,50,g,cellOp(S,'place'));}
+    { const k=S.k('aux',...K2),c=S.c('aux',...K2),u=.7071;let g=poly([[30,235],[190,235],[190,190],[100,100],[30,100]],{fill:FILL})+rect(292,100,60,135)+line(292,190,352,190,INK,2.6);
+      g+=`<ellipse cx="322" cy="145" rx="18" ry="12.7" fill="#fff" stroke="${k<1?c:INK}" stroke-width="2.6"/>`;
+      const M=(a,n)=>[145+a*u+n*u,145+a*u-n*u],n0=62,n1x=122,f=S.k('aux',.25,.5);
+      if(f>0){const s=f;g+=grp([-63.6,63.6].map(a=>{const p=M(a,6),q=M(a,n0*s);return line(p[0],p[1],q[0],q[1],BLU,1.6,'5 4');}).join('')+poly([M(-63.6,n0*s),M(63.6,n0*s),M(63.6,n0*s+60),M(-63.6,n0*s+60)],{fill:FILL})+circ(...M(0,n0*s+30),18),f);}
+      const e=[mix(322,M(0,92)[0],k),mix(145,M(0,92)[1],k)],ex=mix(366,290,k),ey=mix(112,46,k),t=tip(e[0],e[1],mix(15,18,k),ex,ey);g+=lead(t[0],t[1],ex,ey,'Ø10',1,c);
+      o+=at(445,50,g,cellOp(S,'aux'));}
+    { const k=S.k('alt',...K2),c=S.c('alt',...K2),px=150,py=205,L=135,r=15,arm=(a,o2)=>{const d=[Math.cos(a),-Math.sin(a)],n=[-d[1],d[0]],q=[px+L*d[0],py+L*d[1]];return poly([...arc3(t=>[q[0]+r*(Math.cos(t)*n[0]+Math.sin(t)*d[0]),q[1]+r*(Math.cos(t)*n[1]+Math.sin(t)*d[1])],14,0,Math.PI),...arc3(t=>[px+r*(-Math.cos(t)*n[0]-Math.sin(t)*d[0]),py+r*(-Math.cos(t)*n[1]-Math.sin(t)*d[1])],14,0,Math.PI)],o2);};
+      const a0=15*D2R,a1=75*D2R;let g=rect(90,220,120,26);if(k>0)g+=grp(arm(mix(a0,a1,k),{w:2,dash:'22 6 5 6 5 6',c:S.at('alt')?GRN:INK}),Math.min(1,k*3));g+=arm(a0,{fill:FILL})+circ(px,py,7);
+      if(k>.6)g+=adim(px,py,116,a0+.17,a1-.17,'60°',S.at('alt')?GRN:INK,seg(k,.6,1));
+      if(k<.5)g+=tag(335,120,'How far does it swing?',S.i===0?seg(S.u,.45,.6):1-k*2,RED);o+=at(0,305,g,cellOp(S,'alt'));}
+    { const k=S.k('explode',...K2),g0=k*36,y=140;let g='';const C=S.at('explode')?GRN:INK;
+      if(k>0)g+=grp(line(60-g0,y,390+g0,y,C,1.6,CEN),k);
+      const hx=160-2.4*g0,bx=180-.9*g0,cx=232+.5*g0,nx=284+1.9*g0;
+      const sh=(x,w)=>rect(x,y-9,w,18,{fill:'#E3E7EC',w:2.4});
+      if(k>0)g+=sh(hx+20,150);g+=rect(hx,y-24,20,48,{fill:'#E3E7EC'});
+      const pl=(x,h,f)=>poly([[x,y-h],[x+52,y-h],[x+52,y+h],[x,y+h]],{fill:f})+(k>0?grp(line(x,y-11,x+52,y-11,INK,1.6,HID)+line(x,y+11,x+52,y+11,INK,1.6,HID),k):'');
+      g+=pl(bx,62,'#F3F5F7')+pl(cx,78,'#DCE1E7')+rect(nx,y-22,18,44,{fill:'#E3E7EC'})+line(nx,y-8,nx+18,y-8,INK,2)+line(nx,y+8,nx+18,y+8,INK,2);if(k===0)g+=sh(302,18);
+      if(k<.5)g+=tag(230,250,'What is inside?',S.i===0?seg(S.u,.45,.6):1-k*2,RED);
+      if(k>.6)g+=['Screw','Cover','Base','Nut'].map((t,i)=>vl([hx+12,bx+26,cx+26,nx+9][i],[200,232,246,200][i],t,seg(k,.6,1),C===INK?GREY:GRN)).join('');
+      o+=at(445,320,g,cellOp(S,'explode'));}
+    return o;}};
+
+/* ================= THE SHEET ================= */
+const SHEET={name:'The sheet',tag:'The page is part of the drawing',
+  beats:[['wrong','A page nobody wants',6,'Two parts, five views, tiny text and an empty title block. The vendor has questions before reading a single dimension.'],
+    ['one','One part per sheet',5.5,'A vendor makes one part at a time. The pin moves to its own sheet, with its own dimensions.'],
+    ['views','Only the views you need',5.5,'Two views define this block. The others repeat it and leave the reader looking for a difference.'],
+    ['scale','Fill the sheet',5.5,'Pick a scale that uses the page. Now every number has room outside the part.'],
+    ['title','Complete the title block',5.5,'Name, course, date, scale and sheet number. This is how a drawing gets tracked in a real shop.'],
+    ['units','Check the units note',5.5,'Every dimension depends on it. Milligrams measure mass, not length.']],
+  rules:['Each part has its own sheet.','No view repeats what another view already shows.','The view scale fills the sheet, with dimensions clear of the part.','The title block is complete.','The units note names the correct unit and is spelled correctly.'],
+  pose(S){const a=S.k('one'),v=S.k('views'),z=S.k('scale',.2,.7),t=S.k('title',.15,.75),n=S.k('units'),fx=150,fy=285,ty=115;
+    let o='';if(a>0)o+=grp(rect(mix(40,58,a),mix(62,48,a),820,512,{fill:'#EEF0F3',w:1.6,c:GREY}),a);
+    o+=rect(40,62,820,512,{fill:'#fff',w:2.4});
+    const cv=S.c('views'),co=S.c('one'),m=mix(.44,1,z);
+    const hole=(x,y)=>circ(x,y,20)+cmark(x,y,20),hid=(x,y,h)=>line(x-20,y,x-20,y+h,INK,1.8,HID)+line(x+20,y,x+20,y+h,INK,1.8,HID);
+    let g=rect(fx,fy,300,130)+hid(fx+100,fy,130)+rect(fx,ty,300,110)+hole(fx+100,ty+55);
+    if(v<1)g+=grp(rect(500,fy,110,130,{c:cv})+line(535,fy,535,fy+130,cv,1.8,HID)+line(575,fy,575,fy+130,cv,1.8,HID)+rect(660,fy,300,130,{c:cv})+line(840,fy,840,fy+130,cv,1.8,HID)+line(880,fy,880,fy+130,cv,1.8,HID)+rect(fx,470,300,110,{c:cv})+circ(fx+100,525,20,{c:cv}),1-v,`translate(0 ${n1(60*v*v)})`);
+    g+=hd(fx,fx+300,fy+172,fy+130,fy+130,'60')+vd(fy,fy+130,fx-48,fx,fx,'26')+vd(ty,ty+110,fx-48,fx,fx,'22')+hd(fx,fx+100,ty-30,ty,ty+27,'20')+lead(...tip(fx+100,ty+55,20,fx+360,ty+10),fx+360,ty+10,'Ø8 THRU');
+    const ip=prj(45,35.264,[30,13,11],[mix(790,700,z),mix(165,330,z)],3.1),f=(P,q)=>poly(P.map(w=>ip(...w)),{fill:q,w:2.6});
+    g+=f([[0,26,0],[60,26,0],[60,26,22],[0,26,22]],'#F3F5F7')+poly(arc3(w=>ip(20+4*Math.cos(w),26,11+4*Math.sin(w))),{fill:'#AEB7C2',w:2})+f([[60,0,0],[60,26,0],[60,26,22],[60,0,22]],'#CBD3DC')+f([[0,0,22],[60,0,22],[60,26,22],[0,26,22]],'#E3E7EC');
+    o+=grp(g,1,`translate(${n1(mix(48,0,z))} ${n1(mix(58,0,z))}) scale(${m.toFixed(3)})`);
+    if(a<1)o+=grp(rect(560,250,130,26,{c:co})+circ(760,263,13,{c:co,fill:FILL})+hd(560,690,305,276,276,'40',co)+vd(250,276,530,560,560,'Ø8',co,{side:-1}),1-a,`translate(${n1(300*a*a)} ${n1(-60*a)})`);
+    /* title block */
+    const bx=420,by=486,ct=S.c('title',.15,.75),cu=S.c('units');o+=rect(bx,by,440,88,{fill:'#fff',w:2})+line(bx,by+44,bx+440,by+44,INK,1.4)+[150,275].map(q=>line(bx+q,by,bx+q,by+44,INK,1.4)).join('')+line(bx+265,by+44,bx+265,by+88,INK,1.4);
+    const F=[['TITLE',8,0,'PIVOT BLOCK'],['NAME',158,0,'G. BURDELL'],['COURSE / DATE',283,0,'ME1670  1/20/27'],['SCALE / SHEET',273,44,'5:1   SHEET 2 OF 4']];
+    F.forEach(([h,x,y,q],i)=>{o+=txt(bx+x,by+y+14,h,{s:11,a:'start',c:GREY});const k=seg(t*4,i,i+1);o+=k>0?grp(txt(bx+x,by+y+36,q,{s:17,a:'start',w:600,c:S.at('title')?GRN:INK}),k):'';if(k<1)o+=grp(txt(bx+x+4,by+y+36,'?',{s:20,a:'start',w:600,c:ct}),(1-k)*S.red('title'));});
+    o+=txt(bx+8,by+58,'UNITS',{s:11,a:'start',c:GREY});const ul=(s,k)=>k>0?grp(txt(bx+8,by+80,s,{s:15,a:'start',w:600,c:cu}),k):'';o+=ul('DIMENSIONS ARE IN MILIGRAMS',1-seg(n,0,.5))+ul('DIMENSIONS ARE IN MILLIMETERS',seg(n,.5,1));
+    return o;}};
+
+/* ================= STARTING POINT ================= */
+const START={name:'Starting point',tag:'Build complex shapes out from one place',
+  beats:[['wrong','Four starting points',6,'These dimensions start from four different edges. The reader rebuilds the shape in their head.'],
+    ['datum','Pick where to start',5.5,'Choose an edge, a centerline or a pivot hole. Here it is the left edge and the bottom edge.'],
+    ['stack','Build out from it',6.5,'Every step is measured from the same two edges, in the order the shape was designed.']],
+  rules:['Complex shapes have one clear starting point.','Dimensions build out from it, smallest to largest.','Features that line up share one centerline and one dimension.'],
+  pose(S){const s=5.5,x=235,yb=470,X=v=>x+v*s,Y=v=>yb-v*s,d=S.k('datum'),k=S.k('stack'),c=S.c('stack');let o=poly([[X(0),yb],[X(70),yb],[X(70),Y(14)],[X(45),Y(14)],[X(45),Y(28)],[X(20),Y(28)],[X(20),Y(40)],[X(0),Y(40)]],{fill:FILL});
+    if(d>0)o+=grp(line(X(0),yb,X(0),mix(yb,Y(40),d),GRN,7)+line(X(0),yb,mix(X(0),X(70),d),yb,GRN,7),S.id==='done'?0:1);
+    o+=hd(X(0),X(20),Y(40)-45,Y(40),Y(40),'20',S.i===0||S.k('stack')<1?INK:INK);
+    o+=hd(mix(X(45),X(0),k),mix(X(70),X(45),k),mix(Y(28)-45,Y(40)-95,k),mix(Y(14),Y(40),k),mix(Y(14),Y(28),k),lab('25','45',seg(k,.3,1)),c);
+    o+=hd(X(0),X(70),Y(40)-145,Y(40),Y(14),'70');
+    o+=vd(Y(14),yb,X(70)+50,X(70),X(70),'14');
+    o+=vd(mix(Y(40),Y(28),k),mix(Y(28),yb,k),mix(X(33),X(70)+100,k),mix(X(20),X(45),k),mix(X(33)-15,X(70),k),lab('12','28',seg(k,.3,1)),c);
+    o+=vd(Y(40),yb,X(70)+150,X(20),X(70),'40');return o;}};
+
+/* ================= CHAINS ================= */
+const CHAIN={name:'Chains',tag:'Keep related dimensions side by side',
+  beats:[['wrong','Scattered on both sides',6,'Plate thickness and pin length belong together, and their total sits on the far side.'],
+    ['side','Group what is alike',5,'Put the two heights on the same side and the reader can compare them at a glance.'],
+    ['line','Use one line',5,'Chained dimensions share one dimension line.'],
+    ['out','Overall goes outside',5.5,'Stack the total just outside the dimensions that add up to it, in parentheses.']],
+  rules:['Similar dimensions sit side by side.','Chained dimensions share one line.','The overall is stacked directly outside its chain, on the same view.','Two features that happen to share a value each keep their own dimension.'],
+  pose(S){const a=S.k('side'),b=S.k('line'),c=S.k('out'),x=250,y=380;let o=rect(x,y,320,100)+rect(x+125,y-150,70,150)+line(x+160,y-168,x+160,y+116,INK,1.2,CEN);
+    o+=vd(y-150,y,640,x+195,x+320,'15');
+    o+=vd(y,y+100,mix(mix(185,700,a),640,b),mix(x,x+320,a),mix(x,x+320,a),'10',S.i===0||S.at('side')?S.c('side'):S.c('line'));
+    o+=vd(y-150,y+100,mix(120,710,c),mix(x+125,x+195,c),mix(x,x+320,c),'(25)',S.c('out'));return o;}};
+
+/* ================= BOLT CIRCLES ================= */
+const BOLT={name:'Bolt circles',tag:'Six holes, one feature',
+  beats:[['wrong','Six separate holes',6,'A radius to one hole and an angle to the next. Nothing says the six belong together.'],
+    ['circle','Draw the circle',5.5,'Run a centerline circle through every hole center, with a short radial line through each hole.'],
+    ['dia','Give its diameter',5.5,'Size the bolt circle across, on the centerline circle. Its center is the bore, which is already located.'],
+    ['eq','Equally spaced',5.5,'EQSP in the callout replaces every angle.']],
+  rules:['A centerline circle runs through every hole.','The bolt circle is dimensioned by its diameter.','Equally spaced holes say EQSP and need no angles.','Equal spaces along a row get a count too, like 3X 15.'],
+  pose(S){const cx=355,cy=305,q=180,R=120,k=S.k('circle'),d=S.k('dia'),e=S.k('eq'),H=[30,90,150,210,270,330].map(a=>a*D2R),P=a=>[cx+R*Math.cos(a),cy-R*Math.sin(a)],pc=S.at('circle')?GRN:INK;
+    let o=rect(cx-q,cy-q,2*q,2*q)+circ(cx,cy,36);for(const a of H)o+=circ(...P(a),11);
+    if(k<1)o+=grp(H.map(a=>cmark(...P(a),11)).join('')+cmark(cx,cy,36),1-k);
+    if(k>0)o+=poly(arc3(t=>[cx+R*Math.cos(t),cy-R*Math.sin(t)],60,Math.PI/2,Math.PI/2+TAU*k),{open:1,w:1.3,dash:CEN,c:pc})+grp(H.map(a=>line(cx+(R-24)*Math.cos(a),cy-(R-24)*Math.sin(a),cx+(R+24)*Math.cos(a),cy-(R+24)*Math.sin(a),pc,1.3)).join(''),k)+cmark(cx,cy,36);
+    const h=P(H[0]),t=tip(h[0],h[1],11,595,120);o+=lead(t[0],t[1],595,120,lab('6X Ø3.4 THRU','6X Ø3.4 THRU EQSP',e),1,S.i===0?INK:S.at('eq')||S.id==='done'?S.c('eq'):INK);
+    if(d<1){const z=P(H[5]),c=S.i===0?S.c('dia'):RED;o+=grp(line(cx,cy,z[0],z[1],c,1.5)+arrow(z[0],z[1],30*D2R,c)+label((cx+z[0])/2+6,(cy+z[1])/2+10,'R20',c),1-d);}
+    if(d>0){const a=-14*D2R,z=P(a);o+=lead(z[0],z[1],595,400,'Ø40',1,S.c('dia'),d);}
+    if(e<1)o+=grp(line(cx,cy,...P(H[1]),S.c('eq'),1.3)+line(cx,cy,...P(H[2]),S.c('eq'),1.3)+adim(cx,cy,90,H[1],H[2],'60°',S.i===0?S.c('eq'):RED),1-e);
+    o+=hd(cx-q,cx,cy+q+50,cy+q,cy+44,'30')+vd(cy,cy+q,cx-q-60,cx-44,cx-q,'30');return o;}};
+
+/* ================= MORE CALLOUTS ================= */
+const MORE={name:'More callouts',tag:'Six features students get wrong most',
+  beats:[['wrong','Six to fix',5.5,'Each callout is missing something, or says the wrong thing.'],
+    ['blind','Blind hole depth',6,'Put the depth in the callout. One note gives the whole hole, with no hunting in another view.'],
+    ['hex','Hex pocket',6,'Size it across the flats. That is how nuts are sized and how the pocket is checked. Show the depth in a section.'],
+    ['cham','Chamfer',6,'An angle alone does not say how much to remove. Give a size and an angle.'],
+    ['sph','Sphere',6,'S means spherical. Without it the reader expects a cylinder.'],
+    ['slot','Slot width',6,'Ø is only for round features. A slot width is a plain number.'],
+    ['m3','Clearance hole',6,'M3 alone reads as a threaded hole. State the hole you want, Ø3.4.']],
+  rules:['Blind holes carry their depth in the callout, with the depth symbol.','Hex pockets are sized across flats, with a depth.','Chamfers give a size and an angle, or two sizes.','Spheres use SØ or SR.','Ø appears only on round features.','Hole callouts give a diameter. Any fastener size says if the hole is clearance, tapped or for an insert.','Arc slots give the centerline radius, the angle and the width. Square slots need no radius.','Engraved text gives a height, depth and font.'],
+  cam:{blind:[195,195,480],hex:[450,195,480],cham:[705,195,480],sph:[195,430,480],slot:[450,430,480],m3:[705,430,480]},
+  pose(S){let o='';const C=id=>S.c(id,...K2),k=id=>S.k(id,...K2),cell=(i,id,g,t)=>{o+=at([0,300,600][i%3],i<3?45:322,g+vl([115,140,95,120,125,120][i],255,t),cellOp(S,id));};
+    {const q=k('blind'),c=C('blind'),L=[[30,110],[95,110],[95,184],[135,184],[135,110],[200,110],[200,215],[30,215]];
+      cell(0,'blind',rect(30,110,170,105,{fill:'#fff'})+hatch([L])+poly(L)+line(95,110,135,110,INK,2.6)+line(115,98,115,196,INK,1.2,CEN)+grp(vd(110,184,236,200,135,'9',S.i===0?c:RED),1-q)+lead(117,108,140,66,q>.5?['Ø5 ','DP',' 9']:['Ø5'],1,c),'Blind hole');}
+    {const q=k('hex'),c=C('hex'),r=38.5,h=33.3,c0=S.i===0?c:RED;cell(1,'hex',rect(55,80,170,135)+poly([0,1,2,3,4,5].map(i=>[140+r*Math.cos(i*60*D2R),147-r*Math.sin(i*60*D2R)]),{fill:'#fff',w:2.6})+grp(hd(140-r/2,140+r/2,56,147-h,147-h,'5.8',c0)+hd(140-r,140+r,192,147,147,'11.5',c0,{in:1}),1-q)+vd(147-h,147+h,252,140+r/2,140+r/2,'10',c,{op:q}),'Hex pocket');}
+    {const q=k('cham'),c=C('cham'),w=S.at('cham')?(1-seg(S.u,.28,.4))*seg(S.u,.12,.2)*16*Math.sin(S.u*40):0,z=24+w;cell(2,'cham',poly([[25,95],[165-z,95],[165,95+z],[165,215],[25,215]],{fill:FILL})+lead(165-z/2,95+z/2,186,72,lab('45°','1 X 45°',q),1,c),'Chamfer');}
+    {const q=k('sph'),c=C('sph'),t=tip(120,128,46,186,72);cell(3,'sph',rect(102,160,36,60)+circ(120,128,46,{fill:FILL,w:3.2})+cmark(120,128,46)+lead(t[0],t[1],186,72,lab('Ø14','SØ14',q),1,c),'Ball end');}
+    {const q=k('slot'),c=C('slot');cell(4,'slot',rect(25,90,200,125)+`<path d="M75,128H175A24,24 0 0 1 175,176H75A24,24 0 0 1 75,128Z" fill="#fff" stroke="${INK}" stroke-width="2.6"/>`+line(40,152,210,152,INK,1.2,CEN)+vd(128,176,245,175,175,lab('Ø6','6',q),c),'Slot');}
+    {const q=k('m3'),c=C('m3'),t=tip(120,152,24,186,72);cell(5,'m3',rect(40,95,160,118)+circ(120,152,24)+(q<1?grp(poly(arc3(a=>[120+30*Math.cos(a),152+30*Math.sin(a)],30,0,TAU*.75),{open:1,w:1.5,c:S.i===0?c:RED}),1-q):'')+cmark(120,152,24)+lead(t[0],t[1],186,72,lab('M3','Ø3.4',q),1,c),'Clearance hole');}
+    return o;}};
+
+/* ================= GEARS ================= */
+const GC=gearD(24,2,20*D2R);
+const GEAR={name:'Gears',tag:'Describe the teeth, dimension the rest',
+  beats:[['wrong','Dimensioned teeth',6,'A tooth depth and an outside diameter. Neither one tells the vendor what gear this is.'],
+    ['note','Write the gear data',6.5,'Module, pressure angle and tooth count define every tooth. Take them from the catalog page.'],
+    ['ref','Derived sizes are references',6.5,'Pitch diameter is 2 × 24 = 48. Outside diameter is 2 × (24 + 2) = 52. Parentheses say they come from the data.'],
+    ['hub','Dimension what you can change',6,'Bore, hub and widths are real features. The overall width is stacked outside the widths that add up to it.']],
+  rules:['Teeth are never dimensioned. The gear data note defines them.','Pitch and outside diameters are references, in parentheses.','The note matches the part as drawn, including any scaling.','Gears that mesh share a module (or pitch) and a pressure angle. A planetary ring has the sun’s teeth plus two planets.','Sector gears keep the full tooth count in the note. Racks get a similar note.','Sprockets get SPROCKET DATA with the chain size, chain pitch and tooth count. Belt pulleys name their belt.'],
+  pose(S){const cx=218,cy=285,s=4.6,n=S.k('note',.15,.8),r=S.k('ref'),h=S.k('hub',.1,.7);let o=`<path d="${GC}" transform="translate(${cx} ${cy}) scale(${s})" fill="${FILL}" stroke="${INK}" stroke-width="${(2.6/s).toFixed(3)}" stroke-linejoin="round"/>`+circ(cx,cy,19*s,{fill:'none',w:2.4})+circ(cx,cy,6*s)+cmark(cx,cy,6*s);
+    if(r>0)o+=grp(circ(cx,cy,24*s,{fill:'none',w:1.6,c:S.at('ref')?GRN:INK,dash:CEN}),r);
+    const x=408,f=92,g=46;o+=rect(x,cy-26*s,f,52*s)+rect(x+f,cy-19*s,g,38*s)+[-6,6].map(v=>line(x,cy+v*s,x+f+g,cy+v*s,INK,1.6,HID)).join('')+line(x-14,cy,x+f+g+14,cy,INK,1.2,CEN)+line(x,cy-21.5*s,x+f,cy-21.5*s,INK,1.8)+line(x,cy+21.5*s,x+f,cy+21.5*s,INK,1.8);
+    const c=S.c('note',.15,.8);if(n<1)o+=grp(hd(cx-26*s,cx-21.5*s,cy+26*s+40,cy+20,cy+20,'4.5',S.i===0?c:RED),1-seg(n,0,.2));
+    o+=vd(cy-26*s,cy+26*s,46,cx,cx,lab('Ø52','(Ø52)',r),S.c('ref'));
+    const N=['GEAR DATA','DERIVED FROM MCMASTER-CARR 2664N395','MODULE 2','PRESSURE ANGLE 20°','NUMBER OF TEETH 24'],nx=585,ny=195;N.forEach((t,i)=>{o+=grp(txt(nx,ny+i*30,t,{s:i===1?14.5:18,a:'start',w:i?500:700,c:S.at('note')?GRN:INK}),seg(n*5,i,i+1));});
+    if(r>0)o+=grp(txt(nx,ny+150,'PITCH DIAMETER (48)',{s:18,a:'start',w:500,c:S.at('ref')?GRN:INK}),r);
+    if(S.red('note')>0&&n<.05)o+=tag(nx+125,ny+60,'Which gear is it?',S.red('note'),RED);
+    const ch=S.at('hub')?GRN:INK,e=(i)=>seg(h*5,i,i+1),t1=tip(cx,cy,6*s,cx+115,cy+165);
+    o+=lead(t1[0],t1[1],cx+115,cy+165,'Ø12 THRU',1,ch,e(0))+vd(cy-19*s,cy+19*s,x+f+g+22,x+f+g,x+f+g,'Ø38',ch,{op:0})+hd(x,x+f,cy-26*s-38,cy-26*s,cy-26*s,'20',ch,{op:e(1)})+hd(x+f,x+f+g,cy-26*s-38,cy-26*s,cy-19*s,'10',ch,{op:e(2),ne1:1})+hd(x,x+f+g,cy-26*s-86,cy-26*s,cy-19*s,'(30)',ch,{op:e(3)})+lead(x+f+g*.5,cy+19*s,x+f+g+6,cy+19*s+46,'Ø38',1,ch,e(4));
+    return o;}};
+/* ================= INCH DRAWINGS ================= */
+const INCH={name:'Inch drawings',tag:'In inches, decimal places are a tolerance',
+  beats:[['wrong','Metric habits in inches',6,'On an inch drawing every digit says how tightly to hold the part. These digits say the wrong things.'],
+    ['zero','No leading zero',5,'Inch values under 1 start at the decimal point. It tells the reader this drawing was written in inches on purpose.'],
+    ['frac','Decimals, not fractions',5,'A fraction reads as a loose tolerance. Keep fractions inside names, like a 3/8-16 thread.'],
+    ['four','Never four places',5,'Four places ask for more than our vendor can hold. Nothing depends on this height, so use two.'],
+    ['three','Three places where it counts',5,'A bore that fits a pin gets three places. Two would let it drift too far.'],
+    ['mm','Label the odd unit',5,'6.4 on an inch drawing means 6.4 inches. Add the unit, and leave parentheses for references.']],
+  rules:['No zero before the decimal point.','Decimals instead of fractions, except in standard names.','Three places on controlled features, coarser values elsewhere, never four.','One unit system per drawing. Any other unit is labeled on the value.'],
+  pose(S){const x=240,y=165,w=360,h=234,z=S.k('zero'),f=S.k('frac'),q=S.k('four'),t=S.k('three'),m=S.k('mm'),hx=x+108,hy=y+117;let o=rect(x,y,w,h)+circ(hx,hy,20)+cmark(hx,hy,20);
+    o+=`<path d="M${x+250},${y+60}V${y+174}M${x+286},${y+60}V${y+174}" stroke="${INK}" stroke-width="2.6"/><path d="M${x+250},${y+60}A18,18 0 0 1 ${x+286},${y+60}V${y+174}A18,18 0 0 1 ${x+250},${y+174}Z" fill="#fff" stroke="${INK}" stroke-width="2.6"/>`;
+    o+=hd(x,hx,y+h+55,y+h,hy+30,lab('0.75','.75',z),S.c('zero'),{in:1})+vd(hy,y+h,x-60,hx-30,x,lab('0.81','.81',z),S.c('zero'));
+    o+=hd(x,x+w,y+h+110,y+h,y+h,lab('2 1/2','2.50',f),S.c('frac'))+vd(y,y+h,x-128,x,x,lab('1.6254','1.63',q),S.c('four'));
+    const a=tip(hx,hy,20,hx+60,y-45);o+=lead(a[0],a[1],hx+60,y-45,lab('Ø.13','Ø.125',t),1,S.c('three'));
+    o+=lead(x+286,y+100,x+w+50,y+60,lab('6.4','6.4 mm',m),1,S.c('mm'));
+    return o;}};
+
+/* ================= FITS ================= */
+const FITS={name:'Fits',tag:'Parts vary, so leave room on purpose',
+  beats:[['wrong','Looks fine in CAD',6,'A 3 mm screw through two Ø3.1 holes. In the model there is room.'],
+    ['vary','Then it gets made',9,'Each hole prints 0.1 small and lands 0.1 off, in opposite directions. The screw will not go in.'],
+    ['clear','Design the clearance',8,'Make both holes Ø3.3. In the same worst case, the screw just goes through.'],
+    ['fasten','Give it something to grab',6.5,'A clearance hole holds nothing. Show the nut, thread or insert on the mating part.'],
+    ['note','Say it on the sheet',6.5,'Ø3.3 for a 3 mm screw looks like a mistake until a note says it was on purpose.']],
+  rules:['Clearance covers the tolerance on size and on location, for both parts.','With our vendor, about 0.3 is the least that reliably goes together for a screw through two parts.','Every clearance hole has something to fasten into.','Printed threads strip, so use a heat-set insert or a nut trap.','A note names each fit, the mating part and the clearance.'],
+  stills:{vary:.85},
+  pose(S){const cx=300,c=S.k('clear',.12,.35),va=S.at('vary'),e=va?ease(seg(S.u,.25,.45)):S.at('clear')?1:S.at('fasten')?1-ease(seg(S.u,0,.15)):0,fa=S.k('fasten',.2,.5),no=S.k('note',.15,.6);
+    const hw=(150+mix(15,45,c)-15*e)/2,c1=cx+15*e,c2=cx-15*e,yt=255,ym=335,yb=440;
+    const lift=va?ease(seg(S.u,.06,.2)):S.at('clear')?1-ease(seg(S.u,.5,.75)):0,bump=va?seg(S.u,.5,.95):0,stop=va&&S.u>.45?1:0;
+    const off=S.at('clear')?-mix(0,ym-yt+45,0)*0-125*lift:-(va?mix(125*lift,125+16*Math.abs(Math.sin(bump*Math.PI*3))*(1-bump*.4),stop):0);
+    let o='';const P=(L,R)=>[L,R].map(q=>poly(q,{fill:'#fff',w:3})).join('')+hatch([L,R]);
+    o+=P([[90,yt],[c1-hw,yt],[c1-hw,ym],[90,ym]],[[c1+hw,yt],[510,yt],[510,ym],[c1+hw,ym]]);
+    const pw=142*fa,ph=46*fa,B=s=>{const q=x=>c2+s*x,E=s<0?90:510;return fa>0?[[E,ym],[q(hw),ym],[q(hw),yb-ph],[q(Math.max(hw,pw)),yb-ph],[q(Math.max(hw,pw)),yb],[E,yb]]:[[E,ym],[q(hw),ym],[q(hw),yb],[E,yb]];};o+=P(B(-1),B(1));
+    if(fa>0)o+=grp([-1,1].map(s=>rect(s<0?cx-137:cx+75,yb-41,62,38,{fill:'#DCE1E7',w:2.4,c:S.at('fasten')?GRN:INK})).join(''),fa);
+    const sx=va?c1:cx,tipy=yt+200+off;o+=poly([[sx-75,yt+off],[sx+75,yt+off],[sx+75,tipy],[sx+63,tipy+12],[sx-63,tipy+12],[sx-75,tipy]],{fill:'#CBD3DC',w:2.6})+rect(sx-128,yt-52+off,256,52,{fill:'#DCE1E7',r:6})+line(sx,yt+8+off,sx,tipy+26,INK,1.2,CEN)+txt(sx,yt-18+off,'M3 screw',{s:20,w:600});
+    if(va&&S.u>.45){const k=seg(S.u,.5,.6);o+=grp(`<rect x="${n1(c2+hw)}" y="${ym}" width="${n1(c1+75-c2-hw)}" height="20" fill="${RED}"/>`+tag(690,470,'Blocked by the lower hole',1,RED),k);}
+    const l=lab('Ø3.1','Ø3.3',c),col=S.c('clear',.12,.35);o+=lead(c1+hw,yt+30,600,yt-25,l,1,col)+lead(c2+hw,yb-70,600,ym+25,l,1,col);
+    if(e>.3)o+=vl(300,500,'Errors and clearance drawn 3X',seg(e,.3,1));
+    if(S.at('clear')&&S.u>.75)o+=tag(690,470,'Goes through, worst case',seg(S.u,.78,.88),GRN);
+    if(S.red('fasten')>0&&S.i>0&&S.at('fasten'))o+=tag(690,470,'What does it thread into?',1-seg(S.u,.2,.35),RED);
+    if(fa>0)o+=lead(cx+137,yb-20,600,yb-20,'M3 nut',1,S.at('fasten')?GRN:INK,fa);
+    if(no>0){const q=S.at('note')?GRN:INK;o+=grp(txt(90,512,'NOTES:',{s:19,a:'start',w:700,c:q}),seg(no*3,0,1))+grp(txt(90,540,'1. Ø3.3 HOLES FIT M3 SCREWS WITH 0.3 CLEARANCE.',{s:19,a:'start',c:q}),seg(no*3,1,2))+grp(txt(90,568,'2. HEX POCKET FITS M3 NUT WITH 0.2 CLEARANCE.',{s:19,a:'start',c:q}),seg(no*3,2,3));}
+    return o;}};
+
+/* ================= NOTES ================= */
+const NOTES={name:'Notes',tag:'Describe the finished part, in as few words as possible',
+  beats:[['wrong','Notes that create questions',6.5,'Which surface? What pattern? Which model? And if everything is ±0.3, what matters?'],
+    ['pat','Describe the part',6,'The vendor does not need your modeling steps. They need the count, the size and the spacing.'],
+    ['geo','Draw it, don’t write it',6,'“Below surface” leaves the reader guessing which one. Put the depth on the view.'],
+    ['cad','Never per CAD model',6,'The drawing has to stand on its own. Give the size.'],
+    ['tol','One tolerance, one note',6.5,'Say the general tolerance once. The one bore that holds a bearing now stands out.']],
+  rules:['Notes describe the finished part, not how it was modeled.','Geometry goes on the views, not in notes.','The drawing defines the part without the CAD model, including things like pitch and turns on a helix.','A general tolerance is stated once.','Notes are numbered, in capitals, and name the process, the fits and the hardware with part numbers.','Any value repeated in a note matches its callout.'],
+  pose(S){const cx=175,cy=290,s=3.9,p=S.k('pat'),g=S.k('geo'),d=S.k('cad'),t=S.k('tol'),R=30*s,x=365,w=20*s;let o=circ(cx,cy,R,{fill:FILL,w:3.2})+circ(cx,cy,16*s)+cmark(cx,cy,16*s);
+    for(let i=0;i<12;i++){const a=i*30*D2R;o+=circ(cx+23*s*Math.cos(a),cy-23*s*Math.sin(a),6);}if(p>0)o+=grp(circ(cx,cy,23*s,{fill:'none',w:1.3,dash:CEN,c:S.at('pat')?GRN:INK}),p);
+    const U=m=>[[x,cy-m*R],[x+w,cy-m*R],[x+w,cy-m*16*s],[x+w-13*s,cy-m*16*s],[x+w-13*s,cy],[x,cy]],full=[...U(1).slice(0,5),...U(-1).slice(0,5).reverse()];
+    o+=rect(x,cy-R,w,2*R,{fill:'#fff'})+hatch([full])+poly(full,{w:3})+line(x+w,cy-16*s,x+w,cy+16*s,INK,3)+line(x-12,cy,x+w+12,cy,INK,1.2,CEN)+vl(x+w/2,cy+R+34,'SECTION A-A',1,INK)+line(cx,cy-R-22,cx,cy+R+22,INK,2.6,'26 7 7 7 7 7')+[-1,1].map(m=>{const y=cy+m*(R+22);return line(cx-16,y,cx,y,INK,2.6)+arrow(cx-32,y,Math.PI,INK,17,7)+txt(cx-48,y+9,'A',{w:600});}).join('');
+    const T=S.c('tol'),tt=(v,q='±0.3')=>lab(v+' '+q,v,t);
+    o+=hd(x,x+w,cy-R-82,cy-R,cy-R,tt('20'),T)+vd(cy-16*s,cy+16*s,x+w+74,x+w,x+w,lab('Ø32 ±0.3','Ø32 ±0.1',t),T);
+    const a=40*D2R;if(d>0)o+=lead(cx-R*Math.cos(a),cy+R*Math.sin(a),cx-R+6,cy+R+62,t>.5?['Ø60']:['Ø60 ±0.3'],1,S.at('cad')?GRN:t<1?T:S.c('tol'),d);
+    if(p>0){const q=[cx-23*s*.5,cy-23*s*.866],z=tip(q[0],q[1],6,cx-90,118);o+=lead(z[0],z[1],cx-90,118,['12X Ø3 EQSP'],1,S.at('pat')?GRN:INK,p);}
+    if(g>0)o+=hd(x+w-13*s,x+w,cy-R-38,cy-16*s,cy-R,t>.5?'13':'13 ±0.3',S.at('geo')?GRN:t<1?T:S.c('tol'),{op:g,side:1});
+    /* the notes block */
+    const nx=592,L=(i,u,v,k,id)=>{const y=300+i*62,c=S.i===0?S.c(id):RED,n=i+1;return grp(txt(nx,y,n+'. '+u[0],{s:18,a:'start',c})+txt(nx+20,y+23,u[1],{s:18,a:'start',c}),1-seg(k,0,.5))+(v?grp(txt(nx,y,v[0],{s:18,a:'start',c:S.at(id)?GRN:INK})+txt(nx+20,y+23,v[1]||'',{s:18,a:'start',c:S.at(id)?GRN:INK}),seg(k,.5,1)):'');};
+    o+=txt(nx,268,'NOTES:',{s:20,a:'start',w:700})+L(0,['HOLES MADE WITH','CIRCULAR PATTERN.'],['1. 3D PRINTED PART.'],p,'pat')+L(1,['POCKET IS 13','BELOW SURFACE.'],['2. Ø32 BORE FITS 32 OD','BEARING, SLIP FIT.'],g,'geo')+L(2,['OUTSIDE SHAPE','PER CAD MODEL.'],null,d,'cad');
+    if(t>0)o+=grp(txt(nx,424,'3. TOLERANCE ±0.3',{s:18,a:'start',c:S.at('tol')?GRN:INK})+txt(nx+20,447,'UNLESS NOTED.',{s:18,a:'start',c:S.at('tol')?GRN:INK}),t);
+    return o;}};
+
+/* ================= SOLIDWORKS CLEAN-UP ================= */
+const MUS='#B58900';
+const CLEAN={name:'Clean-up',tag:'Five things to fix before you export',
+  beats:[['wrong','Straight out of SolidWorks',6,'All five of these show up on student drawings every semester.'],
+    ['dang','Yellow means dangling',6,'The geometry it was attached to changed, so the value can’t be trusted. Delete it and dimension the edge again.'],
+    ['dowel','Remove the dowel pin symbol',7,'SolidWorks calls it a dowel pin symbol, but it reads as a center of mass and covers the hole. Show the hole, mark its center, and call out the fit.'],
+    ['deg','A degree sign on a length',5.5,'You picked an edge that is slightly off, so SolidWorks measured an angle. Pick the vertices again.'],
+    ['slant','Slanted extension lines',5.5,'The dimension snapped to the wrong points. Pick it again so the lines run square.'],
+    ['odd','Odd values',5.5,'50.01 means the sketch was never fully defined. Fix the model, not just the drawing.']],
+  rules:['No yellow dimensions or center marks.','No dowel pin symbols. A fit callout or a note says the hole takes a pin.','The center of mass marker is off, under View, Hide/Show.','No degree signs on lengths.','Extension lines run square to the dimension.','Odd values get fixed in the model.','Every round feature has its Ø. If SolidWorks left it off, the dimension is on the wrong geometry.','Document precision is set before you start dimensioning.'],
+  pose(S){const x=255,y=165,s=6.4,w=320,h=192,g=S.k('dang'),m=S.k('dowel',.3,.6),d=S.k('deg'),l=S.k('slant'),q=S.k('odd'),hx=x+96,hy=y+96;let o=rect(x,y,w,h)+circ(hx,hy,26)+cmark(hx,hy,26)+rect(x+200,y+56,70,80,{fill:'#fff',w:2.6});
+    /* dowel pin symbol: filled quadrants that cover the pin hole, its edge and its center */
+    const cm=[x+161,hy-44],cc=S.c('dowel',.3,.6),qd=a=>`<path d="M${cm[0]},${cm[1]}L${n1(cm[0]+19*Math.cos(a))},${n1(cm[1]-19*Math.sin(a))}A19,19 0 0 0 ${n1(cm[0]+19*Math.cos(a+Math.PI/2))},${n1(cm[1]-19*Math.sin(a+Math.PI/2))}Z" fill="#111"/>`;
+    o+=circ(cm[0],cm[1],13)+cmark(cm[0],cm[1],13);
+    if(m<1)o+=grp(`<circle cx="${cm[0]}" cy="${cm[1]}" r="25" fill="${FILL}"/><circle cx="${cm[0]}" cy="${cm[1]}" r="19" fill="#fff" stroke="#111" stroke-width="2"/>`+qd(0)+qd(Math.PI)+`<circle cx="${cm[0]}" cy="${cm[1]}" r="30" fill="none" stroke="${RED}" stroke-width="3" opacity="${S.red('dowel').toFixed(2)}"/>`,1-m,`translate(${n1(70*m*m)} ${n1(-40*m)})`);
+    {const ex=x+138,ey=y-48,t=tip(cm[0],cm[1],13,ex,ey);if(m>0)o+=lead(t[0],t[1],ex,ey,'Ø4 H7',-1,cc,seg(m,.5,1));}
+    /* dangling: pocket width floats off its edges */
+    const cd=S.i===0||(S.i===1&&g===0)?MUS:S.at('dang')?cmix(MUS,GRN,g):S.c('dang');o+=hd(mix(x+176,x+200,g),mix(x+238,x+270,g),y-48,mix(y-14,y+56,g),mix(y-14,y+56,g),lab('9.7','11',seg(g,.3,1)),cd,{side:1});
+    /* degree sign on a height */
+    o+=vd(y,y+h,x-62,x,x,lab('0.4°','30',d),S.c('deg'));
+    /* slanted location */
+    const sl=34*(1-l),c3=S.c('slant'),yy=y+h+52;o+=line(x,y+h+6,x+sl,yy+9,c3,1.3)+line(hx,hy+36,hx+sl,yy+9,c3,1.3)+line(x+sl,yy,hx+sl,yy,c3,1.3)+arrow(x+sl,yy,Math.PI,c3)+arrow(hx+sl,yy,0,c3)+label((x+hx)/2+sl,yy+9,'15',c3);
+    o+=hd(x,x+w,y+h+108,y+h,y+h,lab('50.01','50',q),S.c('odd'));
+    const t=tip(hx,hy,26,x+26,y-48);o+=lead(t[0],t[1],x+26,y-48,'Ø8',-1);return o;}};
+
+const GROUPS=[['Fundamentals',{fundamentals:FUND}],['Views',{views:VIEWS,sections:SECT,special:OTHER,sheet:SHEET}],
+  ['Dimensions',{overall:OVER,location:LOC,'function':FUNC,once:ONCE,placement:PLACE,start:START,chains:CHAIN}],
+  ['Features',{holes:HOLES,bolts:BOLT,callouts:MORE,diameters:DIA,gears:GEAR}],
+  ['Values and notes',{values:VAL,inch:INCH,fits:FITS,notes:NOTES,cleanup:CLEAN}]];
+const FEATS=Object.assign({},...GROUPS.map(g=>g[1])),groupOf=k=>GROUPS.findIndex(g=>g[1][k]);
+for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
+
+/* ---------- app ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur='fundamentals',bi=0,t=0,playing=true,auto=true,wipe=null,lastBi=-1,time=0,dirty=true;
+const X='<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg>',CK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l5 5 9-12"/></svg>';
+const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
+  pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
+  replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
+const put=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const DEFS='<defs><pattern id="hx" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#1E2329" stroke-width="2"/></pattern></defs>';
+const reveal=w=>{const b=w.querySelector('[aria-selected=true]');if(b&&w.scrollWidth>w.clientWidth)w.scrollLeft=b.offsetLeft-w.offsetLeft-(w.clientWidth-b.offsetWidth)/2;};
+function build(){const F=FEATS[cur],gi=groupOf(cur),T=GROUPS[gi][1],btn=(d,on,t)=>`<button role="tab" ${d} aria-selected="${on}">${t}</button>`;
+  put($('grps'),GROUPS.map((g,i)=>btn(`data-g="${i}"`,i===gi,g[0])).join(''));put($('tabs'),Object.entries(T).map(([k,f])=>btn(`data-k="${k}"`,k===cur,f.name)).join(''));
+  $('tabwrap').hidden=Object.keys(T).length<2;reveal($('grpwrap'));reveal($('tabwrap'));
+  put($('prog'),F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join(''));
+  put($('rules'),F.rules.map(r=>`<li><span>${r}</span></li>`).join(''));lastBi=-1;}
+function frame(){const F=FEATS[cur],B=F.beats[bi],n=F.beats.length;let u=cl(t/B[2]);if(RM&&F.stills&&F.stills[B[0]])u=F.stills[B[0]];
+  const S=state(F,bi,u);let o,intro=0;
+  if(S.at('done')){const w=wipe!=null?wipe:RM?0:mix(0,1,ease(seg(u,.08,.4)))*(1-ease(seg(u,.55,.9))),X0=900*w;
+    const af=F.pose(state(F,n-1,1),time);o=af;if(w>.001)o+=`<clipPath id="wp"><rect x="0" y="0" width="${n1(X0)}" height="600"/></clipPath><g clip-path="url(#wp)"><rect width="900" height="600" fill="#fff"/>${F.pose(state(F,0,1),time).replace(/(id="|url\(#)(?!hx)/g,'$1b_')}</g>${line(X0,0,X0,600,PUR,3)}`;
+    $('wipe').value=100*w;S.w=w;}
+  else{o=F.pose(S,time);if(bi===0&&!RM)intro=1-ease(seg(u,.26,.4));}
+  const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[450,300,900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+o;
+  put($('ov'),intro>0?`<div class="intro" style="opacity:${(intro*ease(seg(u,0,.06))).toFixed(2)}"><b>${F.name}</b><span>${F.tag}</span></div>`:'');
+  const done=F.fixes.filter(id=>S.k(id)>.95).length,all=done===F.fixes.length;
+  put($('bdg'),S.at('done')&&S.w>.5||!all?`<span class="av">${X}AVOID</span><span class="dots" role="img" aria-label="${S.at('done')?0:done} of ${F.fixes.length} problems fixed">${F.fixes.map((_,i)=>`<i class="${!S.at('done')&&i<done?'ok':''}"></i>`).join('')}</span>`:`<span class="pr">${CK}PREFERRED</span>`);
+  $('bdg').style.opacity=bi===0?seg(u,.4,.5):1;$('cmp').hidden=!S.at('done');
+  if(lastBi!==bi){lastBi=bi;put($('stepname'),`<b>${bi+1} of ${n}</b>&ensp;${B[1]}`);put($('hint'),B[3]);$('sv').setAttribute('aria-label',`${F.name}. ${B[1]}. ${B[3]}`);}
+  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*u)+'%');
+  put($('play'),playing?icons.pause:bi===n-1&&t>=B[2]?icons.replay:icons.play);}
+function go(i){const F=FEATS[cur];bi=cl(i,0,F.beats.length-1);t=RM?F.beats[bi][2]:0;playing=!RM;wipe=null;dirty=true;}
+let last=performance.now();
+function step(dt){const F=FEATS[cur],B=F.beats[bi];
+  if(playing){time+=dt;t+=dt;dirty=true;if(t>=B[2]+(bi===F.beats.length-1?0:.6)){if(auto&&bi<F.beats.length-1)go(bi+1);else if(auto){if(t>=B[2]+3){const K=Object.keys(FEATS);setFeat(K[(K.indexOf(cur)+1)%K.length]);}}else{t=B[2];playing=false;}}}
+  if(dirty){dirty=false;frame();}}
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{step(dt);}catch(e){console.error(e);}requestAnimationFrame(tick);}
+function setFeat(k){if(!FEATS[k])return;cur=k;build();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.k);});
+$('grps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(Object.keys(GROUPS[+b.dataset.g][1])[0]);});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);});
+const next=()=>{const K=Object.keys(FEATS);bi===FEATS[cur].beats.length-1?setFeat(K[(K.indexOf(cur)+1)%K.length]):go(bi+1);};
+$('next').onclick=next;$('back').onclick=()=>go(bi-1);
+$('play').onclick=()=>{const B=FEATS[cur].beats[bi],end=bi===FEATS[cur].beats.length-1;if(playing)playing=false;else if(end)go(0);else if(t>=B[2])go(bi+1);else playing=true;dirty=true;};
+$('auto').onchange=e=>{auto=e.target.checked;if(auto)playing=true;dirty=true;};
+$('wipe').addEventListener('input',e=>{wipe=e.target.value/100;playing=false;t=FEATS[cur].beats[bi][2];dirty=true;});
+let fsToggle=null;
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(/^f$/i.test(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){fsToggle&&fsToggle();return;}if(e.key==='ArrowRight'){next();e.preventDefault();}else if(e.key==='ArrowLeft'){go(bi-1);e.preventDefault();}else if(e.key===' '&&!e.target.closest('button')){$('play').click();e.preventDefault();}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(FEATS[k]&&k!==cur)setFeat(k);});
+const root=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=false;
+  fsToggle=()=>{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}};
+  $('fs').addEventListener('click',fsToggle);const sy=()=>{const x=fsEl()?'Exit full screen':'Full screen';$('fsl').textContent=x;$('fs').setAttribute('aria-label',x);};
+  document.addEventListener('fullscreenchange',sy);document.addEventListener('webkitfullscreenchange',sy);}
+document.fonts&&document.fonts.ready.then(()=>{dirty=true;});
+const h0=location.hash.slice(1);cur=FEATS[h0]?h0:'fundamentals';build();go(0);requestAnimationFrame(tick);
+/* test hook: jump to an exact moment */
+window.__seek=(k,i,u)=>{if(k!==cur){cur=k;build();}go(i);playing=false;t=FEATS[cur].beats[i][2]*u;time=1;frame();return FEATS[cur].beats.length;};
+window.__feats=Object.fromEntries(Object.entries(FEATS).map(([k,f])=>[k,f.beats.map(b=>b[0])]));
+}
+
+</script>
+</body>
+</html>
