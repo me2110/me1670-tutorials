@@ -112,6 +112,7 @@ ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6
         <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#5E6773" stroke-width="1.6"><path d="M6 13 20 6l14 7v14l-14 7-14-7z" stroke-linejoin="round"/><path d="M6 13l14 7 14-7M20 20v14" stroke-linejoin="round"/></svg>
         <div class="big">Drop your STEP file here</div>
         <div>In SOLIDWORKS: File &gt; Save As &gt; STEP AP214 (*.step)</div>
+        <div id="exportNote" hidden></div>
         <div class="mut">The file stays on your computer. Nothing is uploaded.</div>
       </div>
       <div class="busy" id="busy"><div class="spin"></div><span id="busyMsg">Loading</span></div>
@@ -12688,6 +12689,7 @@ const $ = id => document.getElementById(id);
 $('kvPart').textContent = CFG.partName;
 $('kvMat').textContent = CFG.material;
 $('kvTol').textContent = '±' + CFG.geomTolMm + ' mm';
+if(CFG.exportNote){ $('exportNote').textContent=CFG.exportNote; $('exportNote').hidden=false; }   // e.g. which configuration to export
 
 const COL = { extra:new THREE.Color('#D33A2C'), missing:new THREE.Color('#1F6FD6'), ok:new THREE.Color('#C3C8D0') };
 const SCORE = p => p>=90?'#1F9D55':p>=60?'#C98A00':'#D33A2C';
@@ -12857,6 +12859,13 @@ function scoreM(M, S, refB, Rp, stuB, keep=0.97){
   const rs=xformPts(Rp, M.clone().invert()), d2=[]; for(let i=0;i<rs.length;i+=3) d2.push(closest(stuB,rs[i],rs[i+1],rs[i+2]));
   return (trimmedMean(d1,keep)+trimmedMean(d2,keep))/2;   // nearly the whole surface, so a small feature (flats, an eye) still counts
 }
+// Consensus score: share of points (both ways) within 0.3 mm. A lined-up notch adds points, a real error region
+// is out either way, so this picks the right turn without being pulled by student mistakes. Lower is better.
+function inlierScore(M, S, refB, Rp, stuB, tol=0.3){
+  const ps=xformPts(S,M); let a=0, na=0; for(let i=0;i<ps.length;i+=3){ if(inZone(ps[i],ps[i+1],ps[i+2])) continue; na++; if(closest(refB,ps[i],ps[i+1],ps[i+2])<=tol) a++; }
+  const rs=xformPts(Rp, M.clone().invert()); let b=0; for(let i=0;i<rs.length;i+=3) if(closest(stuB,rs[i],rs[i+1],rs[i+2])<=tol) b++;
+  return -(a/Math.max(1,na) + b/Math.max(1,rs.length/3));
+}
 function icp(M0, S, refB, iters){
   let M=M0.clone(); const n=S.length/3;
   for(let it=0;it<iters;it++){
@@ -12883,6 +12892,37 @@ function icp(M0, S, refB, iters){
   }
   return M;
 }
+// Point-to-plane refinement: each step solves the small rotation and translation that slide the student's
+// points onto the reference faces' planes. Converges in a few steps where point-to-point creeps along flat faces.
+function refNormal(fi){
+  const p=REF.g.attributes.position.array, ix=REF.g.index.array, a=3*ix[3*fi], b=3*ix[3*fi+1], c=3*ix[3*fi+2];
+  const ux=p[b]-p[a], uy=p[b+1]-p[a+1], uz=p[b+2]-p[a+2], vx=p[c]-p[a], vy=p[c+1]-p[a+1], vz=p[c+2]-p[a+2];
+  const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=Math.hypot(nx,ny,nz)||1; return [nx/l,ny/l,nz/l];
+}
+function solve6(A,b){ const n=6, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){ let piv=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c])) piv=r; [M[c],M[piv]]=[M[piv],M[c]];
+    if(Math.abs(M[c][c])<1e-12) return null; for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+  return M.map((r,i)=>r[n]/r[i]); }
+function icpPlane(M0, S, refB, iters){
+  let M=M0.clone(); const n=S.length/3;
+  for(let it=0;it<iters;it++){
+    const ps=xformPts(S,M), rows=[];
+    for(let i=0;i<n;i++){ const x=ps[3*i],y=ps[3*i+1],z=ps[3*i+2]; if(inZone(x,y,z)) continue;
+      tmpV.set(x,y,z); refB.closestPointToPoint(tmpV,hit); rows.push([x,y,z,hit.point.x,hit.point.y,hit.point.z,hit.distance,hit.faceIndex]); }
+    if(rows.length<12) break;
+    const cut=Float64Array.from(rows.map(r=>r[6])).sort()[Math.floor(rows.length*0.8)];   // trim like the point-to-point fit, so a real error region does not pull the fit
+    const A=Array.from({length:6},()=>new Float64Array(6)), b=new Float64Array(6);
+    for(const [x,y,z,qx,qy,qz,d,fi] of rows){ if(d>cut) continue; const [nx,ny,nz]=refNormal(fi);
+      const a=[y*nz-z*ny, z*nx-x*nz, x*ny-y*nx, nx, ny, nz], r=(qx-x)*nx+(qy-y)*ny+(qz-z)*nz;
+      for(let i=0;i<6;i++){ b[i]+=a[i]*r; for(let j=0;j<6;j++) A[i][j]+=a[i]*a[j]; } }
+    const x=solve6(A.map(r=>Array.from(r)),Array.from(b)); if(!x) break;
+    const w=new THREE.Vector3(x[0],x[1],x[2]), ang=w.length();
+    const step=new THREE.Matrix4().makeTranslation(x[3],x[4],x[5]).multiply(ang>1e-12?new THREE.Matrix4().makeRotationAxis(w.clone().normalize(),ang):new THREE.Matrix4());
+    M=step.multiply(M);
+    if(ang<1e-7 && Math.hypot(x[3],x[4],x[5])<1e-6) break;
+  }
+  return M;
+}
 function cubeRotations(){
   const out=[], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
   for(const p of perms) for(let s=0;s<8;s++){
@@ -12905,20 +12945,39 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
     const Rs=new THREE.Matrix4().makeBasis(s0,s1,s0.clone().cross(s1));
     const base=Rr.clone().multiply(Rs.transpose());
     rots.push(base);
-    // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 30 degree turns about each axis.
-    for(const ax of ra) for(let k=1;k<12;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/6).multiply(base));
+    // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 10 degree turns about each axis
+    // (a small notch on a round part, like the spring seat keyway, needs the fine step: the fit alone treats it as noise).
+    for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
   }
   const cands=[];
   for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
   cands.sort((a,b)=>a.s-b.s);
   busy('Refining the alignment'); await tick();
   const S2=samplePoints(stuG,1500,13).pts, out=[];
-  for(const c of cands.slice(0,6)){
-    const M=icp(c.M,S2,refB,40); const s=scoreM(M,S,refB,Rp,stuB);
-    if(!out.some(o=>Math.abs(o.s-s)<Math.max(2e-3,0.05*Math.min(o.s,s)))) out.push({M,s}); // symmetric twins give the same map
+  // Shortlist distinct orientations: with 10 degree turns many near-twins score alike, and six of them can crowd out the right one.
+  const rotAng=(A,B)=>{ const a=A.elements,b=B.elements; let t=0; for(const [i,j] of [[0,0],[1,1],[2,2]]) for(let k=0;k<3;k++) t+=a[k*4+i]*b[k*4+i]; return Math.acos(Math.max(-1,Math.min(1,(t-1)/2))); };
+  const short=[]; for(const c of cands){ if(short.every(o=>rotAng(o.M,c.M)>25*Math.PI/180)) short.push(c); if(short.length>=8) break; }
+  for(const c of short){
+    const M=icpPlane(icp(c.M,S2,refB,25),S2,refB,30);
+    // Rank by consensus (share of points within 0.3 mm), which a small feature such as an eye or a notch can swing,
+    // instead of the average distance, which the large round faces dominate.
+    const s=inlierScore(M,S,refB,Rp,stuB);
+    if(!out.some(o=>Math.abs(o.s-s)<0.004)) out.push({M,s}); // symmetric twins give the same map
     await tick();
   }
   out.sort((a,b)=>a.s-b.s);
+  // Fine turn: round faces do not hold the turn about an axis and the fit treats a small notch as noise,
+  // so sweep 1 degree turns about each reference principal axis through the best fit and keep the best on the full surface.
+  if(out.length){
+    busy('Fine-tuning the alignment'); await tick();
+    const S3=samplePoints(stuG,2500,29).pts, R3=dropZone(samplePoints(refG,2500,31).pts), c=refInfo.c;
+    const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
+    let best=out[0].M, bs=inlierScore(best,S3,refB,R3,stuB);
+    for(const ax of ra) for(let k=-12;k<=12;k++){ if(!k) continue;
+      const M=T.clone().multiply(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/180)).multiply(Ti).multiply(out[0].M);
+      const sc=inlierScore(M,S3,refB,R3,stuB); if(sc<bs){ bs=sc; best=M; } }
+    out[0].M=icpPlane(best,S3,refB,20);
+  }
   return out;
 }
 function sameMat(A,B){ const a=A.elements,b=B.elements; for(let i=0;i<16;i++) if(Math.abs(a[i]-b[i])>1e-3*(i>=12?100:1)) return false; return true; }

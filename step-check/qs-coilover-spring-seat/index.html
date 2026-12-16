@@ -1,0 +1,1510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STEP Check QS Coilover Spring Seat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F5F7; --sheet:#FFFFFF; --fill:#EEF0F3; --rule:#E3E6EA;
+  --ink:#1E2329; --ink2:#5E6773; --ink3:#9AA2AD;
+  --good:#1F9D55; --mid:#C98A00; --bad:#D33A2C;
+  --extra:#D33A2C; --missing:#1F6FD6; --ok:#C3C8D0; --curve:#7B3FBF;
+  --font:"Roboto Flex", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--sheet);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;padding:4px;max-width:1500px;margin:0 auto}
+.stage{align-self:start;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tools{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.tbtn{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink2);cursor:pointer;font-size:14px;font-weight:500}
+.tbtn:hover{background:var(--fill);color:var(--ink)}
+.tbtn[aria-pressed=true]{background:var(--fill);color:var(--ink)}
+.tbtn:disabled{opacity:.4;cursor:default;background:transparent}
+.tbtn svg{width:18px;height:18px;flex:none}
+.tools .sp{flex:1}
+.primary{height:34px;padding:0 14px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.primary:hover{background:#000}
+.view{position:relative;aspect-ratio:3/2;background:var(--fill);min-height:280px}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.drop{position:absolute;inset:16px;border:1.5px dashed var(--ink3);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:var(--ink2);background:rgba(255,255,255,.55)}
+.drop.hot{border-color:var(--curve);background:rgba(123,63,191,.06);color:var(--ink)}
+.drop .big{font-size:17px;font-weight:600;color:var(--ink)}
+.drop.hidden{display:none}
+.busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-size:14px;display:none;align-items:center;gap:10px}
+.busy.on{display:flex}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.legend{position:absolute;left:14px;bottom:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--ink2);display:none}
+.legend.on{display:block}
+.keys2{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink);max-width:320px}
+.keys2 span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:16px;height:12px;border-radius:3px;border:1.5px solid}
+.sw.ghost{background:transparent;border:1.5px dashed #111}
+.op{display:flex;align-items:center;gap:8px;margin-top:8px}
+.op input{width:120px;accent-color:#7B3FBF}
+.op b{font-weight:550;color:var(--ink);font-variant-numeric:tabular-nums;min-width:34px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;white-space:nowrap;transform:translate(12px,12px);display:none;font-variant-numeric:tabular-nums}
+.hint{padding:9px 14px;border-top:1px solid var(--rule);color:var(--ink2);font-size:13px;min-height:38px}
+.insp{display:flex;flex-direction:column;min-width:0}
+.sec{padding:16px 0;border-bottom:1px solid var(--rule)}
+.sec:first-child{padding-top:2px}
+.sec:last-child{border-bottom:0}
+h2{font-size:15px;font-weight:650;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px}
+.kv dt{color:var(--ink2)} .kv dd{margin:0}
+.score{display:flex;align-items:baseline;gap:10px}
+.big{font-size:60px;font-weight:700;font-stretch:72%;font-variant-numeric:tabular-nums;line-height:1}
+.big small{font-size:28px}
+.cap{color:var(--ink2);font-size:13px}
+.meter{height:5px;background:var(--fill);border-radius:3px;overflow:hidden;margin:6px 0 2px}
+.meter i{display:block;height:100%;border-radius:3px}
+.mrow{margin-top:10px;font-size:13px;color:var(--ink2)}
+.mrow b{color:var(--ink);font-weight:550}
+ul.msgs{list-style:none;margin:12px 0 0;padding:0}
+ul.msgs li{display:grid;grid-template-columns:8px 1fr;gap:10px;align-items:start;font-size:13.5px;padding:5px 0}
+ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--c)}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input{flex:1;min-width:0;height:36px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--sheet)}
+.quiet{height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);cursor:pointer;font-weight:500}
+.quiet:hover{background:var(--fill)}
+.howto{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2)}
+.howto li{margin:3px 0}
+.samples{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.samples button{height:30px;font-size:13px}
+.empty{color:var(--ink3);font-size:13.5px}
+.mut{color:var(--ink3)}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .wrap{padding:4px;gap:16px}
+  .tbtn span.l{display:none}
+  .primary{width:100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
+  "manifold-3d":"https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/manifold.js"
+}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.js"></script>
+</head>
+<body>
+
+<main class="wrap">
+  <section class="stage">
+    <div class="tools">
+      <button class="tbtn" id="bAlign" disabled title="Try the next best alignment (A)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9a6 6 0 0 1 10.4-4.1M15 9a6 6 0 0 1-10.4 4.1"/><path d="M13.6 1.8v3.3h-3.3M4.4 16.2v-3.3h3.3"/></svg><span class="l">Next alignment</span></button>
+      <button class="tbtn" id="bFit" disabled title="Fit the view (F)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span class="l">Fit</span></button>
+      <span class="sp"></span>
+      <button class="primary" id="bLoad"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V2M4.5 5.5 8 2l3.5 3.5M2 11v3h12v-3"/></svg>Check my STEP file</button>
+      <input type="file" id="file" accept=".step,.stp,.STEP,.STP" hidden>
+    </div>
+    <div class="view" id="view">
+      <div class="drop" id="drop">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#5E6773" stroke-width="1.6"><path d="M6 13 20 6l14 7v14l-14 7-14-7z" stroke-linejoin="round"/><path d="M6 13l14 7 14-7M20 20v14" stroke-linejoin="round"/></svg>
+        <div class="big">Drop your STEP file here</div>
+        <div>In SOLIDWORKS: File &gt; Save As &gt; STEP AP214 (*.step)</div>
+        <div id="exportNote" hidden></div>
+        <div class="mut">The file stays on your computer. Nothing is uploaded.</div>
+      </div>
+      <div class="busy" id="busy"><div class="spin"></div><span id="busyMsg">Loading</span></div>
+      <div class="legend" id="olegend">
+        <div class="keys2" id="okeys"></div>
+        <label class="op">Your part opacity <input type="range" id="opac" min="0" max="100" value="30" aria-label="Your part opacity"><b id="opv">30%</b></label>
+      </div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="hint" id="hint">Export your part as STEP, then drop it on the view or click Check my STEP file.</div>
+  </section>
+
+  <aside class="insp">
+    <div class="sec">
+      <h2>Part</h2>
+      <dl class="kv">
+        <dt>Model</dt><dd id="kvPart"></dd>
+        <dt>Material</dt><dd id="kvMat"></dd>
+        <dt>Geometry tolerance</dt><dd id="kvTol"></dd>
+      </dl>
+      <div id="sampleBox" hidden>
+        <div class="cap" style="margin-top:12px">Instructor preview samples</div>
+        <div class="samples" id="samples"></div>
+      </div>
+    </div>
+    <div class="sec" id="results">
+      <h2>Results</h2>
+      <div class="empty" id="resEmpty">Results appear after you load a STEP file.</div>
+      <div id="resBody" hidden>
+        <div class="score"><div class="big" id="sBig"></div><div class="cap">of your part's surface<br>is within tolerance</div></div>
+        <div class="meter"><i id="sMeter"></i></div>
+        <ul class="msgs" id="msgs"></ul>
+      </div>
+    </div>
+    <div class="sec" id="massSec" hidden>
+      <h2>Mass</h2>
+      <ul class="msgs" id="massMsgs" style="margin-top:0"></ul>
+      <div class="cap" style="margin-top:10px">Check your material: enter the mass SOLIDWORKS reports (Evaluate &gt; Mass Properties).</div>
+      <div class="field"><input id="swMass" inputmode="decimal" placeholder="Mass in grams" aria-label="Mass from SOLIDWORKS in grams"><button class="quiet" id="bMass">Check</button></div>
+      <ul class="msgs" id="swMsgs"></ul>
+    </div>
+    <div class="sec">
+      <h2>How to read it</h2>
+      <ol class="howto">
+        <li>Your part is shown in purple over the reference part's dashed edges.</li>
+        <li>Red regions are extra material your part has. Blue regions are material missing from your part.</li>
+        <li>Fade your part with the opacity slider to see the regions clearly.</li>
+        <li>Hover your part to read its deviation.</li>
+        <li>If most of the part is red or blue, try Next alignment.</li>
+      </ol>
+    </div>
+  </aside>
+</main>
+
+<script type="text/plain" id="ref-step">ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION (( 'STEP AP203' ),
+    '1' );
+FILE_NAME ('SpringSeat_reference.step',
+    '2026-12-16T03:22:57',
+    ( '' ),
+    ( '' ),
+    'SwSTEP 2.0',
+    'SolidWorks 2026',
+    '' );
+FILE_SCHEMA (( 'CONFIG_CONTROL_DESIGN' ));
+ENDSEC;
+
+DATA;
+#1 = CARTESIAN_POINT ( 'NONE',  ( -33.81395915845727984, -8.500000000000005329, 7.904696702412377540 ) ) ;
+#2 = ORIENTED_EDGE ( 'NONE', *, *, #406, .T. ) ;
+#3 = FACE_OUTER_BOUND ( 'NONE', #451, .T. ) ;
+#4 = VERTEX_POINT ( 'NONE', #468 ) ;
+#5 = ADVANCED_FACE ( 'NONE', ( #706 ), #421, .F. ) ;
+#6 = VECTOR ( 'NONE', #698, 1000.000000000000000 ) ;
+#7 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 8.499999999999998224, 19.00000000000000000 ) ) ;
+#8 = EDGE_LOOP ( 'NONE', ( #259, #374, #560, #546 ) ) ;
+#9 = VECTOR ( 'NONE', #337, 1000.000000000000000 ) ;
+#10 = CARTESIAN_POINT ( 'NONE',  ( -16.34367580674961928, 8.499999999999992895, 9.281966726095467024 ) ) ;
+#11 = CARTESIAN_POINT ( 'NONE',  ( -31.90129408620786222, -8.500000000000008882, 6.489610989471621849 ) ) ;
+#12 = VERTEX_POINT ( 'NONE', #548 ) ;
+#13 = EDGE_CURVE ( 'NONE', #230, #205, #431, .T. ) ;
+#14 = CARTESIAN_POINT ( 'NONE',  ( -24.52284423002085134, 8.499999999999994671, 19.00000000000000000 ) ) ;
+#15 = CARTESIAN_POINT ( 'NONE',  ( 21.50000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#16 = VERTEX_POINT ( 'NONE', #245 ) ;
+#17 = AXIS2_PLACEMENT_3D ( 'NONE', #93, #318, #208 ) ;
+#18 = CARTESIAN_POINT ( 'NONE',  ( -1.474514954580285833E-15, 8.499999999999998224, 8.500000000000000000 ) ) ;
+#19 = ADVANCED_FACE ( 'NONE', ( #134 ), #359, .F. ) ;
+#20 = CARTESIAN_POINT ( 'NONE',  ( -18.06844928656973082, -8.500000000000005329, 8.473094199198653698 ) ) ;
+#21 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#22 = VERTEX_POINT ( 'NONE', #212 ) ;
+#23 = CC_DESIGN_APPROVAL ( #586, ( #122 ) ) ;
+#24 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211091, -8.500000000000005329, 0.07843258350778531396 ) ) ;
+#25 = CARTESIAN_POINT ( 'NONE',  ( -22.72228244644905004, -8.500000000000005329, 2.278848283166062583 ) ) ;
+#26 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#27 = FACE_OUTER_BOUND ( 'NONE', #551, .T. ) ;
+#28 = LINE ( 'NONE', #346, #228 ) ;
+#29 = CARTESIAN_POINT ( 'NONE',  ( -22.89764776264390989, 8.499999999999996447, 1.346290462222702766 ) ) ;
+#30 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#31 = ORIENTED_EDGE ( 'NONE', *, *, #384, .F. ) ;
+#32 = TOROIDAL_SURFACE ( 'NONE', #17, 37.50000000000000000, 6.000000000000000000 ) ;
+#33 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, -8.500000000000008882, 8.500000000000000000 ) ) ;
+#34 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 8.499999999999998224, 19.00000000000000000 ) ) ;
+#35 = APPROVAL_PERSON_ORGANIZATION ( #479, #324, #701 ) ;
+#36 = CARTESIAN_POINT ( 'NONE',  ( -15.73952417039623342, -8.500000000000003553, 9.491549506131949698 ) ) ;
+#37 = PERSON_AND_ORGANIZATION_ROLE ( 'creator' ) ;
+#38 = EDGE_CURVE ( 'NONE', #687, #150, #413, .T. ) ;
+#39 = DIRECTION ( 'NONE',  ( -1.734723475976807094E-16, 1.000000000000000000, 0.000000000000000000 ) ) ;
+#40 = ORIENTED_EDGE ( 'NONE', *, *, #123, .F. ) ;
+#41 = APPROVAL_STATUS ( 'not_yet_approved' ) ;
+#42 = LINE ( 'NONE', #530, #715 ) ;
+#43 = AXIS2_PLACEMENT_3D ( 'NONE', #700, #44, #255 ) ;
+#44 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#45 = ORIENTED_EDGE ( 'NONE', *, *, #480, .F. ) ;
+#46 = AXIS2_PLACEMENT_3D ( 'NONE', #579, #543, #262 ) ;
+#47 = APPROVAL_DATE_TIME ( #597, #586 ) ;
+#48 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, -8.500000000000003553, 19.00000000000000000 ) ) ;
+#49 = EDGE_LOOP ( 'NONE', ( #554, #495, #31, #575 ) ) ;
+#50 = ADVANCED_FACE ( 'NONE', ( #527 ), #415, .F. ) ;
+#51 = DATE_AND_TIME ( #198, #89 ) ;
+#52 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, 8.499999999999992895, 2.500000000000000444 ) ) ;
+#53 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#54 = ORIENTED_EDGE ( 'NONE', *, *, #469, .T. ) ;
+#55 = EDGE_CURVE ( 'NONE', #493, #109, #353, .T. ) ;
+#56 = DIRECTION ( 'NONE',  ( -1.000000000000000000, -1.734723475976807341E-16, 0.000000000000000000 ) ) ;
+#57 = AXIS2_PLACEMENT_3D ( 'NONE', #181, #461, #528 ) ;
+#58 = ORIENTED_EDGE ( 'NONE', *, *, #240, .T. ) ;
+#59 = CARTESIAN_POINT ( 'NONE',  ( -34.37343716123687898, 8.499999999999992895, 8.127142495400356381 ) ) ;
+#60 = AXIS2_PLACEMENT_3D ( 'NONE', #61, #274, #630 ) ;
+#61 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.07843258350778530008 ) ) ;
+#62 = EDGE_LOOP ( 'NONE', ( #457, #508, #73, #518 ) ) ;
+#63 = ADVANCED_FACE ( 'NONE', ( #490 ), #531, .T. ) ;
+#64 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#65 = ORIENTED_EDGE ( 'NONE', *, *, #477, .T. ) ;
+#66 = CARTESIAN_POINT ( 'NONE',  ( -31.51622561626378527, -8.500000000000007105, 6.027313806959551989 ) ) ;
+#67 = EDGE_LOOP ( 'NONE', ( #439, #395, #604, #338, #635 ) ) ;
+#68 = CARTESIAN_POINT ( 'NONE',  ( -22.45092595056595641, -8.500000000000005329, 3.198413356895932758 ) ) ;
+#69 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#70 = ORIENTED_EDGE ( 'NONE', *, *, #81, .F. ) ;
+#71 =( GEOMETRIC_REPRESENTATION_CONTEXT ( 3 ) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT ( ( #379 ) ) GLOBAL_UNIT_ASSIGNED_CONTEXT ( ( #300, #470, #641 ) ) REPRESENTATION_CONTEXT ( 'NONE', 'WORKASPACE' ) );
+#72 = LINE ( 'NONE', #176, #368 ) ;
+#73 = ORIENTED_EDGE ( 'NONE', *, *, #55, .T. ) ;
+#74 = EDGE_CURVE ( 'NONE', #22, #659, #42, .T. ) ;
+#75 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, 8.499999999999991118, 8.500000000000000000 ) ) ;
+#76 = CARTESIAN_POINT ( 'NONE',  ( -21.47862078409071884, -8.500000000000005329, 5.192152999796762813 ) ) ;
+#77 = LINE ( 'NONE', #298, #676 ) ;
+#78 = AXIS2_PLACEMENT_3D ( 'NONE', #517, #356, #115 ) ;
+#79 = CARTESIAN_POINT ( 'NONE',  ( -20.93565468027313869, -8.500000000000001776, 5.982837582867336579 ) ) ;
+#80 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#81 = EDGE_CURVE ( 'NONE', #109, #264, #482, .T. ) ;
+#82 = CARTESIAN_POINT ( 'NONE',  ( -16.64123545065347187, -8.500000000000007105, 9.164805980050839906 ) ) ;
+#83 = LINE ( 'NONE', #304, #243 ) ;
+#84 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#85 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211447, 8.499999999999994671, 0.000000000000000000 ) ) ;
+#86 = VECTOR ( 'NONE', #292, 1000.000000000000000 ) ;
+#87 = APPROVAL_ROLE ( '' ) ;
+#88 = CYLINDRICAL_SURFACE ( 'NONE', #342, 15.74999999999999645 ) ;
+#89 = LOCAL_TIME ( 22, 22, 57.00000000000000000, #427 ) ;
+#90 = APPROVAL_DATE_TIME ( #51, #422 ) ;
+#91 = PLANE ( 'NONE',  #426 ) ;
+#92 = CALENDAR_DATE ( 2026, 15, 12 ) ;
+#93 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 2.500000000000000444 ) ) ;
+#94 = EDGE_LOOP ( 'NONE', ( #96, #114, #711, #391 ) ) ;
+#95 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#96 = ORIENTED_EDGE ( 'NONE', *, *, #651, .F. ) ;
+#97 = CC_DESIGN_PERSON_AND_ORGANIZATION_ASSIGNMENT ( #202, #600, ( #562 ) ) ;
+#98 = CARTESIAN_POINT ( 'NONE',  ( 15.74999999999999645, 0.000000000000000000, 10.00000000000000000 ) ) ;
+#99 = ORIENTED_EDGE ( 'NONE', *, *, #636, .F. ) ;
+#100 = PERSON_AND_ORGANIZATION_ROLE ( 'design_owner' ) ;
+#101 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#102 = TOROIDAL_SURFACE ( 'NONE', #60, 14.50000000000000000, 10.00000000000000000 ) ;
+#103 = ADVANCED_FACE ( 'NONE', ( #27 ), #589, .F. ) ;
+#104 = VERTEX_POINT ( 'NONE', #322 ) ;
+#105 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #447, #619, #116, #390, #565, #396, #511, #614, #568, #66, #507, #11, #111, #348, #226, #721, #1, #233, #503, #224, #288, #679, #456, #284 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4 ),
+ ( 1.301042606982605321E-18, 0.001189954817924755714, 0.001784932226887131186, 0.002379909635849507092, 0.003569864453774260205, 0.004164841862736636327, 0.004759819271699014184, 0.005949774089623749082, 0.007139728907548485715, 0.007734706316510854898, 0.008329683725473224082, 0.009519638543397958980 ),
+ .UNSPECIFIED. ) ;
+#106 = CARTESIAN_POINT ( 'NONE',  ( -30.37345379613041985, 8.499999999999991118, 3.302524717080455474 ) ) ;
+#107 = ORIENTED_EDGE ( 'NONE', *, *, #454, .T. ) ;
+#108 = CARTESIAN_POINT ( 'NONE',  ( -31.29325204449129316, 8.499999999999992895, 5.710064609215263154 ) ) ;
+#109 = VERTEX_POINT ( 'NONE', #265 ) ;
+#110 = APPROVAL_PERSON_ORGANIZATION ( #375, #422, #654 ) ;
+#111 = CARTESIAN_POINT ( 'NONE',  ( -32.03847560705549569, -8.500000000000007105, 6.633764086054315889 ) ) ;
+#112 = ORIENTED_EDGE ( 'NONE', *, *, #534, .T. ) ;
+#113 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#114 = ORIENTED_EDGE ( 'NONE', *, *, #480, .T. ) ;
+#115 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#116 = CARTESIAN_POINT ( 'NONE',  ( -30.37313497239409088, -8.500000000000007105, 3.297779841064969020 ) ) ;
+#117 = ORIENTED_EDGE ( 'NONE', *, *, #123, .T. ) ;
+#118 = CIRCLE ( 'NONE', #688, 41.00000000000000000 ) ;
+#119 = CARTESIAN_POINT ( 'NONE',  ( -13.89225407551346159, 8.499999999999996447, 9.932879278030252834 ) ) ;
+#120 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, 8.499999999999992895, 0.000000000000000000 ) ) ;
+#121 = VERTEX_POINT ( 'NONE', #410 ) ;
+#122 = PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE ( 'ANY', '', #175, .NOT_KNOWN. ) ;
+#123 = EDGE_CURVE ( 'NONE', #329, #121, #77, .T. ) ;
+#124 = CARTESIAN_POINT ( 'NONE',  ( -22.34088446606723721, -8.500000000000005329, 3.495731548930070431 ) ) ;
+#125 = CARTESIAN_POINT ( 'NONE',  ( -27.13140959668168506, 8.499999999999994671, 17.68949260265021550 ) ) ;
+#126 = CC_DESIGN_PERSON_AND_ORGANIZATION_ASSIGNMENT ( #366, #37, ( #122 ) ) ;
+#127 = DIRECTION ( 'NONE',  ( -1.000000000000000000, -1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#128 = CARTESIAN_POINT ( 'NONE',  ( -21.64703062157646940, -8.500000000000001776, 4.918942402047394857 ) ) ;
+#129 = PLANE ( 'NONE',  #418 ) ;
+#130 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.200000000000000030E-05 ) ) ;
+#131 = CIRCLE ( 'NONE', #165, 37.50000000000000000 ) ;
+#132 = ADVANCED_FACE ( 'NONE', ( #558 ), #276, .F. ) ;
+#133 = CARTESIAN_POINT ( 'NONE',  ( -17.51337208018788516, -8.500000000000005329, 8.777957960804545934 ) ) ;
+#134 = FACE_OUTER_BOUND ( 'NONE', #448, .T. ) ;
+#135 = CIRCLE ( 'NONE', #571, 15.74999999999999645 ) ;
+#136 = APPLICATION_PROTOCOL_DEFINITION ( 'international standard', 'config_control_design', 1994, #561 ) ;
+#137 = CARTESIAN_POINT ( 'NONE',  ( 15.75000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#138 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, -8.500000000000008882, 19.00000000000000000 ) ) ;
+#139 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#140 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, 8.499999999999992895, 8.500000000000000000 ) ) ;
+#141 = EDGE_CURVE ( 'NONE', #285, #12, #618, .T. ) ;
+#142 = CIRCLE ( 'NONE', #201, 24.50000000000000000 ) ;
+#143 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#144 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#145 = EDGE_CURVE ( 'NONE', #336, #541, #142, .T. ) ;
+#146 = APPROVAL_PERSON_ORGANIZATION ( #594, #586, #87 ) ;
+#147 = CC_DESIGN_PERSON_AND_ORGANIZATION_ASSIGNMENT ( #95, #369, ( #642 ) ) ;
+#148 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#149 = AXIS2_PLACEMENT_3D ( 'NONE', #130, #151, #522 ) ;
+#150 = VERTEX_POINT ( 'NONE', #444 ) ;
+#151 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#152 = CARTESIAN_POINT ( 'NONE',  ( -36.52396473549934797, -8.500000000000008882, 8.500000000000000000 ) ) ;
+#153 = ORIENTED_EDGE ( 'NONE', *, *, #278, .T. ) ;
+#154 = SECURITY_CLASSIFICATION_LEVEL ( 'unclassified' ) ;
+#155 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#156 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#157 = ORIENTED_EDGE ( 'NONE', *, *, #524, .F. ) ;
+#158 = CARTESIAN_POINT ( 'NONE',  ( -32.47315198600522024, 8.499999999999992895, 7.048109315343650039 ) ) ;
+#159 = LOCAL_TIME ( 22, 22, 57.00000000000000000, #664 ) ;
+#160 = ORIENTED_EDGE ( 'NONE', *, *, #170, .T. ) ;
+#161 = CARTESIAN_POINT ( 'NONE',  ( -31.63760246610036830, 8.499999999999992895, 6.199047681804308318 ) ) ;
+#162 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#163 = ORIENTED_EDGE ( 'NONE', *, *, #454, .F. ) ;
+#164 = EDGE_CURVE ( 'NONE', #487, #623, #272, .T. ) ;
+#165 = AXIS2_PLACEMENT_3D ( 'NONE', #606, #236, #467 ) ;
+#166 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#167 = ORIENTED_EDGE ( 'NONE', *, *, #174, .F. ) ;
+#168 = FACE_OUTER_BOUND ( 'NONE', #325, .T. ) ;
+#169 = ORIENTED_EDGE ( 'NONE', *, *, #199, .F. ) ;
+#170 = EDGE_CURVE ( 'NONE', #237, #285, #131, .T. ) ;
+#171 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#172 = ORIENTED_EDGE ( 'NONE', *, *, #306, .F. ) ;
+#173 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#174 = EDGE_CURVE ( 'NONE', #237, #631, #694, .T. ) ;
+#175 = PRODUCT ( 'SpringSeat_reference', 'SpringSeat_reference', '', ( #710 ) ) ;
+#176 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149763, 8.499999999999994671, 19.00000000000000000 ) ) ;
+#177 = CARTESIAN_POINT ( 'NONE',  ( 24.50000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#178 = ORIENTED_EDGE ( 'NONE', *, *, #697, .T. ) ;
+#179 = AXIS2_PLACEMENT_3D ( 'NONE', #588, #148, #373 ) ;
+#180 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#181 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#182 = ORIENTED_EDGE ( 'NONE', *, *, #13, .F. ) ;
+#183 = AXIS2_PLACEMENT_3D ( 'NONE', #113, #291, #250 ) ;
+#184 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, -8.500000000000007105, 0.000000000000000000 ) ) ;
+#185 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#186 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#187 = CARTESIAN_POINT ( 'NONE',  ( -29.73204497447265382, 8.499999999999994671, 16.36167710318796864 ) ) ;
+#188 = CARTESIAN_POINT ( 'NONE',  ( -18.06991639310584219, 8.499999999999994671, 8.472129336431610369 ) ) ;
+#189 = CYLINDRICAL_SURFACE ( 'NONE', #308, 21.50000000000000000 ) ;
+#190 = CARTESIAN_POINT ( 'NONE',  ( -37.51860691984497009, 8.499999999999992895, 12.34752963669054537 ) ) ;
+#191 = CARTESIAN_POINT ( 'NONE',  ( -16.64275545290440306, 8.499999999999994671, 9.164188620682812925 ) ) ;
+#192 = CYLINDRICAL_SURFACE ( 'NONE', #702, 21.50000000000000000 ) ;
+#193 = CARTESIAN_POINT ( 'NONE',  ( 15.75000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#194 = VECTOR ( 'NONE', #69, 1000.000000000000000 ) ;
+#195 = EDGE_CURVE ( 'NONE', #541, #678, #557, .T. ) ;
+#196 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#197 = CARTESIAN_POINT ( 'NONE',  ( -24.52284423002084424, -8.500000000000001776, 19.00000000000000000 ) ) ;
+#198 = CALENDAR_DATE ( 2026, 15, 12 ) ;
+#199 = EDGE_CURVE ( 'NONE', #485, #453, #412, .T. ) ;
+#200 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#201 = AXIS2_PLACEMENT_3D ( 'NONE', #501, #494, #218 ) ;
+#202 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#203 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#204 = CC_DESIGN_SECURITY_CLASSIFICATION ( #562, ( #122 ) ) ;
+#205 = VERTEX_POINT ( 'NONE', #343 ) ;
+#206 = AXIS2_PLACEMENT_3D ( 'NONE', #450, #672, #387 ) ;
+#207 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, -8.500000000000001776, 19.00000000000000000 ) ) ;
+#208 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#209 = ORIENTED_EDGE ( 'NONE', *, *, #704, .T. ) ;
+#210 = EDGE_CURVE ( 'NONE', #329, #230, #684, .T. ) ;
+#211 = APPROVAL_STATUS ( 'not_yet_approved' ) ;
+#212 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149763, 8.499999999999994671, 15.00000000000000000 ) ) ;
+#213 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#214 = ORIENTED_EDGE ( 'NONE', *, *, #660, .F. ) ;
+#215 = AXIS2_PLACEMENT_3D ( 'NONE', #139, #365, #601 ) ;
+#216 = CARTESIAN_POINT ( 'NONE',  ( -33.81593909201997405, 8.499999999999994671, 7.905839221772636094 ) ) ;
+#217 = ORIENTED_EDGE ( 'NONE', *, *, #593, .T. ) ;
+#218 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#219 = CIRCLE ( 'NONE', #720, 21.50000000000000000 ) ;
+#220 = EDGE_CURVE ( 'NONE', #205, #22, #72, .T. ) ;
+#221 = DIRECTION ( 'NONE',  ( 0.000000000000000000, -1.000000000000000000, 0.000000000000000000 ) ) ;
+#222 = ORIENTED_EDGE ( 'NONE', *, *, #309, .F. ) ;
+#223 = ADVANCED_FACE ( 'NONE', ( #624 ), #573, .T. ) ;
+#224 = CARTESIAN_POINT ( 'NONE',  ( -34.93902112321327280, -8.500000000000007105, 8.301754344202530334 ) ) ;
+#225 = ORIENTED_EDGE ( 'NONE', *, *, #502, .F. ) ;
+#226 = CARTESIAN_POINT ( 'NONE',  ( -32.78284227196477474, -8.500000000000007105, 7.291030666243851321 ) ) ;
+#227 = ORIENTED_EDGE ( 'NONE', *, *, #74, .F. ) ;
+#228 = VECTOR ( 'NONE', #398, 1000.000000000000000 ) ;
+#229 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#230 = VERTEX_POINT ( 'NONE', #15 ) ;
+#231 = EDGE_CURVE ( 'NONE', #645, #493, #516, .T. ) ;
+#232 = CARTESIAN_POINT ( 'NONE',  ( -21.96644334994437386, 8.499999999999994671, 4.371281946589632206 ) ) ;
+#233 = CARTESIAN_POINT ( 'NONE',  ( -34.36712760454683036, -8.500000000000005329, 8.124812646233255720 ) ) ;
+#234 = EDGE_LOOP ( 'NONE', ( #167, #160, #639, #2 ) ) ;
+#235 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#236 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#237 = VERTEX_POINT ( 'NONE', #152 ) ;
+#238 = CIRCLE ( 'NONE', #43, 15.74999999999999645 ) ;
+#239 = LINE ( 'NONE', #689, #696 ) ;
+#240 = EDGE_CURVE ( 'NONE', #150, #4, #580, .T. ) ;
+#241 = CARTESIAN_POINT ( 'NONE',  ( -16.34260634418290437, -8.500000000000005329, 9.282369644909012507 ) ) ;
+#242 = ORIENTED_EDGE ( 'NONE', *, *, #570, .T. ) ;
+#243 = VECTOR ( 'NONE', #638, 1000.000000000000000 ) ;
+#244 = CARTESIAN_POINT ( 'NONE',  ( -20.52846291460205208, 8.499999999999998224, 6.466324635889506567 ) ) ;
+#245 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149408, -8.500000000000005329, 15.00000000000000000 ) ) ;
+#246 = LINE ( 'NONE', #685, #326 ) ;
+#247 = CARTESIAN_POINT ( 'NONE',  ( -22.84859141258324655, 8.499999999999998224, 1.665201054161259631 ) ) ;
+#248 = DIRECTION ( 'NONE',  ( 1.734723475976807094E-16, -1.000000000000000000, 0.000000000000000000 ) ) ;
+#249 = EDGE_CURVE ( 'NONE', #267, #485, #238, .T. ) ;
+#250 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#251 = LINE ( 'NONE', #476, #6 ) ;
+#252 = LOCAL_TIME ( 22, 22, 57.00000000000000000, #261 ) ;
+#253 = MANIFOLD_SOLID_BREP ( 'Fillet2', #290 ) ;
+#254 = ADVANCED_FACE ( 'NONE', ( #648 ), #707, .F. ) ;
+#255 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#256 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211802, 8.499999999999994671, 0.07843258350778531396 ) ) ;
+#257 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#258 = FACE_OUTER_BOUND ( 'NONE', #388, .T. ) ;
+#259 = ORIENTED_EDGE ( 'NONE', *, *, #330, .F. ) ;
+#260 = VECTOR ( 'NONE', #196, 1000.000000000000000 ) ;
+#261 = COORDINATED_UNIVERSAL_TIME_OFFSET ( 5, 0, .BEHIND. ) ;
+#262 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#263 = LINE ( 'NONE', #140, #666 ) ;
+#264 = VERTEX_POINT ( 'NONE', #137 ) ;
+#265 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, -8.500000000000003553, 15.00000000000000000 ) ) ;
+#266 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#267 = VERTEX_POINT ( 'NONE', #98 ) ;
+#268 = APPROVAL_DATE_TIME ( #657, #324 ) ;
+#269 = CARTESIAN_POINT ( 'NONE',  ( -35.72572611833049194, 8.499999999999991118, 8.461976673232925350 ) ) ;
+#270 = LINE ( 'NONE', #279, #286 ) ;
+#271 = ORIENTED_EDGE ( 'NONE', *, *, #441, .F. ) ;
+#272 = CIRCLE ( 'NONE', #358, 31.50000000000000000 ) ;
+#273 = CARTESIAN_POINT ( 'NONE',  ( -31.89683980637762772, 8.499999999999996447, 6.498991576123578362 ) ) ;
+#274 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#275 = ORIENTED_EDGE ( 'NONE', *, *, #611, .F. ) ;
+#276 = PLANE ( 'NONE',  #389 ) ;
+#277 = CC_DESIGN_APPROVAL ( #422, ( #642 ) ) ;
+#278 = EDGE_CURVE ( 'NONE', #16, #329, #549, .T. ) ;
+#279 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211447, 8.499999999999994671, -1.200000000000000030E-05 ) ) ;
+#280 = ORIENTED_EDGE ( 'NONE', *, *, #333, .T. ) ;
+#281 = CC_DESIGN_PERSON_AND_ORGANIZATION_ASSIGNMENT ( #257, #437, ( #122 ) ) ;
+#282 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, -0.000000000000000000 ) ) ;
+#283 = ORIENTED_EDGE ( 'NONE', *, *, #406, .F. ) ;
+#284 = CARTESIAN_POINT ( 'NONE',  ( -36.52396473549934797, -8.500000000000008882, 8.500000000000000000 ) ) ;
+#285 = VERTEX_POINT ( 'NONE', #652 ) ;
+#286 = VECTOR ( 'NONE', #625, 1000.000000000000000 ) ;
+#287 = CARTESIAN_POINT ( 'NONE',  ( -22.09208051792478855, -8.500000000000005329, 4.077695576057045024 ) ) ;
+#288 = CARTESIAN_POINT ( 'NONE',  ( -35.13511238233930101, -8.500000000000007105, 8.349077659128873563 ) ) ;
+#289 = ORIENTED_EDGE ( 'NONE', *, *, #240, .F. ) ;
+#290 = CLOSED_SHELL ( 'NONE', ( #19, #294, #399, #254, #350, #617, #132, #602, #63, #50, #393, #460, #223, #5, #538, #381, #103, #339 ) ) ;
+#291 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#292 = DIRECTION ( 'NONE',  ( -1.000000000000000000, -1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#293 = ORIENTED_EDGE ( 'NONE', *, *, #651, .T. ) ;
+#294 = ADVANCED_FACE ( 'NONE', ( #370 ), #592, .F. ) ;
+#295 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611735, 8.499999999999996447, 15.00000000000000000 ) ) ;
+#296 = CARTESIAN_POINT ( 'NONE',  ( -20.52738292219653005, -8.500000000000005329, 6.467458493069639047 ) ) ;
+#297 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#298 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, -8.500000000000001776, 19.00000000000000000 ) ) ;
+#299 = AXIS2_PLACEMENT_3D ( 'NONE', #203, #658, #377 ) ;
+#300 =( LENGTH_UNIT ( ) NAMED_UNIT ( * ) SI_UNIT ( .MILLI., .METRE. ) );
+#301 = CARTESIAN_POINT ( 'NONE',  ( -22.65523500739689311, 8.499999999999992895, 2.601829715771958096 ) ) ;
+#302 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#303 = CARTESIAN_POINT ( 'NONE',  ( -21.65329307854104002, 8.499999999999996447, 4.938497388996943016 ) ) ;
+#304 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611735, 8.499999999999996447, 19.00000000000000000 ) ) ;
+#305 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#306 = EDGE_CURVE ( 'NONE', #12, #104, #496, .T. ) ;
+#307 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#308 = AXIS2_PLACEMENT_3D ( 'NONE', #537, #30, #186 ) ;
+#309 = EDGE_CURVE ( 'NONE', #645, #695, #627, .T. ) ;
+#310 = SHAPE_DEFINITION_REPRESENTATION ( #351, #514 ) ;
+#311 = FACE_OUTER_BOUND ( 'NONE', #615, .T. ) ;
+#312 = VECTOR ( 'NONE', #64, 1000.000000000000000 ) ;
+#313 = VECTOR ( 'NONE', #80, 1000.000000000000000 ) ;
+#314 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#315 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, -8.500000000000003553, 10.00000000000000000 ) ) ;
+#316 = CALENDAR_DATE ( 2026, 15, 12 ) ;
+#317 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#318 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#319 = ORIENTED_EDGE ( 'NONE', *, *, #333, .F. ) ;
+#320 = AXIS2_PLACEMENT_3D ( 'NONE', #323, #144, #200 ) ;
+#321 = APPROVAL_STATUS ( 'not_yet_approved' ) ;
+#322 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, -8.500000000000007105, 2.500000000000000444 ) ) ;
+#323 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 2.500000000000000444 ) ) ;
+#324 = APPROVAL ( #321, 'UNSPECIFIED' ) ;
+#325 = EDGE_LOOP ( 'NONE', ( #225, #222, #708, #242 ) ) ;
+#326 = VECTOR ( 'NONE', #459, 1000.000000000000000 ) ;
+#327 = CALENDAR_DATE ( 2026, 15, 12 ) ;
+#328 = CARTESIAN_POINT ( 'NONE',  ( -31.18538106645598162, 8.499999999999991118, 5.539450871886704597 ) ) ;
+#329 = VERTEX_POINT ( 'NONE', #425 ) ;
+#330 = EDGE_CURVE ( 'NONE', #12, #487, #263, .T. ) ;
+#331 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620618848, 8.499999999999989342, 2.902710363668727478 ) ) ;
+#332 = ORIENTED_EDGE ( 'NONE', *, *, #199, .T. ) ;
+#333 = EDGE_CURVE ( 'NONE', #121, #687, #545, .T. ) ;
+#334 = CARTESIAN_POINT ( 'NONE',  ( -30.53949131772808201, 8.499999999999992895, 4.088918825313676564 ) ) ;
+#335 = CARTESIAN_POINT ( 'NONE',  ( 21.50000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#336 = VERTEX_POINT ( 'NONE', #85 ) ;
+#337 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 1.734723475976807094E-16, -0.000000000000000000 ) ) ;
+#338 = ORIENTED_EDGE ( 'NONE', *, *, #145, .F. ) ;
+#339 = ADVANCED_FACE ( 'NONE', ( #540 ), #32, .F. ) ;
+#340 = CARTESIAN_POINT ( 'NONE',  ( 14.50000000000000000, 0.000000000000000000, 0.07843258350778530008 ) ) ;
+#341 = ORIENTED_EDGE ( 'NONE', *, *, #249, .T. ) ;
+#342 = AXIS2_PLACEMENT_3D ( 'NONE', #491, #307, #419 ) ;
+#343 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149763, 8.499999999999994671, 19.00000000000000000 ) ) ;
+#344 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, -8.500000000000003553, 10.00000000000000000 ) ) ;
+#345 = EDGE_LOOP ( 'NONE', ( #271, #289, #378, #319 ) ) ;
+#346 = CARTESIAN_POINT ( 'NONE',  ( 15.75000000000000000, -8.499999999999998224, 15.00000000000000000 ) ) ;
+#347 = CARTESIAN_POINT ( 'NONE',  ( -15.74053929347504344, 8.499999999999994671, 9.491229273299587987 ) ) ;
+#348 = CARTESIAN_POINT ( 'NONE',  ( -32.46937709636784319, -8.500000000000005329, 7.044867029110154277 ) ) ;
+#349 = ORIENTED_EDGE ( 'NONE', *, *, #174, .T. ) ;
+#350 = ADVANCED_FACE ( 'NONE', ( #595 ), #88, .F. ) ;
+#351 = PRODUCT_DEFINITION_SHAPE ( 'NONE', 'NONE',  #642 ) ;
+#352 = CARTESIAN_POINT ( 'NONE',  ( -14.51591339101186229, 8.499999999999996447, 9.821880377690028752 ) ) ;
+#353 = LINE ( 'NONE', #48, #313 ) ;
+#354 = EDGE_CURVE ( 'NONE', #541, #695, #434, .T. ) ;
+#355 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 1.734723475976807094E-16, -0.000000000000000000 ) ) ;
+#356 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#357 = CARTESIAN_POINT ( 'NONE',  ( -34.92582134991629772, 8.499999999999994671, 13.69086876847108236 ) ) ;
+#358 = AXIS2_PLACEMENT_3D ( 'NONE', #670, #155, #380 ) ;
+#359 = TOROIDAL_SURFACE ( 'NONE', #46, 14.50000000000000000, 10.00000000000000000 ) ;
+#360 = CARTESIAN_POINT ( 'NONE',  ( -19.62360519823281635, -8.500000000000005329, 7.356611911286067063 ) ) ;
+#361 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, -8.500000000000008882, 10.99999999999997335 ) ) ;
+#362 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, 8.499999999999991118, 10.99999999999997335 ) ) ;
+#363 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#364 = CARTESIAN_POINT ( 'NONE',  ( -37.51857040247519137, -8.500000000000007105, 12.34754863147092685 ) ) ;
+#365 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#366 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#367 = DIRECTION ( 'NONE',  ( -1.000000000000000000, -1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#368 = VECTOR ( 'NONE', #692, 1000.000000000000000 ) ;
+#369 = PERSON_AND_ORGANIZATION_ROLE ( 'creator' ) ;
+#370 = FACE_OUTER_BOUND ( 'NONE', #442, .T. ) ;
+#371 = CIRCLE ( 'NONE', #633, 10.00000000000000000 ) ;
+#372 = COORDINATED_UNIVERSAL_TIME_OFFSET ( 5, 0, .BEHIND. ) ;
+#373 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#374 = ORIENTED_EDGE ( 'NONE', *, *, #306, .T. ) ;
+#375 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#376 = ORIENTED_EDGE ( 'NONE', *, *, #145, .T. ) ;
+#377 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#378 = ORIENTED_EDGE ( 'NONE', *, *, #38, .F. ) ;
+#379 = UNCERTAINTY_MEASURE_WITH_UNIT (LENGTH_MEASURE( 1.000000000000000082E-05 ), #300, 'distance_accuracy_value', 'NONE');
+#380 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#381 = ADVANCED_FACE ( 'NONE', ( #311 ), #91, .F. ) ;
+#382 = ORIENTED_EDGE ( 'NONE', *, *, #524, .T. ) ;
+#383 = CARTESIAN_POINT ( 'NONE',  ( -34.94787673525353711, 8.499999999999991118, 8.304025094268665086 ) ) ;
+#384 = EDGE_CURVE ( 'NONE', #645, #678, #251, .T. ) ;
+#385 = ORIENTED_EDGE ( 'NONE', *, *, #141, .T. ) ;
+#386 = CARTESIAN_POINT ( 'NONE',  ( -32.79268137568471531, 8.499999999999994671, 7.297880041782230265 ) ) ;
+#387 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#388 = EDGE_LOOP ( 'NONE', ( #45, #512, #153, #429 ) ) ;
+#389 = AXIS2_PLACEMENT_3D ( 'NONE', #714, #101, #555 ) ;
+#390 = CARTESIAN_POINT ( 'NONE',  ( -30.49515884679707511, -8.500000000000012434, 3.880508525270614850 ) ) ;
+#391 = ORIENTED_EDGE ( 'NONE', *, *, #220, .T. ) ;
+#392 = DESIGN_CONTEXT ( 'detailed design', #407, 'design' ) ;
+#393 = ADVANCED_FACE ( 'NONE', ( #258 ), #192, .F. ) ;
+#394 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#395 = ORIENTED_EDGE ( 'NONE', *, *, #719, .T. ) ;
+#396 = CARTESIAN_POINT ( 'NONE',  ( -30.66762285990744985, -8.500000000000005329, 4.454567742654200302 ) ) ;
+#397 = ORIENTED_EDGE ( 'NONE', *, *, #611, .T. ) ;
+#398 = DIRECTION ( 'NONE',  ( -1.000000000000000000, -1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#399 = ADVANCED_FACE ( 'NONE', ( #472 ), #189, .F. ) ;
+#400 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, 8.499999999999996447, 10.00000000000008349 ) ) ;
+#401 = CARTESIAN_POINT ( 'NONE',  ( -13.25943060617611202, 8.499999999999996447, 10.00000000000008349 ) ) ;
+#402 = ORIENTED_EDGE ( 'NONE', *, *, #354, .T. ) ;
+#403 = ORGANIZATION ( 'UNSPECIFIED', 'UNSPECIFIED', '' ) ;
+#404 = CARTESIAN_POINT ( 'NONE',  ( -19.11466812971395157, 8.499999999999992895, 7.752227914850622348 ) ) ;
+#405 = ORIENTED_EDGE ( 'NONE', *, *, #636, .T. ) ;
+#406 = EDGE_CURVE ( 'NONE', #667, #631, #118, .T. ) ;
+#407 = APPLICATION_CONTEXT ( 'configuration controlled 3d designs of mechanical parts and assemblies' ) ;
+#408 = CARTESIAN_POINT ( 'NONE',  ( -19.84987486906008414, 8.499999999999996447, 7.134039181757970915 ) ) ;
+#409 = CARTESIAN_POINT ( 'NONE',  ( -27.13182969431406732, -8.500000000000008882, 17.68928155137204428 ) ) ;
+#410 = CARTESIAN_POINT ( 'NONE',  ( -24.52284423002084424, -8.500000000000001776, 19.00000000000000000 ) ) ;
+#411 = CC_DESIGN_DATE_AND_TIME_ASSIGNMENT ( #539, #590, ( #562 ) ) ;
+#412 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #400, #119, #352, #583, #347, #10, #191, #465, #188, #414, #404, #520, #408, #244, #510, #303, #232, #643, #301, #247, #29, #455, #686, #637 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4 ),
+ ( 0.0006522304797672312136, 0.002551769346508833951, 0.003501538779879632447, 0.004451308213250429642, 0.006350847079992033573, 0.007300616513362833369, 0.008250385946733633166, 0.01014992481347524143, 0.01204946368021684797, 0.01394900254695845276, 0.01489877198032925516, 0.01584854141370005756 ),
+ .UNSPECIFIED. ) ;
+#413 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #691, #125, #187, #357, #190, #362 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 4 ),
+ ( 0.02636697216095983468, 0.03512010842760604490, 0.04387324469425224471 ),
+ .UNSPECIFIED. ) ;
+#414 = CARTESIAN_POINT ( 'NONE',  ( -18.85886012667375056, 8.499999999999994671, 7.941426435453147192 ) ) ;
+#415 = PLANE ( 'NONE',  #709 ) ;
+#416 = AXIS2_PLACEMENT_3D ( 'NONE', #598, #712, #486 ) ;
+#417 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, 8.499999999999991118, 19.00000000000000000 ) ) ;
+#418 = AXIS2_PLACEMENT_3D ( 'NONE', #529, #596, #492 ) ;
+#419 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#420 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#421 = CYLINDRICAL_SURFACE ( 'NONE', #149, 24.50000000000000000 ) ;
+#422 = APPROVAL ( #211, 'UNSPECIFIED' ) ;
+#423 = CARTESIAN_POINT ( 'NONE',  ( -14.51521536327458151, -8.500000000000007105, 9.822013202447237745 ) ) ;
+#424 = DATE_TIME_ROLE ( 'creation_date' ) ;
+#425 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149408, -8.500000000000001776, 19.00000000000000000 ) ) ;
+#426 = AXIS2_PLACEMENT_3D ( 'NONE', #34, #39, #367 ) ;
+#427 = COORDINATED_UNIVERSAL_TIME_OFFSET ( 5, 0, .BEHIND. ) ;
+#428 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#429 = ORIENTED_EDGE ( 'NONE', *, *, #210, .T. ) ;
+#430 = CIRCLE ( 'NONE', #206, 24.50000000000000000 ) ;
+#431 = CIRCLE ( 'NONE', #488, 21.50000000000000000 ) ;
+#432 = CC_DESIGN_PERSON_AND_ORGANIZATION_ASSIGNMENT ( #605, #100, ( #175 ) ) ;
+#433 = ORIENTED_EDGE ( 'NONE', *, *, #384, .T. ) ;
+#434 = LINE ( 'NONE', #532, #591 ) ;
+#435 = ORIENTED_EDGE ( 'NONE', *, *, #231, .F. ) ;
+#436 = EDGE_CURVE ( 'NONE', #4, #631, #649, .T. ) ;
+#437 = PERSON_AND_ORGANIZATION_ROLE ( 'design_supplier' ) ;
+#438 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#439 = ORIENTED_EDGE ( 'NONE', *, *, #164, .T. ) ;
+#440 = CARTESIAN_POINT ( 'NONE',  ( -33.46268285845665957, 8.499999999999994671, 7.725122399064032308 ) ) ;
+#441 = EDGE_CURVE ( 'NONE', #4, #121, #553, .T. ) ;
+#442 = EDGE_LOOP ( 'NONE', ( #376, #402, #397, #608 ) ) ;
+#443 = VECTOR ( 'NONE', #628, 1000.000000000000000 ) ;
+#444 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, 8.499999999999991118, 10.99999999999997335 ) ) ;
+#445 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#446 = ORIENTED_EDGE ( 'NONE', *, *, #436, .T. ) ;
+#447 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, -8.500000000000007105, 2.500000000000000444 ) ) ;
+#448 = EDGE_LOOP ( 'NONE', ( #275, #673, #341, #332 ) ) ;
+#449 = AXIS2_PLACEMENT_3D ( 'NONE', #207, #248, #473 ) ;
+#450 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.07843258350778531396 ) ) ;
+#451 = EDGE_LOOP ( 'NONE', ( #117, #280, #382, #182, #610 ) ) ;
+#452 = PLANE ( 'NONE',  #523 ) ;
+#453 = VERTEX_POINT ( 'NONE', #256 ) ;
+#454 = EDGE_CURVE ( 'NONE', #659, #485, #83, .T. ) ;
+#455 = CARTESIAN_POINT ( 'NONE',  ( -22.96225699048462587, 8.499999999999998224, 0.7119423995784169845 ) ) ;
+#456 = CARTESIAN_POINT ( 'NONE',  ( -36.12183774535712644, -8.500000000000008882, 8.500000000000001776 ) ) ;
+#457 = ORIENTED_EDGE ( 'NONE', *, *, #534, .F. ) ;
+#458 = AXIS2_PLACEMENT_3D ( 'NONE', #650, #84, #317 ) ;
+#459 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#460 = ADVANCED_FACE ( 'NONE', ( #653 ), #129, .T. ) ;
+#461 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#462 = ORIENTED_EDGE ( 'NONE', *, *, #660, .T. ) ;
+#463 = CARTESIAN_POINT ( 'NONE',  ( 24.50000000000000000, 0.000000000000000000, 0.07843258350778531396 ) ) ;
+#464 = AXIS2_PLACEMENT_3D ( 'NONE', #515, #173, #235 ) ;
+#465 = CARTESIAN_POINT ( 'NONE',  ( -17.51538367839261667, 8.499999999999994671, 8.776951477578361249 ) ) ;
+#466 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#467 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#468 = CARTESIAN_POINT ( 'NONE',  ( -40.10922587136281692, -8.500000000000008882, 10.99999999999997335 ) ) ;
+#469 = EDGE_CURVE ( 'NONE', #264, #659, #621, .T. ) ;
+#470 =( NAMED_UNIT ( * ) PLANE_ANGLE_UNIT ( ) SI_UNIT ( $, .RADIAN. ) );
+#471 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#472 = FACE_OUTER_BOUND ( 'NONE', #94, .T. ) ;
+#473 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 1.734723475976807094E-16, 0.000000000000000000 ) ) ;
+#474 = LINE ( 'NONE', #417, #443 ) ;
+#475 = AXIS2_PLACEMENT_3D ( 'NONE', #143, #314, #547 ) ;
+#476 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211091, -8.500000000000005329, -1.200000000000000030E-05 ) ) ;
+#477 = EDGE_CURVE ( 'NONE', #336, #453, #270, .T. ) ;
+#478 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#479 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#480 = EDGE_CURVE ( 'NONE', #705, #230, #682, .T. ) ;
+#481 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#482 = CIRCLE ( 'NONE', #215, 15.75000000000000000 ) ;
+#483 = ORIENTED_EDGE ( 'NONE', *, *, #170, .F. ) ;
+#484 = COORDINATED_UNIVERSAL_TIME_OFFSET ( 5, 0, .BEHIND. ) ;
+#485 = VERTEX_POINT ( 'NONE', #401 ) ;
+#486 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#487 = VERTEX_POINT ( 'NONE', #120 ) ;
+#488 = AXIS2_PLACEMENT_3D ( 'NONE', #466, #302, #305 ) ;
+#489 = CALENDAR_DATE ( 2026, 15, 12 ) ;
+#490 = FACE_OUTER_BOUND ( 'NONE', #345, .T. ) ;
+#491 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#492 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, -0.000000000000000000 ) ) ;
+#493 = VERTEX_POINT ( 'NONE', #344 ) ;
+#494 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#495 = ORIENTED_EDGE ( 'NONE', *, *, #195, .T. ) ;
+#496 = CIRCLE ( 'NONE', #320, 31.50000000000000000 ) ;
+#497 = CARTESIAN_POINT ( 'NONE',  ( -30.89997142995759560, 8.499999999999994671, 5.012331625107086630 ) ) ;
+#498 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#499 = ORIENTED_EDGE ( 'NONE', *, *, #513, .T. ) ;
+#500 = VECTOR ( 'NONE', #21, 1000.000000000000000 ) ;
+#501 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#502 = EDGE_CURVE ( 'NONE', #695, #267, #371, .T. ) ;
+#503 = CARTESIAN_POINT ( 'NONE',  ( -34.55523335385413475, -8.500000000000005329, 8.189616060606633496 ) ) ;
+#504 = EDGE_LOOP ( 'NONE', ( #70, #462, #217, #293, #556, #620 ) ) ;
+#505 = LINE ( 'NONE', #563, #312 ) ;
+#506 = ORIENTED_EDGE ( 'NONE', *, *, #55, .F. ) ;
+#507 = CARTESIAN_POINT ( 'NONE',  ( -31.64025416572484417, -8.500000000000007105, 6.186605500337438279 ) ) ;
+#508 = ORIENTED_EDGE ( 'NONE', *, *, #570, .F. ) ;
+#509 = VECTOR ( 'NONE', #180, 1000.000000000000000 ) ;
+#510 = CARTESIAN_POINT ( 'NONE',  ( -20.93494117015603351, 8.499999999999994671, 5.983161891869835713 ) ) ;
+#511 = CARTESIAN_POINT ( 'NONE',  ( -30.73878859962139387, -8.500000000000008882, 4.643282799813698958 ) ) ;
+#512 = ORIENTED_EDGE ( 'NONE', *, *, #593, .F. ) ;
+#513 = EDGE_CURVE ( 'NONE', #104, #237, #105, .T. ) ;
+#514 = ADVANCED_BREP_SHAPE_REPRESENTATION ( 'SpringSeat_reference', ( #253, #475 ), #71 ) ;
+#515 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#516 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #634, #567, #525, #25, #690, #68, #124, #287, #578, #128, #76, #79, #296, #360, #581, #20, #133, #82, #241, #36, #703, #423, #536, #315 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4 ),
+ ( 0.09535987314091219635, 0.09714329575622532298, 0.09803500706388189323, 0.09892671837153846348, 0.09981842967919503373, 0.1007101409868515901, 0.1024935636021647306, 0.1042769862174778572, 0.1060604088327909977, 0.1069521201404475541, 0.1078438314481041244, 0.1096272540634172510 ),
+ .UNSPECIFIED. ) ;
+#517 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 8.500000000000000000 ) ) ;
+#518 = ORIENTED_EDGE ( 'NONE', *, *, #81, .T. ) ;
+#519 = LINE ( 'NONE', #572, #646 ) ;
+#520 = CARTESIAN_POINT ( 'NONE',  ( -19.61112709750365113, 8.499999999999994671, 7.347846178804221751 ) ) ;
+#521 = CARTESIAN_POINT ( 'NONE',  ( -34.92581252643469725, -8.500000000000007105, 13.69087292801229694 ) ) ;
+#522 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#523 = AXIS2_PLACEMENT_3D ( 'NONE', #574, #445, #282 ) ;
+#524 = EDGE_CURVE ( 'NONE', #687, #205, #674, .T. ) ;
+#525 = CARTESIAN_POINT ( 'NONE',  ( -22.91447313342840530, -8.500000000000005329, 1.342372332004208024 ) ) ;
+#526 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#527 = FACE_OUTER_BOUND ( 'NONE', #504, .T. ) ;
+#528 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#529 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 8.500000000000000000 ) ) ;
+#530 = CARTESIAN_POINT ( 'NONE',  ( 15.75000000000000000, 8.500000000000001776, 15.00000000000000000 ) ) ;
+#531 = CONICAL_SURFACE ( 'NONE', #458, 25.95418827722929933, 1.082104136236484271 ) ;
+#532 = CARTESIAN_POINT ( 'NONE',  ( 24.50000000000000000, 0.000000000000000000, -1.200000000000000030E-05 ) ) ;
+#533 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 8.500000000000000000 ) ) ;
+#534 = EDGE_CURVE ( 'NONE', #267, #264, #505, .T. ) ;
+#535 = LOCAL_TIME ( 22, 22, 57.00000000000000000, #484 ) ;
+#536 = CARTESIAN_POINT ( 'NONE',  ( -13.89184709298381648, -8.500000000000001776, 9.932922444825639019 ) ) ;
+#537 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#538 = ADVANCED_FACE ( 'NONE', ( #168 ), #102, .F. ) ;
+#539 = DATE_AND_TIME ( #316, #669 ) ;
+#540 = FACE_OUTER_BOUND ( 'NONE', #566, .T. ) ;
+#541 = VERTEX_POINT ( 'NONE', #177 ) ;
+#542 = DATE_AND_TIME ( #489, #159 ) ;
+#543 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#544 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 10.99999999999997335 ) ) ;
+#545 = CIRCLE ( 'NONE', #416, 25.95418827722929933 ) ;
+#546 = ORIENTED_EDGE ( 'NONE', *, *, #164, .F. ) ;
+#547 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#548 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, 8.499999999999992895, 2.500000000000000444 ) ) ;
+#549 = LINE ( 'NONE', #656, #260 ) ;
+#550 = CIRCLE ( 'NONE', #464, 21.50000000000000000 ) ;
+#551 = EDGE_LOOP ( 'NONE', ( #713, #40, #626, #214, #506, #435, #433, #722, #178, #499, #349, #661 ) ) ;
+#552 = CARTESIAN_POINT ( 'NONE',  ( -36.12161321725537988, 8.499999999999992895, 8.500000000000003553 ) ) ;
+#553 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #361, #364, #521, #584, #409, #197 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 4 ),
+ ( 1.516673407913075059E-06, 0.008760626726826016564, 0.01751973678024412728 ),
+ .UNSPECIFIED. ) ;
+#554 = ORIENTED_EDGE ( 'NONE', *, *, #354, .F. ) ;
+#555 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, -0.000000000000000000 ) ) ;
+#556 = ORIENTED_EDGE ( 'NONE', *, *, #74, .T. ) ;
+#557 = CIRCLE ( 'NONE', #57, 24.50000000000000000 ) ;
+#558 = FACE_OUTER_BOUND ( 'NONE', #67, .T. ) ;
+#559 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 10.00000000000000000 ) ) ;
+#560 = ORIENTED_EDGE ( 'NONE', *, *, #697, .F. ) ;
+#561 = APPLICATION_CONTEXT ( 'configuration controlled 3d designs of mechanical parts and assemblies' ) ;
+#562 = SECURITY_CLASSIFICATION ( '', '', #154 ) ;
+#563 = CARTESIAN_POINT ( 'NONE',  ( 15.74999999999999645, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#564 = ORIENTED_EDGE ( 'NONE', *, *, #330, .T. ) ;
+#565 = CARTESIAN_POINT ( 'NONE',  ( -30.54583818066022260, -8.500000000000008882, 4.073031847151720619 ) ) ;
+#566 = EDGE_LOOP ( 'NONE', ( #663, #483, #683, #172 ) ) ;
+#567 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615210736, -8.500000000000003553, 0.7129381485592376499 ) ) ;
+#568 = CARTESIAN_POINT ( 'NONE',  ( -31.17246317149971446, -8.500000000000008882, 5.537242514516846015 ) ) ;
+#569 = ORIENTED_EDGE ( 'NONE', *, *, #671, .F. ) ;
+#570 = EDGE_CURVE ( 'NONE', #493, #267, #135, .T. ) ;
+#571 = AXIS2_PLACEMENT_3D ( 'NONE', #559, #229, #171 ) ;
+#572 = CARTESIAN_POINT ( 'NONE',  ( -1.474514954580285833E-15, 8.499999999999998224, 0.000000000000000000 ) ) ;
+#573 = CYLINDRICAL_SURFACE ( 'NONE', #78, 31.50000000000000000 ) ;
+#574 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#575 = ORIENTED_EDGE ( 'NONE', *, *, #309, .T. ) ;
+#576 = PRODUCT_RELATED_PRODUCT_CATEGORY ( 'detail', '', ( #175 ) ) ;
+#577 = CARTESIAN_POINT ( 'NONE',  ( 21.50000000000000000, 0.000000000000000000, 15.00000000000000000 ) ) ;
+#578 = CARTESIAN_POINT ( 'NONE',  ( -21.95331590760075713, -8.500000000000003553, 4.362340463985140637 ) ) ;
+#579 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.07843258350778530008 ) ) ;
+#580 = CIRCLE ( 'NONE', #640, 41.00000000000000000 ) ;
+#581 = CARTESIAN_POINT ( 'NONE',  ( -19.12280347869437236, -8.500000000000007105, 7.763900295487206726 ) ) ;
+#582 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, -0.000000000000000000 ) ) ;
+#583 = CARTESIAN_POINT ( 'NONE',  ( -15.43627734190873291, 8.499999999999996447, 9.582963073916348051 ) ) ;
+#584 = CARTESIAN_POINT ( 'NONE',  ( -29.73233670089548042, -8.500000000000005329, 16.36152746575442762 ) ) ;
+#585 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#586 = APPROVAL ( #41, 'UNSPECIFIED' ) ;
+#587 = LINE ( 'NONE', #18, #509 ) ;
+#588 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.07843258350778531396 ) ) ;
+#589 = PLANE ( 'NONE',  #449 ) ;
+#590 = DATE_TIME_ROLE ( 'classification_date' ) ;
+#591 = VECTOR ( 'NONE', #662, 1000.000000000000000 ) ;
+#592 = CYLINDRICAL_SURFACE ( 'NONE', #616, 24.50000000000000000 ) ;
+#593 = EDGE_CURVE ( 'NONE', #16, #705, #219, .T. ) ;
+#594 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#595 = FACE_OUTER_BOUND ( 'NONE', #62, .T. ) ;
+#596 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#597 = DATE_AND_TIME ( #92, #252 ) ;
+#598 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#599 = EDGE_LOOP ( 'NONE', ( #58, #446, #283, #405 ) ) ;
+#600 = PERSON_AND_ORGANIZATION_ROLE ( 'classification_officer' ) ;
+#601 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#602 = ADVANCED_FACE ( 'NONE', ( #3 ), #452, .T. ) ;
+#603 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.200000000000000030E-05 ) ) ;
+#604 = ORIENTED_EDGE ( 'NONE', *, *, #195, .F. ) ;
+#605 = PERSON_AND_ORGANIZATION ( #613, #403 ) ;
+#606 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 8.500000000000000000 ) ) ;
+#607 = AXIS2_PLACEMENT_3D ( 'NONE', #213, #156, #53 ) ;
+#608 = ORIENTED_EDGE ( 'NONE', *, *, #477, .F. ) ;
+#609 = CARTESIAN_POINT ( 'NONE',  ( -34.56446610685942034, 8.499999999999992895, 8.192615916046845470 ) ) ;
+#610 = ORIENTED_EDGE ( 'NONE', *, *, #210, .F. ) ;
+#611 = EDGE_CURVE ( 'NONE', #695, #453, #430, .T. ) ;
+#612 = CARTESIAN_POINT ( 'NONE',  ( -30.98878288224016941, 8.499999999999998224, 5.190502175290809816 ) ) ;
+#613 = PERSON ( 'UNSPECIFIED', 'UNSPECIFIED', 'UNSPECIFIED', ('UNSPECIFIED'), ('UNSPECIFIED'), ('UNSPECIFIED') ) ;
+#614 = CARTESIAN_POINT ( 'NONE',  ( -30.97788591903853117, -8.500000000000007105, 5.191355569191573593 ) ) ;
+#615 = EDGE_LOOP ( 'NONE', ( #693, #99, #209, #385, #564, #569, #65, #169, #163, #227, #675, #157 ) ) ;
+#616 = AXIS2_PLACEMENT_3D ( 'NONE', #603, #478, #428 ) ;
+#617 = ADVANCED_FACE ( 'NONE', ( #677 ), #622, .T. ) ;
+#618 = B_SPLINE_CURVE_WITH_KNOTS ( 'NONE', 3,
+ ( #665, #552, #269, #668, #383, #609, #59, #216, #440, #386, #158, #273, #161, #108, #328, #612, #497, #718, #334, #106, #331, #52 ),
+ .UNSPECIFIED., .F., .F.,
+ ( 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4 ),
+ ( 0.000000000000000000, 0.001189979443564996662, 0.001784969165347485018, 0.002379958887129973374, 0.003569938330694953556, 0.004759917774259933738, 0.005949897217824912619, 0.006544886939607403795, 0.007139876661389893235, 0.008329856104954879922, 0.009519835548519867477 ),
+ .UNSPECIFIED. ) ;
+#619 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620619559, -8.500000000000003553, 2.902467801385875568 ) ) ;
+#620 = ORIENTED_EDGE ( 'NONE', *, *, #469, .F. ) ;
+#621 = CIRCLE ( 'NONE', #607, 15.75000000000000000 ) ;
+#622 = CYLINDRICAL_SURFACE ( 'NONE', #183, 41.00000000000000000 ) ;
+#623 = VERTEX_POINT ( 'NONE', #184 ) ;
+#624 = FACE_OUTER_BOUND ( 'NONE', #8, .T. ) ;
+#625 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#626 = ORIENTED_EDGE ( 'NONE', *, *, #278, .F. ) ;
+#627 = CIRCLE ( 'NONE', #179, 24.50000000000000000 ) ;
+#628 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#629 = CARTESIAN_POINT ( 'NONE',  ( 1.474514954580286425E-15, -8.500000000000001776, 8.500000000000000000 ) ) ;
+#630 = DIRECTION ( 'NONE',  ( 1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#631 = VERTEX_POINT ( 'NONE', #33 ) ;
+#632 = CC_DESIGN_DATE_AND_TIME_ASSIGNMENT ( #542, #424, ( #642 ) ) ;
+#633 = AXIS2_PLACEMENT_3D ( 'NONE', #340, #221, #166 ) ;
+#634 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211091, -8.500000000000005329, 0.07843258350778531396 ) ) ;
+#635 = ORIENTED_EDGE ( 'NONE', *, *, #671, .T. ) ;
+#636 = EDGE_CURVE ( 'NONE', #667, #150, #474, .T. ) ;
+#637 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211802, 8.499999999999994671, 0.07843258350778531396 ) ) ;
+#638 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#639 = ORIENTED_EDGE ( 'NONE', *, *, #704, .F. ) ;
+#640 = AXIS2_PLACEMENT_3D ( 'NONE', #544, #481, #363 ) ;
+#641 =( NAMED_UNIT ( * ) SI_UNIT ( $, .STERADIAN. ) SOLID_ANGLE_UNIT ( ) );
+#642 = PRODUCT_DEFINITION ( 'UNKNOWN', '', #122, #392 ) ;
+#643 = CARTESIAN_POINT ( 'NONE',  ( -22.46519764051969403, 8.499999999999994671, 3.205241305711316713 ) ) ;
+#644 = DIRECTION ( 'NONE',  ( -1.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#645 = VERTEX_POINT ( 'NONE', #24 ) ;
+#646 = VECTOR ( 'NONE', #127, 1000.000000000000000 ) ;
+#647 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615211091, -8.500000000000005329, 0.000000000000000000 ) ) ;
+#648 = FACE_OUTER_BOUND ( 'NONE', #716, .T. ) ;
+#649 = LINE ( 'NONE', #138, #500 ) ;
+#650 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 19.00000000000000000 ) ) ;
+#651 = EDGE_CURVE ( 'NONE', #705, #22, #550, .T. ) ;
+#652 = CARTESIAN_POINT ( 'NONE',  ( -36.52396473549934797, 8.499999999999991118, 8.500000000000000000 ) ) ;
+#653 = FACE_OUTER_BOUND ( 'NONE', #234, .T. ) ;
+#654 = APPROVAL_ROLE ( '' ) ;
+#655 = AXIS2_PLACEMENT_3D ( 'NONE', #471, #681, #185 ) ;
+#656 = CARTESIAN_POINT ( 'NONE',  ( -19.74841765813149408, -8.500000000000005329, 19.00000000000000000 ) ) ;
+#657 = DATE_AND_TIME ( #327, #535 ) ;
+#658 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#659 = VERTEX_POINT ( 'NONE', #295 ) ;
+#660 = EDGE_CURVE ( 'NONE', #109, #16, #28, .T. ) ;
+#661 = ORIENTED_EDGE ( 'NONE', *, *, #436, .F. ) ;
+#662 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#663 = ORIENTED_EDGE ( 'NONE', *, *, #141, .F. ) ;
+#664 = COORDINATED_UNIVERSAL_TIME_OFFSET ( 5, 0, .BEHIND. ) ;
+#665 = CARTESIAN_POINT ( 'NONE',  ( -36.52396473549934797, 8.499999999999991118, 8.500000000000000000 ) ) ;
+#666 = VECTOR ( 'NONE', #266, 1000.000000000000000 ) ;
+#667 = VERTEX_POINT ( 'NONE', #75 ) ;
+#668 = CARTESIAN_POINT ( 'NONE',  ( -35.14117115968112870, 8.499999999999992895, 8.350382632301723618 ) ) ;
+#669 = LOCAL_TIME ( 22, 22, 57.00000000000000000, #372 ) ;
+#670 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#671 = EDGE_CURVE ( 'NONE', #336, #487, #519, .T. ) ;
+#672 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#673 = ORIENTED_EDGE ( 'NONE', *, *, #502, .T. ) ;
+#674 = LINE ( 'NONE', #7, #9 ) ;
+#675 = ORIENTED_EDGE ( 'NONE', *, *, #220, .F. ) ;
+#676 = VECTOR ( 'NONE', #56, 1000.000000000000000 ) ;
+#677 = FACE_OUTER_BOUND ( 'NONE', #599, .T. ) ;
+#678 = VERTEX_POINT ( 'NONE', #647 ) ;
+#679 = CARTESIAN_POINT ( 'NONE',  ( -35.72439033432201683, -8.500000000000007105, 8.462013297880901064 ) ) ;
+#680 = ORIENTED_EDGE ( 'NONE', *, *, #249, .F. ) ;
+#681 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, 1.000000000000000000 ) ) ;
+#682 = LINE ( 'NONE', #335, #194 ) ;
+#683 = ORIENTED_EDGE ( 'NONE', *, *, #513, .F. ) ;
+#684 = CIRCLE ( 'NONE', #655, 21.50000000000000000 ) ;
+#685 = CARTESIAN_POINT ( 'NONE',  ( -30.33150177620620269, -8.500000000000007105, 8.500000000000000000 ) ) ;
+#686 = CARTESIAN_POINT ( 'NONE',  ( -22.97825058615212157, 8.499999999999996447, 0.3950496081487141486 ) ) ;
+#687 = VERTEX_POINT ( 'NONE', #14 ) ;
+#688 = AXIS2_PLACEMENT_3D ( 'NONE', #533, #420, #644 ) ;
+#689 = CARTESIAN_POINT ( 'NONE',  ( 1.474514954580286425E-15, -8.500000000000001776, 0.000000000000000000 ) ) ;
+#690 = CARTESIAN_POINT ( 'NONE',  ( -22.64152000608141790, -8.500000000000005329, 2.590765785584787650 ) ) ;
+#691 = CARTESIAN_POINT ( 'NONE',  ( -24.52284423002085134, 8.499999999999994671, 19.00000000000000000 ) ) ;
+#692 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, -1.000000000000000000 ) ) ;
+#693 = ORIENTED_EDGE ( 'NONE', *, *, #38, .T. ) ;
+#694 = LINE ( 'NONE', #629, #86 ) ;
+#695 = VERTEX_POINT ( 'NONE', #463 ) ;
+#696 = VECTOR ( 'NONE', #355, 1000.000000000000000 ) ;
+#697 = EDGE_CURVE ( 'NONE', #623, #104, #246, .T. ) ;
+#698 = DIRECTION ( 'NONE',  ( -0.000000000000000000, -0.000000000000000000, -1.000000000000000000 ) ) ;
+#699 = APPLICATION_PROTOCOL_DEFINITION ( 'international standard', 'config_control_design', 1994, #407 ) ;
+#700 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 10.00000000000000000 ) ) ;
+#701 = APPROVAL_ROLE ( '' ) ;
+#702 = AXIS2_PLACEMENT_3D ( 'NONE', #526, #297, #26 ) ;
+#703 = CARTESIAN_POINT ( 'NONE',  ( -15.43531939115419149, -8.500000000000003553, 9.583235885019382394 ) ) ;
+#704 = EDGE_CURVE ( 'NONE', #667, #285, #587, .T. ) ;
+#705 = VERTEX_POINT ( 'NONE', #577 ) ;
+#706 = FACE_OUTER_BOUND ( 'NONE', #49, .T. ) ;
+#707 = CYLINDRICAL_SURFACE ( 'NONE', #299, 15.74999999999999645 ) ;
+#708 = ORIENTED_EDGE ( 'NONE', *, *, #231, .T. ) ;
+#709 = AXIS2_PLACEMENT_3D ( 'NONE', #193, #585, #582 ) ;
+#710 = MECHANICAL_CONTEXT ( 'NONE', #561, 'mechanical' ) ;
+#711 = ORIENTED_EDGE ( 'NONE', *, *, #13, .T. ) ;
+#712 = DIRECTION ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 1.000000000000000000 ) ) ;
+#713 = ORIENTED_EDGE ( 'NONE', *, *, #441, .T. ) ;
+#714 = CARTESIAN_POINT ( 'NONE',  ( 0.000000000000000000, 0.000000000000000000, 0.000000000000000000 ) ) ;
+#715 = VECTOR ( 'NONE', #438, 1000.000000000000000 ) ;
+#716 = EDGE_LOOP ( 'NONE', ( #680, #112, #54, #107 ) ) ;
+#717 = CC_DESIGN_APPROVAL ( #324, ( #562 ) ) ;
+#718 = CARTESIAN_POINT ( 'NONE',  ( -30.66149137257060531, 8.499999999999994671, 4.466929517468115840 ) ) ;
+#719 = EDGE_CURVE ( 'NONE', #623, #678, #239, .T. ) ;
+#720 = AXIS2_PLACEMENT_3D ( 'NONE', #394, #162, #498 ) ;
+#721 = CARTESIAN_POINT ( 'NONE',  ( -33.45993428590119834, -8.500000000000003553, 7.723934352418073246 ) ) ;
+#722 = ORIENTED_EDGE ( 'NONE', *, *, #719, .F. ) ;
+ENDSEC;
+END-ISO-10303-21;
+</script>
+
+<script type="application/json" id="cfg">{"partName": "QS Coilover Spring Seat", "material": "6061 Alloy", "densityGcc": 2.7, "geomTolMm": 0.1, "massTolPct": 0.5, "colorRangeMm": 2.0}</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshBVH } from 'three-mesh-bvh';
+import ManifoldModule from 'manifold-3d';
+
+const CFG = Object.assign({
+  partName:'Part', material:'AISI 1020 Steel', densityGcc:7.9,
+  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[]
+}, JSON.parse(document.getElementById('cfg').textContent));
+
+// Ignore zones (reference frame): cylindrical bands left out of alignment, scoring and the difference view,
+// e.g. a modeled thread whose start angle varies between correct models. The mass check still covers them.
+const ZONES=(CFG.ignore||[]).map(z=>({o:z.origin||[0,0,0], a:(()=>{const v=z.axis||[0,0,1], l=Math.hypot(...v); return v.map(x=>x/l);})(), r0:z.rMin||0, r1:z.rMax, t0:z.tMin, t1:z.tMax, label:z.label||'One region'}));
+function inZone(x,y,z){
+  for(const Z of ZONES){ const dx=x-Z.o[0], dy=y-Z.o[1], dz=z-Z.o[2], t=dx*Z.a[0]+dy*Z.a[1]+dz*Z.a[2];
+    if(t<Z.t0||t>Z.t1) continue; const r=Math.hypot(dx-t*Z.a[0], dy-t*Z.a[1], dz-t*Z.a[2]); if(r>=Z.r0&&r<=Z.r1) return true; }
+  return false;
+}
+function zoneEdges(g){   // edge lines minus those inside an ignore zone (a thread's helix edges would bury the view)
+  const e=new THREE.EdgesGeometry(g,25); if(!ZONES.length) return e;
+  const p=e.attributes.position.array, o=[];
+  for(let i=0;i<p.length;i+=6) if(!inZone((p[i]+p[i+3])/2,(p[i+1]+p[i+4])/2,(p[i+2]+p[i+5])/2)) for(let k=0;k<6;k++) o.push(p[i+k]);
+  const out=new THREE.BufferGeometry(); out.setAttribute('position',new THREE.Float32BufferAttribute(o,3)); return out;
+}
+function dropZone(pts){ if(!ZONES.length) return pts; const o=[]; for(let i=0;i<pts.length;i+=3) if(!inZone(pts[i],pts[i+1],pts[i+2])) o.push(pts[i],pts[i+1],pts[i+2]); return Float32Array.from(o); }
+const $ = id => document.getElementById(id);
+$('kvPart').textContent = CFG.partName;
+$('kvMat').textContent = CFG.material;
+$('kvTol').textContent = '±' + CFG.geomTolMm + ' mm';
+if(CFG.exportNote){ $('exportNote').textContent=CFG.exportNote; $('exportNote').hidden=false; }   // e.g. which configuration to export
+
+const COL = { extra:new THREE.Color('#D33A2C'), missing:new THREE.Color('#1F6FD6'), ok:new THREE.Color('#C3C8D0') };
+const SCORE = p => p>=90?'#1F9D55':p>=60?'#C98A00':'#D33A2C';
+
+// ---------- viewer ----------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0xEEF0F3);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1.5, 0.1, 1e5);
+camera.up.set(0,1,0);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(1,1.4,1.1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-1,-0.4,-0.8); scene.add(fill);
+const root = new THREE.Group(); scene.add(root);
+let studentMesh=null, refEdges=null, devArr=null, stuEdges=null, overCol=null, overOpacity=0.3, diffGroup=null;
+const extraMat=new THREE.MeshStandardMaterial({color:0xD33A2C, flatShading:true, roughness:.6, metalness:0, transparent:true, opacity:.8, side:THREE.DoubleSide});
+const missMat=new THREE.MeshStandardMaterial({color:0x1F6FD6, flatShading:true, roughness:.6, metalness:0, transparent:true, opacity:.8, side:THREE.DoubleSide});
+// Overlay: matching surface fades with the slider, surface off the reference stays shaded purple.
+const overMat=new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:.7, metalness:0, transparent:true, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
+const OV_MATCH=new THREE.Color('#B9A3D9'), OV_OFF=new THREE.Color('#7B3FBF');
+function fillOverlay(){
+  if(!overCol) return;
+  const a=overCol.array, t=CFG.geomTolMm, R=CFG.colorRangeMm, c=new THREE.Color();
+  for(let i=0;i<devArr.length;i++){
+    const e=Math.abs(devArr[i])||0, w=(diffGroup||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
+    c.copy(OV_MATCH).lerp(OV_OFF,w);
+    a[4*i]=c.r; a[4*i+1]=c.g; a[4*i+2]=c.b; a[4*i+3]=overOpacity+(1-overOpacity)*Math.max(w?0.85:0,w);
+  }
+  overCol.needsUpdate=true;
+}
+
+function resize(){
+  const r=view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect=r.width/r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view); resize();
+(function loop(){ requestAnimationFrame(loop); controls.update(); key.position.copy(camera.position).add(new THREE.Vector3(30,60,20)); renderer.render(scene,camera); })();
+
+function fitView(box){
+  const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3()).length();
+  const d = s/(2*Math.tan(camera.fov*Math.PI/360))*1.05;
+  const dir = new THREE.Vector3(1,0.8,1.3).normalize();
+  camera.position.copy(c).addScaledVector(dir,d);
+  camera.near=d/100; camera.far=d*10; camera.updateProjectionMatrix();
+  controls.target.copy(c); controls.update();
+}
+
+
+// ---------- busy ----------
+const busy = (msg)=>{ $('busy').classList.toggle('on',!!msg); if(msg) $('busyMsg').textContent=msg; };
+const tick = ()=>new Promise(r=>setTimeout(r,16));
+
+// ---------- STEP loading ----------
+let occtP=null;
+function occt(){
+  // The WASM engine is served next to the page first (artifact hosts block cross-site fetches), then from jsDelivr.
+  const CDN='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
+  if(!occtP) occtP = occtimportjs({ locateFile:f=>f })
+    .catch(()=>occtimportjs({ locateFile:f=>CDN+f }));
+  return occtP;
+}
+async function readStep(bytes){
+  const o = await occt();
+  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm, angularDeflection:CFG.angularDeflection });
+  if(!r || !r.success || !r.meshes.length) throw new Error('This file could not be read as a STEP solid.');
+  const pos=[], idx=[]; let off=0;
+  for(const m of r.meshes){
+    const p=m.attributes.position.array, ix=m.index.array;
+    for(let i=0;i<p.length;i++) pos.push(p[i]);
+    for(let i=0;i<ix.length;i++) idx.push(ix[i]+off);
+    off+=p.length/3;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);
+  return weld(g);
+}
+function weld(g){ // merge coincident vertices so ray parity and subdivision see one surface
+  const p=g.attributes.position.array, ix=g.index.array, map=new Map(), np=[], remap=new Uint32Array(p.length/3);
+  const q=1e4;
+  for(let i=0;i<p.length/3;i++){
+    const k=Math.round(p[3*i]*q)+','+Math.round(p[3*i+1]*q)+','+Math.round(p[3*i+2]*q);
+    let j=map.get(k); if(j===undefined){ j=np.length/3; map.set(k,j); np.push(p[3*i],p[3*i+1],p[3*i+2]); }
+    remap[i]=j;
+  }
+  const ni=[]; for(let t=0;t<ix.length;t+=3){ const a=remap[ix[t]],b=remap[ix[t+1]],c=remap[ix[t+2]]; if(a!==b&&b!==c&&a!==c) ni.push(a,b,c); }
+  const out=new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(np,3)); out.setIndex(ni);
+  return out;
+}
+
+// ---------- geometry helpers ----------
+function massProps(g){ // volume and centroid by signed tetrahedra
+  const p=g.attributes.position.array, ix=g.index.array; let V=0,cx=0,cy=0,cz=0;
+  for(let t=0;t<ix.length;t+=3){
+    const a=3*ix[t],b=3*ix[t+1],c=3*ix[t+2];
+    const ax=p[a],ay=p[a+1],az=p[a+2],bx=p[b],by=p[b+1],bz=p[b+2],qx=p[c],qy=p[c+1],qz=p[c+2];
+    const v=(ax*(by*qz-bz*qy)-ay*(bx*qz-bz*qx)+az*(bx*qy-by*qx))/6;
+    V+=v; cx+=v*(ax+bx+qx)/4; cy+=v*(ay+by+qy)/4; cz+=v*(az+bz+qz)/4;
+  }
+  return { V:Math.abs(V), c:new THREE.Vector3(cx/V,cy/V,cz/V) };
+}
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function samplePoints(g, n, seed=1){ // area-weighted surface samples
+  const p=g.attributes.position.array, ix=g.index.array, T=ix.length/3, cum=new Float64Array(T); let A=0;
+  const va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
+  for(let t=0;t<T;t++){ va.fromArray(p,3*ix[3*t]); vb.fromArray(p,3*ix[3*t+1]); vc.fromArray(p,3*ix[3*t+2]);
+    A+=e1.subVectors(vb,va).cross(e2.subVectors(vc,va)).length()/2; cum[t]=A; }
+  const r=rng(seed), out=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const u=r()*A; let lo=0,hi=T-1; while(lo<hi){const m=(lo+hi)>>1; if(cum[m]<u) lo=m+1; else hi=m;}
+    va.fromArray(p,3*ix[3*lo]); vb.fromArray(p,3*ix[3*lo+1]); vc.fromArray(p,3*ix[3*lo+2]);
+    let s=r(),q=r(); if(s+q>1){s=1-s;q=1-q;}
+    out[3*i]=va.x+s*(vb.x-va.x)+q*(vc.x-va.x); out[3*i+1]=va.y+s*(vb.y-va.y)+q*(vc.y-va.y); out[3*i+2]=va.z+s*(vb.z-va.z)+q*(vc.z-va.z);
+  }
+  return { pts:out, area:A };
+}
+function jacobi(Ain, n){ // symmetric eigen: returns {vals, vecs(column-major n x n)}
+  const A=Ain.slice(), V=new Float64Array(n*n); for(let i=0;i<n;i++) V[i*n+i]=1;
+  for(let sweep=0;sweep<60;sweep++){
+    let off=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) off+=A[i*n+j]**2;
+    if(off<1e-22) break;
+    for(let p=0;p<n;p++) for(let q=p+1;q<n;q++){
+      const apq=A[p*n+q]; if(Math.abs(apq)<1e-300) continue;
+      const th=(A[q*n+q]-A[p*n+p])/(2*apq), t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)), c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){ const akp=A[k*n+p], akq=A[k*n+q]; A[k*n+p]=c*akp-s*akq; A[k*n+q]=s*akp+c*akq; }
+      for(let k=0;k<n;k++){ const apk=A[p*n+k], aqk=A[q*n+k]; A[p*n+k]=c*apk-s*aqk; A[q*n+k]=s*apk+c*aqk; }
+      for(let k=0;k<n;k++){ const vkp=V[k*n+p], vkq=V[k*n+q]; V[k*n+p]=c*vkp-s*vkq; V[k*n+q]=s*vkp+c*vkq; }
+    }
+  }
+  const vals=[]; for(let i=0;i<n;i++) vals.push(A[i*n+i]);
+  return {vals, V};
+}
+function pcaAxes(pts, c){
+  const C=new Float64Array(9), n=pts.length/3;
+  for(let i=0;i<n;i++){ const d=[pts[3*i]-c.x,pts[3*i+1]-c.y,pts[3*i+2]-c.z]; for(let a=0;a<3;a++) for(let b=0;b<3;b++) C[a*3+b]+=d[a]*d[b]; }
+  const {vals,V}=jacobi(C,3); const ord=[0,1,2].sort((a,b)=>vals[b]-vals[a]);
+  return ord.map(k=>new THREE.Vector3(V[k],V[3+k],V[6+k]));
+}
+// Horn's quaternion method: best rotation taking P (centered) onto Q (centered)
+function hornRotation(S){
+  const [Sxx,Sxy,Sxz,Syx,Syy,Syz,Szx,Szy,Szz]=S;
+  const N=[Sxx+Syy+Szz, Syz-Szy, Szx-Sxz, Sxy-Syx,
+           Syz-Szy, Sxx-Syy-Szz, Sxy+Syx, Szx+Sxz,
+           Szx-Sxz, Sxy+Syx, -Sxx+Syy-Szz, Syz+Szy,
+           Sxy-Syx, Szx+Sxz, Syz+Szy, -Sxx-Syy+Szz];
+  const {vals,V}=jacobi(N,4); let k=0; for(let i=1;i<4;i++) if(vals[i]>vals[k]) k=i;
+  return new THREE.Quaternion(V[4+k],V[8+k],V[12+k],V[k]).normalize();
+}
+
+// ---------- alignment ----------
+const tmpV=new THREE.Vector3(), hit={};
+function closest(bvh, x,y,z){ tmpV.set(x,y,z); bvh.closestPointToPoint(tmpV, hit); return hit.distance; }
+function trimmedMean(arr, keep=0.8){ const s=Float64Array.from(arr).sort(); const n=Math.max(1,Math.floor(s.length*keep)); let m=0; for(let i=0;i<n;i++) m+=s[i]; return m/n; }
+function xformPts(pts, M){ const e=M.elements, out=new Float32Array(pts.length);
+  for(let i=0;i<pts.length;i+=3){ const x=pts[i],y=pts[i+1],z=pts[i+2];
+    out[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; out[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; out[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]; }
+  return out; }
+function scoreM(M, S, refB, Rp, stuB, keep=0.97){
+  const ps=xformPts(S,M), d1=[]; for(let i=0;i<ps.length;i+=3) if(!inZone(ps[i],ps[i+1],ps[i+2])) d1.push(closest(refB,ps[i],ps[i+1],ps[i+2]));
+  const rs=xformPts(Rp, M.clone().invert()), d2=[]; for(let i=0;i<rs.length;i+=3) d2.push(closest(stuB,rs[i],rs[i+1],rs[i+2]));
+  return (trimmedMean(d1,keep)+trimmedMean(d2,keep))/2;   // nearly the whole surface, so a small feature (flats, an eye) still counts
+}
+// Consensus score: share of points (both ways) within 0.3 mm. A lined-up notch adds points, a real error region
+// is out either way, so this picks the right turn without being pulled by student mistakes. Lower is better.
+function inlierScore(M, S, refB, Rp, stuB, tol=0.3){
+  const ps=xformPts(S,M); let a=0, na=0; for(let i=0;i<ps.length;i+=3){ if(inZone(ps[i],ps[i+1],ps[i+2])) continue; na++; if(closest(refB,ps[i],ps[i+1],ps[i+2])<=tol) a++; }
+  const rs=xformPts(Rp, M.clone().invert()); let b=0; for(let i=0;i<rs.length;i+=3) if(closest(stuB,rs[i],rs[i+1],rs[i+2])<=tol) b++;
+  return -(a/Math.max(1,na) + b/Math.max(1,rs.length/3));
+}
+function icp(M0, S, refB, iters){
+  let M=M0.clone(); const n=S.length/3;
+  for(let it=0;it<iters;it++){
+    const ps=xformPts(S,M), pr=[], d=[];
+    let nz=0;
+    for(let i=0;i<n;i++){
+      if(inZone(ps[3*i],ps[3*i+1],ps[3*i+2])){ d.push(Infinity); pr.push(0,0,0); continue; }
+      tmpV.set(ps[3*i],ps[3*i+1],ps[3*i+2]); refB.closestPointToPoint(tmpV,hit); d.push(hit.distance); pr.push(hit.point.x,hit.point.y,hit.point.z); nz++; }
+    const cut=Float64Array.from(d).sort()[Math.floor(nz*0.8)];
+    let cp=new THREE.Vector3(), cq=new THREE.Vector3(), m=0;
+    for(let i=0;i<n;i++) if(d[i]<=cut){ cp.x+=ps[3*i];cp.y+=ps[3*i+1];cp.z+=ps[3*i+2]; cq.x+=pr[3*i];cq.y+=pr[3*i+1];cq.z+=pr[3*i+2]; m++; }
+    cp.divideScalar(m); cq.divideScalar(m);
+    const Sm=new Float64Array(9);
+    for(let i=0;i<n;i++) if(d[i]<=cut){
+      const a=[ps[3*i]-cp.x,ps[3*i+1]-cp.y,ps[3*i+2]-cp.z], b=[pr[3*i]-cq.x,pr[3*i+1]-cq.y,pr[3*i+2]-cq.z];
+      for(let r=0;r<3;r++) for(let c=0;c<3;c++) Sm[r*3+c]+=a[r]*b[c];
+    }
+    const q=hornRotation(Sm);
+    const step=new THREE.Matrix4().makeTranslation(cq.x,cq.y,cq.z)
+      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
+      .multiply(new THREE.Matrix4().makeTranslation(-cp.x,-cp.y,-cp.z));
+    M=step.multiply(M);
+    const ang=2*Math.acos(Math.min(1,Math.abs(q.w))); if(ang<1e-6 && cp.distanceTo(cq)<1e-6) break;
+  }
+  return M;
+}
+// Point-to-plane refinement: each step solves the small rotation and translation that slide the student's
+// points onto the reference faces' planes. Converges in a few steps where point-to-point creeps along flat faces.
+function refNormal(fi){
+  const p=REF.g.attributes.position.array, ix=REF.g.index.array, a=3*ix[3*fi], b=3*ix[3*fi+1], c=3*ix[3*fi+2];
+  const ux=p[b]-p[a], uy=p[b+1]-p[a+1], uz=p[b+2]-p[a+2], vx=p[c]-p[a], vy=p[c+1]-p[a+1], vz=p[c+2]-p[a+2];
+  const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=Math.hypot(nx,ny,nz)||1; return [nx/l,ny/l,nz/l];
+}
+function solve6(A,b){ const n=6, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){ let piv=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c])) piv=r; [M[c],M[piv]]=[M[piv],M[c]];
+    if(Math.abs(M[c][c])<1e-12) return null; for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+  return M.map((r,i)=>r[n]/r[i]); }
+function icpPlane(M0, S, refB, iters){
+  let M=M0.clone(); const n=S.length/3;
+  for(let it=0;it<iters;it++){
+    const ps=xformPts(S,M), rows=[];
+    for(let i=0;i<n;i++){ const x=ps[3*i],y=ps[3*i+1],z=ps[3*i+2]; if(inZone(x,y,z)) continue;
+      tmpV.set(x,y,z); refB.closestPointToPoint(tmpV,hit); rows.push([x,y,z,hit.point.x,hit.point.y,hit.point.z,hit.distance,hit.faceIndex]); }
+    if(rows.length<12) break;
+    const cut=Float64Array.from(rows.map(r=>r[6])).sort()[Math.floor(rows.length*0.8)];   // trim like the point-to-point fit, so a real error region does not pull the fit
+    const A=Array.from({length:6},()=>new Float64Array(6)), b=new Float64Array(6);
+    for(const [x,y,z,qx,qy,qz,d,fi] of rows){ if(d>cut) continue; const [nx,ny,nz]=refNormal(fi);
+      const a=[y*nz-z*ny, z*nx-x*nz, x*ny-y*nx, nx, ny, nz], r=(qx-x)*nx+(qy-y)*ny+(qz-z)*nz;
+      for(let i=0;i<6;i++){ b[i]+=a[i]*r; for(let j=0;j<6;j++) A[i][j]+=a[i]*a[j]; } }
+    const x=solve6(A.map(r=>Array.from(r)),Array.from(b)); if(!x) break;
+    const w=new THREE.Vector3(x[0],x[1],x[2]), ang=w.length();
+    const step=new THREE.Matrix4().makeTranslation(x[3],x[4],x[5]).multiply(ang>1e-12?new THREE.Matrix4().makeRotationAxis(w.clone().normalize(),ang):new THREE.Matrix4());
+    M=step.multiply(M);
+    if(ang<1e-7 && Math.hypot(x[3],x[4],x[5])<1e-6) break;
+  }
+  return M;
+}
+function cubeRotations(){
+  const out=[], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  for(const p of perms) for(let s=0;s<8;s++){
+    const sg=[s&1?-1:1, s&2?-1:1, s&4?-1:1], m=new THREE.Matrix4(), e=Array(16).fill(0); e[15]=1;
+    for(let r=0;r<3;r++) e[p[r]*4+r]=sg[r]; // column-major: column p[r], row r
+    m.fromArray(e); if(m.determinant()>0) out.push(m);
+  }
+  return out;
+}
+async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
+  const S=samplePoints(stuG,900,7).pts, Rp=dropZone(samplePoints(refG,900,11).pts);
+  const toRef=new THREE.Matrix4().makeTranslation(refInfo.c.x,refInfo.c.y,refInfo.c.z);
+  const fromStu=new THREE.Matrix4().makeTranslation(-stuInfo.c.x,-stuInfo.c.y,-stuInfo.c.z);
+  const rots=cubeRotations();
+  // PCA based candidates, to catch parts not modeled on the principal planes
+  const ra=pcaAxes(samplePoints(refG,3000,3).pts, refInfo.c), sa=pcaAxes(samplePoints(stuG,3000,5).pts, stuInfo.c);
+  for(const sg of [[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const Rr=new THREE.Matrix4().makeBasis(ra[0],ra[1],ra[0].clone().cross(ra[1]));
+    const s0=sa[0].clone().multiplyScalar(sg[0]), s1=sa[1].clone().multiplyScalar(sg[1]);
+    const Rs=new THREE.Matrix4().makeBasis(s0,s1,s0.clone().cross(s1));
+    const base=Rr.clone().multiply(Rs.transpose());
+    rots.push(base);
+    // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 10 degree turns about each axis
+    // (a small notch on a round part, like the spring seat keyway, needs the fine step: the fit alone treats it as noise).
+    for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
+  }
+  const cands=[];
+  for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
+  cands.sort((a,b)=>a.s-b.s);
+  busy('Refining the alignment'); await tick();
+  const S2=samplePoints(stuG,1500,13).pts, out=[];
+  // Shortlist distinct orientations: with 10 degree turns many near-twins score alike, and six of them can crowd out the right one.
+  const rotAng=(A,B)=>{ const a=A.elements,b=B.elements; let t=0; for(const [i,j] of [[0,0],[1,1],[2,2]]) for(let k=0;k<3;k++) t+=a[k*4+i]*b[k*4+i]; return Math.acos(Math.max(-1,Math.min(1,(t-1)/2))); };
+  const short=[]; for(const c of cands){ if(short.every(o=>rotAng(o.M,c.M)>25*Math.PI/180)) short.push(c); if(short.length>=8) break; }
+  for(const c of short){
+    const M=icpPlane(icp(c.M,S2,refB,25),S2,refB,30);
+    // Rank by consensus (share of points within 0.3 mm), which a small feature such as an eye or a notch can swing,
+    // instead of the average distance, which the large round faces dominate.
+    const s=inlierScore(M,S,refB,Rp,stuB);
+    if(!out.some(o=>Math.abs(o.s-s)<0.004)) out.push({M,s}); // symmetric twins give the same map
+    await tick();
+  }
+  out.sort((a,b)=>a.s-b.s);
+  // Fine turn: round faces do not hold the turn about an axis and the fit treats a small notch as noise,
+  // so sweep 1 degree turns about each reference principal axis through the best fit and keep the best on the full surface.
+  if(out.length){
+    busy('Fine-tuning the alignment'); await tick();
+    const S3=samplePoints(stuG,2500,29).pts, R3=dropZone(samplePoints(refG,2500,31).pts), c=refInfo.c;
+    const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
+    let best=out[0].M, bs=inlierScore(best,S3,refB,R3,stuB);
+    for(const ax of ra) for(let k=-12;k<=12;k++){ if(!k) continue;
+      const M=T.clone().multiply(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/180)).multiply(Ti).multiply(out[0].M);
+      const sc=inlierScore(M,S3,refB,R3,stuB); if(sc<bs){ bs=sc; best=M; } }
+    out[0].M=icpPlane(best,S3,refB,20);
+  }
+  return out;
+}
+function sameMat(A,B){ const a=A.elements,b=B.elements; for(let i=0;i<16;i++) if(Math.abs(a[i]-b[i])>1e-3*(i>=12?100:1)) return false; return true; }
+
+// ---------- deviation ----------
+const RAYDIR=new THREE.Vector3(0.5774,0.5912,0.5636).normalize();
+function insideRef(bvh, p){
+  const ray=new THREE.Ray(p.clone(), RAYDIR); const hits=bvh.raycast(ray, THREE.DoubleSide);
+  let n=0; for(const h of hits) if(h.distance>1e-7) n++; return n%2===1;
+}
+function signedDev(bvh, x,y,z){
+  tmpV.set(x,y,z); bvh.closestPointToPoint(tmpV,hit); const d=hit.distance;
+  if(d<CFG.geomTolMm*0.25) return d;
+  return insideRef(bvh,new THREE.Vector3(x,y,z)) ? -d : d;
+}
+function subdivide(g, L){
+  const p=Array.from(g.attributes.position.array), tris=[], mid=new Map();
+  const ix=g.index.array; for(let t=0;t<ix.length;t+=3) tris.push([ix[t],ix[t+1],ix[t+2]]);
+  const len=(a,b)=>Math.hypot(p[3*a]-p[3*b],p[3*a+1]-p[3*b+1],p[3*a+2]-p[3*b+2]);
+  const mp=(a,b)=>{ const k=a<b?a+'_'+b:b+'_'+a; let m=mid.get(k); if(m===undefined){ m=p.length/3; p.push((p[3*a]+p[3*b])/2,(p[3*a+1]+p[3*b+1])/2,(p[3*a+2]+p[3*b+2])/2); mid.set(k,m);} return m; };
+  const out=[]; let guard=0;
+  while(tris.length && guard++<4e6){
+    const [a,b,c]=tris.pop(); const lab=len(a,b),lbc=len(b,c),lca=len(c,a), mx=Math.max(lab,lbc,lca);
+    if(mx<=L){ out.push(a,b,c); continue; }
+    if(mx===lab){ const m=mp(a,b); tris.push([a,m,c],[m,b,c]); }
+    else if(mx===lbc){ const m=mp(b,c); tris.push([a,b,m],[a,m,c]); }
+    else { const m=mp(c,a); tris.push([a,b,m],[m,b,c]); }
+  }
+  const ng=new THREE.BufferGeometry(); ng.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); ng.setIndex(out); return ng;
+}
+
+// ---------- state ----------
+let REF=null; // {g, info, bvh, edges}
+let current=null; // {g, info, bvh, cands, k}
+async function loadReference(){
+  busy('Loading the STEP reader'); await tick();
+  const txt=document.getElementById('ref-step').textContent;
+  const g=await readStep(new TextEncoder().encode(txt));
+  const info=massProps(g), bvh=new MeshBVH(g);
+  const eg=zoneEdges(g);
+  const edges=new THREE.LineSegments(eg, new THREE.LineDashedMaterial({color:0x111111, dashSize:1, gapSize:1, transparent:true, opacity:.85}));
+  REF={g,info,bvh,edges}; busy(null);
+}
+async function checkBytes(bytes, label){
+  try{
+    if(!REF) await loadReference();
+    busy('Reading '+label); await tick();
+    const g=await readStep(bytes), info=massProps(g), bvh=new MeshBVH(g);
+    busy('Finding the best alignment'); await tick();
+    const cands=await align(REF.g,g,REF.info,info,REF.bvh,bvh);
+    current={g,info,bvh,cands,k:0,label};
+    await showCandidate(0);
+    showMass();
+  }catch(err){
+    console.error(err); busy(null);
+    $('hint').textContent = !REF ? 'The STEP reader could not load. Check your connection and try again.' : ((err && err.message) ? err.message : 'That file could not be checked.');
+  }
+}
+async function showCandidate(k){
+  current.k=k; const M=current.cands[k].M;
+  busy('Measuring deviation'); await tick();
+  const g=current.g.clone(); g.applyMatrix4(M);
+  const box=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  const L=box.getSize(new THREE.Vector3()).length()/110;
+  const sg=subdivide(g,L), p=sg.attributes.position.array, nv=p.length/3;
+  const dev=new Float32Array(nv);
+  for(let i=0;i<nv;i++){
+    dev[i]=inZone(p[3*i],p[3*i+1],p[3*i+2]) ? NaN : signedDev(REF.bvh,p[3*i],p[3*i+1],p[3*i+2]);
+    if(i%4000===0) await tick();
+  }
+  overCol=new THREE.Float32BufferAttribute(new Float32Array(nv*4),4);
+  sg.setAttribute('color',overCol);
+  sg.computeVertexNormals();
+  devArr=dev;
+  await buildDifference(g, M);
+  fillOverlay(); overlayKeys();
+  if(studentMesh){ root.remove(studentMesh); studentMesh.geometry.dispose(); }
+  studentMesh=new THREE.Mesh(sg,overMat); studentMesh.renderOrder=2;
+  root.add(studentMesh);
+  if(stuEdges){ root.remove(stuEdges); stuEdges.geometry.dispose(); }
+  stuEdges=new THREE.LineSegments(zoneEdges(g), new THREE.LineBasicMaterial({color:0x7B3FBF}));
+  root.add(stuEdges);
+  if(refEdges) root.remove(refEdges);
+  refEdges=REF.edges; refEdges.computeLineDistances(); root.add(refEdges);
+  if(k===0) fitView(box);
+  // stats from area-weighted samples
+  const S=samplePoints(g,12000,21).pts; let inTol=0, mxE=0, mxM=0;
+  let nS=0;
+  for(let i=0;i<S.length;i+=3){ if(inZone(S[i],S[i+1],S[i+2])) continue; nS++; const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
+  // reference surface the student never reaches (e.g. a missing face)
+  const Rs=dropZone(samplePoints(REF.g,6000,23).pts), inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
+  for(let i=0;i<rs.length;i+=3){ if(closest(current.bvh,rs[i],rs[i+1],rs[i+2])<=CFG.geomTolMm) refCov++; }
+  const pct=100*inTol/Math.max(1,nS), cov=100*refCov/Math.max(1,rs.length/3);
+  busy(null);
+  renderResults(pct,cov,mxE,mxM);
+  ['bAlign','bFit'].forEach(id=>$(id).disabled=false);
+  $('bAlign').disabled=current.cands.length<2;
+  $('drop').classList.add('hidden'); $('olegend').classList.add('on');
+  $('hint').textContent = current.cands.length>1
+    ? `Alignment ${k+1} of ${current.cands.length}. Drag to orbit, scroll to zoom, hover a surface to read its deviation.`
+    : 'Drag to orbit, scroll to zoom, hover a surface to read its deviation.';
+}
+function li(color,text){ return `<li style="--c:${color}">${text}</li>`; }
+function renderResults(pct,cov,mxE,mxM){
+  $('resEmpty').hidden=true; $('resBody').hidden=false;
+  const p=Math.floor(pct*10)/10, col=SCORE(Math.min(pct,cov));
+  $('sBig').innerHTML=(p>=99.95?'100':p.toFixed(1))+'<small>%</small>'; $('sBig').style.color=col;
+  $('sMeter').style.width=pct+'%'; $('sMeter').style.background=col;
+  const m=[];
+  const ok=pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
+  if(ok) m.push(li('#1F9D55','Your geometry matches the reference within ±'+CFG.geomTolMm+' mm. Well modeled.'));
+  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${mxE.toFixed(2)} mm, shown in red. Look for a missing cut or a feature that is too large.`));
+  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${mxM.toFixed(2)} mm, shown in blue. Look for a cut that is too large or too deep.`));
+  if(cov<99 && !ok) m.push(li(SCORE(cov),`${(100-cov).toFixed(1)}% of the reference surface has no matching face on your part.`));
+  for(const Z of ZONES) m.push(li('#9AA2AD',`${Z.label} is not compared face by face, because correct models can differ there. The mass check still covers it.`));
+  if(!ok && pct<50) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
+  $('msgs').innerHTML=m.join('');
+}
+function showMass(){
+  $('massSec').hidden=false; $('swMsgs').innerHTML='';
+  const r=current.info.V/REF.info.V-1, tol=CFG.massTolPct/100, m=[];
+  if(Math.abs(r)<=tol) m.push(li('#1F9D55',`Your part's mass in ${CFG.material} matches the reference within ${CFG.massTolPct}%.`));
+  else m.push(li('#D33A2C',`Your part is ${r>0?'heavier':'lighter'} than the reference by more than ${CFG.massTolPct}%. ${r>0?'Look for material that should be cut away.':'Look for material that was cut away by mistake.'}`));
+  $('massMsgs').innerHTML=m.join('');
+}
+function checkSwMass(){
+  if(!current) return;
+  const v=parseFloat($('swMass').value.replace(/,/g,'')); if(!(v>0)){ $('swMsgs').innerHTML=li('#C98A00','Enter the mass in grams, for example 1234.56.'); return; }
+  const own=current.info.V*CFG.densityGcc/1000, r=v/own-1;
+  $('swMsgs').innerHTML = Math.abs(r)<=0.005
+    ? li('#1F9D55',`That mass agrees with your geometry in ${CFG.material}. Your material is set correctly.`)
+    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. Check the material in the FeatureManager design tree and that units are MMGS.`);
+}
+
+// ---------- difference volumes ----------
+// Boolean subtraction gives the actual 3D regions: extra = yours minus reference, missing = reference minus yours.
+let mfP=null;
+function manifold(){
+  const CDN='https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/';
+  if(!mfP) mfP=ManifoldModule({locateFile:f=>f}).catch(()=>ManifoldModule({locateFile:f=>CDN+f}))
+    .then(w=>{ w.setup(); return w; });
+  return mfP;
+}
+function toManifold(w, g){
+  const m=new w.Mesh({numProp:3, vertProperties:Float32Array.from(g.attributes.position.array), triVerts:Uint32Array.from(g.index.array)});
+  m.merge(); const M=new w.Manifold(m);
+  if(M.status()!=='NoError') throw new Error('not a closed solid');
+  return M;
+}
+function manifoldGeo(M){
+  const m=M.getMesh(), n=m.numProp, v=m.vertProperties, pos=new Float32Array(m.numVert*3);
+  for(let i=0;i<m.numVert;i++){ pos[3*i]=v[n*i]; pos[3*i+1]=v[n*i+1]; pos[3*i+2]=v[n*i+2]; }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.triVerts),1));
+  g.computeVertexNormals(); return g;
+}
+// Alignment leaves faces a few microns apart, so the subtraction also returns a skin over the whole part.
+// Keep only the surface where the region is thicker than half the tolerance: there the far side is far away.
+function trimSkin(geo, stuBvh, inv, L){
+  const sg=subdivide(geo,L), p=sg.attributes.position.array, ix=sg.index.array, keep=[];
+  const c=new THREE.Vector3(), q=new THREE.Vector3(), lim=CFG.geomTolMm*0.5;
+  for(let t=0;t<ix.length;t+=3){
+    const a=3*ix[t],b=3*ix[t+1],d=3*ix[t+2];
+    c.set((p[a]+p[b]+p[d])/3,(p[a+1]+p[b+1]+p[d+1])/3,(p[a+2]+p[b+2]+p[d+2])/3);
+    const dr=closest(REF.bvh,c.x,c.y,c.z); q.copy(c).applyMatrix4(inv);
+    const ds=closest(stuBvh,q.x,q.y,q.z);
+    if(Math.max(dr,ds)>lim && !inZone(c.x,c.y,c.z)) keep.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2]);
+  }
+  if(!keep.length) return null;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(keep,3)); g.computeVertexNormals(); return g;
+}
+async function buildDifference(gAligned, M){
+  if(diffGroup){ root.remove(diffGroup); diffGroup.traverse(o=>o.geometry&&o.geometry.dispose()); diffGroup=null; }
+  try{
+    const w=await manifold();
+    if(!REF.M) REF.M=toManifold(w,REF.g);
+    const S=toManifold(w,gAligned), grp=new THREE.Group(); let n=0;
+    const inv=M.clone().invert(), L=new THREE.Box3().setFromBufferAttribute(gAligned.attributes.position).getSize(new THREE.Vector3()).length()/110;
+    for(const [M,mat] of [[S.subtract(REF.M),extraMat],[REF.M.subtract(S),missMat]]){
+      for(const c of M.decompose()){
+        const v=c.volume(), a=c.surfaceArea();
+        if(a>0 && 2*v/a >= CFG.geomTolMm*0.5){ const tg=trimSkin(manifoldGeo(c), current.bvh, inv, L); if(tg){ const mm=new THREE.Mesh(tg,mat); mm.renderOrder=1; grp.add(mm); n++; } }
+        c.delete();
+      }
+      M.delete();
+    }
+    S.delete();
+    diffGroup=grp; root.add(grp);
+    return n;
+  }catch(err){ console.warn('Difference volumes unavailable:',err); diffGroup=null; return -1; }
+}
+function overlayKeys(){
+  const sw=(bg,bd,t,cls='')=>`<span><i class="sw ${cls}" style="background:${bg};border-color:${bd}"></i>${t}</span>`;
+  $('okeys').innerHTML = diffGroup
+    ? sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#D33A2C','#D33A2C','Extra material')+sw('#1F6FD6','#1F6FD6','Missing material')+sw('transparent','#111','Reference','ghost')
+    : sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#7B3FBF','#7B3FBF','Off the reference')+sw('transparent','#111','Reference','ghost');
+}
+
+// ---------- opacity ----------
+$('opac').addEventListener('input',e=>{ overOpacity=e.target.value/100; fillOverlay(); $('opv').textContent=e.target.value+'%'; });
+
+// ---------- hover ----------
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(), tip=$('tip');
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!studentMesh||e.buttons){ tip.style.display='none'; return; }
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera); const h=ray.intersectObject(studentMesh)[0];
+  if(!h){ tip.style.display='none'; return; }
+  const {a,b,c}=h.face, bc=h.barycoord||new THREE.Vector3(1/3,1/3,1/3);
+  const d=devArr[a]*bc.x+devArr[b]*bc.y+devArr[c]*bc.z;
+  tip.textContent = Number.isNaN(d) ? 'Not compared here. The mass check covers this region.' : Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${Math.abs(d).toFixed(2)} mm ${d>0?'extra material':'material removed'}`;
+  tip.style.left=(e.clientX-view.getBoundingClientRect().left)+'px'; tip.style.top=(e.clientY-view.getBoundingClientRect().top)+'px'; tip.style.display='block';
+});
+renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+
+// ---------- inputs ----------
+const fileIn=$('file');
+$('bLoad').onclick=()=>fileIn.click();
+fileIn.onchange=async()=>{ const f=fileIn.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); fileIn.value=''; };
+const drop=$('drop');
+view.addEventListener('dragover',e=>{e.preventDefault(); drop.classList.remove('hidden'); drop.classList.add('hot');});
+view.addEventListener('dragleave',()=>{drop.classList.remove('hot'); if(studentMesh) drop.classList.add('hidden');});
+view.addEventListener('drop',async e=>{ e.preventDefault(); drop.classList.remove('hot'); const f=e.dataTransfer.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); });
+$('bAlign').onclick=()=>{ if(current) showCandidate((current.k+1)%current.cands.length); };
+$('bFit').onclick=()=>{ if(studentMesh) fitView(new THREE.Box3().setFromObject(studentMesh)); };
+$('bMass').onclick=checkSwMass;
+$('swMass').addEventListener('keydown',e=>{ if(e.key==='Enter') checkSwMass(); });
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const k=e.key.toLowerCase();
+  if(k==='a' && !$('bAlign').disabled) $('bAlign').click();
+  if(k==='f' && !$('bFit').disabled) $('bFit').click();
+});
+
+// instructor preview samples
+const sampleEls=[...document.querySelectorAll('script[data-sample]')];
+if(sampleEls.length){
+  $('sampleBox').hidden=false;
+  for(const s of sampleEls){
+    const b=document.createElement('button'); b.className='quiet'; b.textContent=s.dataset.sample;
+    b.onclick=()=>checkBytes(new TextEncoder().encode(s.textContent), s.dataset.sample);
+    $('samples').appendChild(b);
+  }
+}
+window.__stepcheck={checkBytes, get state(){return current}};
+// The engines (about 8 MB) load on the first file, not on page open, so a page that embeds or links the checker costs nothing until it is used.
+</script>
+</body>
+</html>
