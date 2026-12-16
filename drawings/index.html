@@ -98,7 +98,7 @@ html:fullscreen .wrap{max-width:none}
 .bdg{position:absolute;left:16px;top:12px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(16px,2vw,24px);letter-spacing:.01em;pointer-events:none}
 .bdg svg{position:static;width:1.1em;height:1.1em;flex:none}
 .bdg span{display:flex;align-items:center;gap:8px}
-.bdg .av{color:#C00000}.bdg .pr{color:#107C41}
+.bdg .av{color:#C00000}.bdg .bt{color:#1F5FB8}.bdg .pr{color:#107C41}
 .bdg .dots{gap:6px}.bdg .dots i{width:11px;height:11px;border-radius:50%;background:#C00000;transition:background .4s}
 .bdg .dots i.ok{background:#107C41}
 .cmp{display:flex;align-items:center;gap:12px;padding:8px 16px 0;font-size:14px;color:var(--ink2)}
@@ -840,7 +840,7 @@ for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'
 /* ---------- app ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur='fundamentals',bi=0,t=0,playing=true,auto=true,wipe=null,lastBi=-1,time=0,dirty=true;
-const X='<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg>',CK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l5 5 9-12"/></svg>';
+const UP='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17V4M4 10l6-6 6 6"/></svg>',X='<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg>',CK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l5 5 9-12"/></svg>';
 const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
   pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
   replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
@@ -861,7 +861,9 @@ function frame(){const F=FEATS[cur],B=F.beats[bi],n=F.beats.length;let u=cl(t/B[
   const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[(F.W||900)/2,(F.W||900)/3,F.W||900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+o;
   put($('ov'),intro>0?`<div class="intro" style="opacity:${(intro*ease(seg(u,0,.06))).toFixed(2)}"><b>${F.name}</b><span>${F.tag}</span></div>`:'');
   const done=F.fixes.filter(id=>S.k(id)>.95).length,all=done===F.fixes.length;
-  put($('bdg'),S.at('done')&&S.w>.5||!all?`<span class="av">${X}AVOID</span><span class="dots" role="img" aria-label="${S.at('done')?0:done} of ${F.fixes.length} problems fixed">${F.fixes.map((_,i)=>`<i class="${!S.at('done')&&i<done?'ok':''}"></i>`).join('')}</span>`:`<span class="pr">${CK}PREFERRED</span>`);
+  /* Avoid only on the first, completely wrong drawing. Then Better once a fix lands, and Preferred when all have */
+  const bad=S.at('done')&&S.w>.5,first=bi===0||bad,dots=`<span class="dots" role="img" aria-label="${bad?0:done} of ${F.fixes.length} problems fixed">${F.fixes.map((_,i)=>`<i class="${!bad&&i<done?'ok':''}"></i>`).join('')}</span>`;
+  put($('bdg'),first?`<span class="av">${X}AVOID</span>`+dots:all?`<span class="pr">${CK}PREFERRED</span>`:done?`<span class="bt">${UP}BETTER</span>`+dots:'');
   $('bdg').style.opacity=bi===0?seg(u,.4,.5):1;$('cmp').hidden=!S.at('done');
   if(lastBi!==bi){lastBi=bi;put($('stepname'),`<b>${bi+1} of ${n}</b>&ensp;${B[1]}`);put($('hint'),B[3]);$('sv').setAttribute('aria-label',`${F.name}. ${B[1]}. ${B[3]}`);}
   [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*u)+'%');
