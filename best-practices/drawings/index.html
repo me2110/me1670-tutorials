@@ -172,8 +172,8 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <li>Use the counterbore (⌴), countersink (⌵), and depth (↧) symbols instead of words like "DEEP" or "DIA." They are in the symbol options of the SolidWorks dimension text box.</li>
 <li>Turn off <img src="img/swi_features__hole_wizard.png" alt="Hole Wizard icon" width="20" height="20" style="vertical-align: middle; margin-right: 4px;" loading="lazy">Hole Wizard options that do not apply, such as a tiny near-side countersink. The callout should show only what the vendor needs to make.</li>
 <li>State the hole diameter, for example Ø3.4 for an M3 clearance hole. On its own, "M3" in a callout reads as a tapped hole. If you include a fastener size, make it clear whether the hole is a clearance hole, a tapped hole, or a hole for a heat-set insert.</li>
-<li>Chamfers are written as a size and an angle, "0.5 X 45°", or as two sizes measured along the two surfaces. An angle alone is not enough, and don't add a diagonal dimension.</li>
-<li>Dimension a hex pocket or nut trap by its distance across flats and its depth, not by side length, corner-to-corner size, or 60° angles. Give a rotation angle only if the flats are not square to a nearby edge.<br><img style="max-width: 100%; height: auto;" src="img/hex_pocket_across_flats.png" alt="Two drawings of the same block with a hexagonal pocket. The first, marked avoid, dimensions the hexagon by its 5.8 side length and its 11.5 corner-to-corner size. The second, marked preferred, gives a single 10 dimension across the flats." width="900" data-api-endpoint="https://gatech.instructure.com/api/v1/courses/592452/files/79826199" data-api-returntype="File" loading="lazy"></li>
+<li>A 45° chamfer can be one callout with a size and the angle, "0.5 X 45°", because both legs are the same length. At any other angle the callout doesn't say which surface the size is measured along, so dimension the distance and the angle on the view, or give the two distances. An angle alone is not enough, and don't add a diagonal dimension.</li>
+<li>Dimension a hex pocket or nut trap by its distance across flats and its depth, not by side length, corner-to-corner size, or 60° angles. Mark its center and locate it like a hole. Give a rotation angle only if the flats are not square to a nearby edge.<br><img style="max-width: 100%; height: auto;" src="img/hex_pocket_across_flats.png" alt="Two drawings of the same block with a hexagonal pocket. The first, marked avoid, dimensions the hexagon by its 5.8 side length and its 11.5 corner-to-corner size. The second, marked preferred, gives a single 10 dimension across the flats." width="900" data-api-endpoint="https://gatech.instructure.com/api/v1/courses/592452/files/79826199" data-api-returntype="File" loading="lazy"></li>
 </ul>
 </li>
 <li>
@@ -244,7 +244,10 @@ ALL DIMENSIONS IN MM.
 <pre><code>6         (WIDTH)
 26        (OVERALL LENGTH)
 2X R</code></pre>
-<p dir="ltr">Use one or the other, never both. For identical slots, use NX notation as with holes, for example “3X 6” on the width. For a slot through only part of the thickness, add the depth with the depth symbol, for example “↧ 4”.</p>
+<p dir="ltr">Or, in one callout with a leader to the slot:</p>
+<pre><code>6 X 26    (WIDTH X OVERALL LENGTH)
+2X R</code></pre>
+<p dir="ltr">ASME Y14.5 allows all three. Use one, never two. Mark the center of both end arcs. For identical slots, use NX notation as with holes, for example “3X 6” on the width. For a slot through only part of the thickness, add the depth with the depth symbol, for example “↧ 4”.</p>
 <p dir="ltr">The same rule applies to any rounded end: if a rounded end is formed by a full radius across a width (a rounded tab or the end of a link), dimension the width and mark the radius "R" with no value.</p>
 <p dir="ltr">Square-ended slots (like a milled keyway) are just width, length, and depth, with no radius callout. Arc-shaped slots are dimensioned by the radius of the slot’s centerline, the angle it sweeps, and the width.</p>
 </li>
