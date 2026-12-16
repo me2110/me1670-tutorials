@@ -2325,7 +2325,7 @@ async function checkBytes(bytes, label){
     showMass();
   }catch(err){
     console.error(err); busy(null);
-    $('hint').textContent=(err && err.message) ? err.message : 'That file could not be checked.';
+    $('hint').textContent = !REF ? 'The STEP reader could not load. Check your connection and try again.' : ((err && err.message) ? err.message : 'That file could not be checked.');
   }
 }
 async function showCandidate(k){
@@ -2513,7 +2513,7 @@ if(sampleEls.length){
   }
 }
 window.__stepcheck={checkBytes, get state(){return current}};
-loadReference().catch(e=>{ busy(null); $('hint').textContent='The STEP reader could not load. Check your connection and reload.'; console.error(e); });
+// The engines (about 8 MB) load on the first file, not on page open, so a page that embeds or links the checker costs nothing until it is used.
 </script>
 </body>
 </html>
