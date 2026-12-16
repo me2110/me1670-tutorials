@@ -41,7 +41,8 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
 /* Drawing viewer (Marty, Dec 12): the part drawing full size, wheel zoom, drag to pan, Hint outlines the dimensions not used yet */
 .dbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:3px 11px;min-height:34px;cursor:pointer;font-size:13.5px;font-weight:600}
 .dbtn svg{width:18px;height:18px}
-.dbtn.chk{text-decoration:none;color:inherit}   /* STEP Check: same look as Drawing (Marty, Dec 15) */
+.dbtn.chk{text-decoration:none;color:inherit}
+.dbtn.chk.go{background:var(--ink);border-color:var(--ink);color:#fff}   /* STEP Check: dark on the last step */
 .dbtn:hover{background:var(--fill)}
 .dv{position:fixed;inset:0;z-index:50;background:var(--sheet);display:flex;flex-direction:column}
 .dv[hidden]{display:none}
@@ -452,7 +453,7 @@ function showPanel(st) {
 
 async function play(i) {
   const run = ++busy, st = S[i];
-  cur = i; setText(i); clearMarks(); showPanel(st);
+  cur = i; setText(i); chkMark(i); clearMarks(); showPanel(st);
   if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
   const k = st.f, sp = showFig(k), c = camFor(i);
   placePop(i, c);
@@ -488,7 +489,7 @@ async function play(i) {
   badge(i); loupe(i);
 }
 function jump(i) { // no animation: Back, the step list, resizes
-  busy++; cur = i; const st = S[i]; setText(i); clearMarks(); showPanel(st);
+  busy++; cur = i; const st = S[i]; setText(i); chkMark(i); clearMarks(); showPanel(st);
   if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
   showFig(st.f); applyCam(camFor(i)); placePop(i, cam);
   if (st.kind === 'ex' || st.kind === 'note') { cursor.classList.add('off'); return; }
@@ -696,7 +697,8 @@ async function dvOpen() {
   if (await dvLoad()) { dvFit(); dvHint(); }
 }
 function dvClose() { dv.hidden = true; if (dvBack && dvBack.focus) dvBack.focus(); }
-// STEP Check (Dec 15): opens in a new tab, so it costs nothing until used.
+// STEP Check (Dec 15): opens in a new tab, so it costs nothing until used. Dark on the last step.
+function chkMark(i) { if (CHECK) $('chkBtn').classList.toggle('go', i === S.length - 1); }
 if (CHECK) { $('chkBtn').href = CHECK; $('chkBtn').hidden = false; }
 if (DWG) {
   $('dwgBtn').hidden = false; $('dwgBtn').addEventListener('click', dvOpen);
