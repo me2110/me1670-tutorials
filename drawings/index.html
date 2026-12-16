@@ -670,24 +670,53 @@ const BOLT={name:'Bolt circles',tag:'Six holes, one feature',
     o+=hd(cx-q,cx,cy+q+50,cy+q,cy+44,'30')+vd(cy,cy+q,cx-q-60,cx-44,cx-q,'30');return o;}};
 
 /* ================= MORE CALLOUTS ================= */
-const MORE={name:'More callouts',tag:'Six features students get wrong most',
-  beats:[['wrong','Six to fix',5.5,'Each callout is missing something, or says the wrong thing.'],
-    ['blind','Blind hole depth',6,'Put the depth in the callout. One note gives the whole hole, with no hunting in another view.'],
-    ['hex','Hex pocket',6,'Size it across the flats. That is how nuts are sized and how the pocket is checked. Show the depth in a section.'],
-    ['cham','Chamfer',6,'An angle alone does not say how much to remove. Give a size and an angle.'],
-    ['sph','Sphere',6,'S means spherical. Without it the reader expects a cylinder.'],
-    ['slot','Slot width',6,'Ø is only for round features. A slot width is a plain number.'],
-    ['m3','Clearance hole',6,'M3 alone reads as a threaded hole. State the hole you want, Ø3.4.']],
-  rules:['Blind holes carry their depth in the callout, with the depth symbol.','Hex pockets are sized across flats, with a depth.','Chamfers give a size and an angle, or two sizes.','Spheres use SØ or SR.','Ø appears only on round features.','Hole callouts give a diameter. Any fastener size says if the hole is clearance, tapped or for an insert.','Arc slots give the centerline radius, the angle and the width. Square slots need no radius.','Engraved text gives a height, depth and font.'],
-  cam:{blind:[195,195,480],hex:[450,195,480],cham:[705,195,480],sph:[195,430,480],slot:[450,430,480],m3:[705,430,480]},
-  pose(S){let o='';const C=id=>S.c(id,...K2),k=id=>S.k(id,...K2),cell=(i,id,g,t)=>{o+=at([0,300,600][i%3],i<3?45:322,g+vl([115,140,95,120,125,120][i],255,t),cellOp(S,id));};
-    {const q=k('blind'),c=C('blind'),L=[[30,110],[95,110],[95,184],[135,184],[135,110],[200,110],[200,215],[30,215]];
-      cell(0,'blind',rect(30,110,170,105,{fill:'#fff'})+hatch([L])+poly(L)+line(95,110,135,110,INK,2.6)+line(115,98,115,196,INK,1.2,CEN)+grp(vd(110,184,236,200,135,'9',S.i===0?c:RED),1-q)+lead(117,108,140,66,q>.5?['Ø5 ','DP',' 9']:['Ø5'],1,c),'Blind hole');}
-    {const q=k('hex'),c=C('hex'),r=38.5,h=33.3,c0=S.i===0?c:RED;cell(1,'hex',rect(55,80,170,135)+poly([0,1,2,3,4,5].map(i=>[140+r*Math.cos(i*60*D2R),147-r*Math.sin(i*60*D2R)]),{fill:'#fff',w:2.6})+grp(hd(140-r/2,140+r/2,56,147-h,147-h,'5.8',c0)+hd(140-r,140+r,192,147,147,'11.5',c0,{in:1}),1-q)+vd(147-h,147+h,252,140+r/2,140+r/2,'10',c,{op:q}),'Hex pocket');}
-    {const q=k('cham'),c=C('cham'),w=S.at('cham')?(1-seg(S.u,.28,.4))*seg(S.u,.12,.2)*16*Math.sin(S.u*40):0,z=24+w;cell(2,'cham',poly([[25,95],[165-z,95],[165,95+z],[165,215],[25,215]],{fill:FILL})+lead(165-z/2,95+z/2,186,72,lab('45°','1 X 45°',q),1,c),'Chamfer');}
-    {const q=k('sph'),c=C('sph'),t=tip(120,128,46,186,72);cell(3,'sph',rect(102,160,36,60)+circ(120,128,46,{fill:FILL,w:3.2})+cmark(120,128,46)+lead(t[0],t[1],186,72,lab('Ø14','SØ14',q),1,c),'Ball end');}
-    {const q=k('slot'),c=C('slot');cell(4,'slot',rect(25,90,200,125)+`<path d="M75,128H175A24,24 0 0 1 175,176H75A24,24 0 0 1 75,128Z" fill="#fff" stroke="${INK}" stroke-width="2.6"/>`+line(40,152,210,152,INK,1.2,CEN)+vd(128,176,245,175,175,lab('Ø6','6',q),c),'Slot');}
-    {const q=k('m3'),c=C('m3'),t=tip(120,152,24,186,72);cell(5,'m3',rect(40,95,160,118)+circ(120,152,24)+(q<1?grp(poly(arc3(a=>[120+30*Math.cos(a),152+30*Math.sin(a)],30,0,TAU*.75),{open:1,w:1.5,c:S.i===0?c:RED}),1-q):'')+cmark(120,152,24)+lead(t[0],t[1],186,72,lab('M3','Ø3.4',q),1,c),'Clearance hole');}
+const MORE={name:'More callouts',tag:'A size, a location and the right symbol',W:1350,
+  beats:[['wrong','Six to fix',5.5,'Every callout here is incomplete, and not one of these features is located.'],
+    ['blind','Blind hole',8,'Put the depth in the callout, not on dashed lines in another view. Then locate the center in both directions.'],
+    ['hex','Hex pocket',8.5,'Size it across the flats, the way nuts are sized and the pocket is checked. Mark the center, locate it, and show the depth on a section.'],
+    ['cham','Chamfers',9,'“3 X 45°” only works at 45°, where both legs are equal. At any other angle, dimension the distance and the angle on the view.'],
+    ['sph','Ball end',7.5,'S means spherical. Without it the reader expects a cylinder. Locate the ball by its center.'],
+    ['slot','Slot',9,'A slot needs a width, a length and 2X R, with no Ø. Mark both end centers and locate the slot from one of them.'],
+    ['ways','Three ways to size a slot',13,'ASME Y14.5 allows all three. Center to center is best when a fastener slides, because it shows the travel. Pick one, never two.'],
+    ['m3','Clearance hole',8,'M3 alone reads as a threaded hole. State the hole you want, Ø3.4, and locate its center.']],
+  rules:['Every feature here has a size and a location in each direction.','Holes, hex pockets and slot ends have center marks, and are located to them.','Blind holes carry their depth in the callout, with the depth symbol.','Hex pockets are sized across flats, with a depth.','A 45° chamfer can use one callout, like 3 X 45°. Any other chamfer shows a distance and an angle, or two distances, as dimensions.','Spheres use SØ or SR.','Slots get a width, one length and 2X R with no value. Ø appears only on round features.','Hole callouts give a diameter. Any fastener size says if the hole is clearance, tapped or for an insert.','Arc slots give the centerline radius, the angle and the width. Square slots need no radius.','Engraved text gives a height, depth and font.'],
+  stills:{ways:.1},
+  cam:{blind:[225,225,690],hex:[675,225,690],cham:[1125,225,690],sph:[225,655,690],slot:[675,655,690],ways:[675,655,690],m3:[1125,655,690],wrong:[675,410,1350],done:[675,410,1350]},
+  pose(S){let o='';const C=id=>S.c(id,.2,.4),k=id=>S.k(id,.2,.4),lk=id=>S.k(id,.48,.62),lc=id=>S.at(id)?GRN:S.beatAfter(id)?cmix(GRN,INK,seg(S.u,0,.25)):INK;
+    const cell=(i,id,g,t)=>{const on=id==='slot'&&S.at('ways')?1:cellOp(S,id)<1?0:1;o+=at(450*(i%3),i<3?0:440,g+vl(225,414,t),on);};
+    const old=id=>S.i===0?C(id):RED;
+    {const q=k('blind'),l=lk('blind'),z=lc('blind'),x=110,y=120,hx=194,hy=162,c=C('blind'),t=tip(hx,hy,17.5,238,78);
+      cell(0,'blind',rect(x,y,196,98)+circ(hx,hy,17.5)+cmark(hx,hy,17.5)+rect(x,290,196,98)+poly([[hx-17.5,290],[hx-17.5,353],[hx,364],[hx+17.5,353],[hx+17.5,290]],{open:1,w:1.8,dash:HID})+line(hx-17.5,353,hx+17.5,353,INK,1.8,HID)+line(hx,278,hx,374,INK,1.2,CEN)
+        +grp(vd(290,353,346,x+196,hx+17.5,'9',old('blind')),1-q)+lead(t[0],t[1],238,78,q>.5?['Ø5 ','DP',' 9']:['Ø5'],1,c)
+        +hd(x,hx,78,y,hy-32,'12',z,{op:l})+vd(hy,y+98,64,hx-32,x,'8',z,{op:l,side:-1}),'Blind hole');}
+    {const q=k('hex'),l=lk('hex'),z=lc('hex'),c=C('hex'),x=110,y=110,hx=208,hy=173,r=40.4,h=35,Y=300,c0=old('hex');
+      const brk=[[145,Y],[150,318],[146,334],[160,344],[185,340],[210,346],[240,341],[262,345],[272,330],[267,315],[272,Y]],pk=[[hx+r,Y],[hx+r,Y+28],[hx-r,Y+28],[hx-r,Y]];
+      let g=rect(x,y,196,126)+poly([0,1,2,3,4,5].map(i=>[hx+r*Math.cos(i*60*D2R),hy-r*Math.sin(i*60*D2R)]),{fill:'#fff',w:2.6})+rect(x,Y,196,56);
+      if(l<1)g+=grp(poly(pk,{open:1,w:1.8,dash:HID}),1-l);
+      if(l>0)g+=grp(poly([...brk,...pk],{fill:'#fff',w:0,c:'none'})+hatch([[...brk,...pk]])+poly(brk,{open:1,w:1.4})+poly(pk,{fill:'#fff',w:2.6})+line(hx-r/2,Y,hx-r/2,Y+28,INK,1.8)+line(hx+r/2,Y,hx+r/2,Y+28,INK,1.8)+vd(Y,Y+28,346,x+196,hx+r+26,'4',z),l);
+      g+=grp(hd(hx-r/2,hx+r/2,72,hy-h,hy-h,'5.8',c0)+hd(hx-r,hx+r,268,hy,hy,'11.5',c0),1-q)+vd(hy-h,hy+h,352,hx+r/2,hx+r/2,'10',c,{op:q});
+      g+=(l>0?cmark(hx,hy,r,l,z):'')+hd(x,hx,72,y,hy-r-14,'14',z,{op:l})+vd(hy,y+126,64,hx-r-14,x,'9',z,{op:l,side:-1});cell(1,'hex',g,'Hex pocket');}
+    {const q=k('cham'),l=lk('cham'),c=C('cham'),z=S.at('cham')?S.c('cham',.48,.62):c,x=150,y=125,w=180,h=160,w0=S.at('cham')?(1-seg(S.u,.2,.28))*seg(S.u,.1,.15)*15*Math.sin(S.u*60):0,a=21+w0,V=[x+42,y],d=42*Math.tan(30*D2R);
+      const P=(R,g)=>[V[0]-R*Math.cos(g*D2R),V[1]+R*Math.sin(g*D2R)],A=(g0,g1)=>poly(arc3(t=>P(100,t),12,g0,g1),{open:1,c:z,w:1.3}),p0=P(100,0),p1=P(100,30),s1=P(54,30),s2=P(112,30),m=P(100,15);
+      const m1=[x+21,y+d/2];
+      cell(2,'cham',poly([[x+42,y],[x+w-a,y],[x+w,y+a],[x+w,y+h],[x,y+h],[x,y+d]],{fill:FILL})+lead(x+w-a/2,y+a/2,324,74,lab('45°','3 X 45°',q),1,c)
+        +grp(lead(m1[0],m1[1],128,74,'6 X 30°',-1,z),1-seg(l,0,.4))
+        +grp(hd(x,x+42,74,y+d,y,'6',z,{side:-1})+line(x+36,y,V[0]-112,y,z,1.3)+line(s1[0],s1[1],s2[0],s2[1],z,1.3)+A(-17,0)+A(30,47)+arrow(p0[0],p0[1],Math.PI/2,z)+arrow(p1[0],p1[1],-120*D2R,z)+label(m[0]-8,m[1]+9,'30°',z,'end',0),seg(l,.4,1)),'Chamfers');}
+    {const q=k('sph'),l=lk('sph'),z=lc('sph'),c=C('sph'),cx=225,cy=152,t=tip(cx,cy,46,296,84);
+      cell(3,'sph',rect(cx-99,317,198,33)+rect(cx-20,180,40,137)+circ(cx,cy,46,{fill:FILL,w:3.2})+line(cx,92,cx,366,INK,1.2,CEN)+cmark(cx,cy,46)+lead(t[0],t[1],296,84,lab('Ø14','SØ14',q),1,c)+vd(cy,350,70,cx-62,cx-99,'30',z,{op:l}),'Ball end');}
+    {const q=k('slot'),l=lk('slot'),z=lc('slot'),c=C('slot'),x=105,y=130,w=252,h=112,a=182,b=280,cy=186,r=21,W=S.at('ways'),n=W?(S.u<.34?0:S.u<.67?1:2):0,f=W?seg(S.u,[0,.34,.67][n],[.001,.4,.73][n]):1,zz=W?GRN:z;
+      let g=rect(x,y,w,h)+`<path d="M${a},${cy-r}H${b}A${r},${r} 0 0 1 ${b},${cy+r}H${a}A${r},${r} 0 0 1 ${a},${cy-r}Z" fill="#fff" stroke="${INK}" stroke-width="2.6"/>`;
+      if(l>0)g+=line(a-34,cy,b+34,cy,z,1.2*l,CEN)+[a,b].map(X=>line(X,cy-34*l,X,cy+34*l,z,1.2,CEN)).join('');
+      g+=hd(x,a,78,y,cy-38,'11',z,{op:l})+vd(cy,y+h,60,a-38,x,'8',z,{op:l,side:-1})+lead(b+r*.7071,cy-r*.7071,330,96,'2X R',1,z,l);
+      if(n<2)g+=vd(cy-r,cy+r,392,b+8,b+8,lab('Ø6','6',q),W?INK:c);
+      if(n===0)g+=hd(a,b,298,cy+38,cy+38,'14',zz,{op:l*f});
+      if(n===1)g+=hd(a-r,b+r,298,cy+6,cy+6,'20',GRN,{op:f});
+      if(n===2)g+=lead(231,cy+r,262,298,'6 X 20',1,GRN,f);
+      if(W)g+=tag(225,364,['1. Width and center to center','2. Width and overall length','3. One callout, width X length'][n],n?f:seg(S.u,.05,.12),GRN);
+      cell(4,'slot',g,'Slot');}
+    {const q=k('m3'),l=lk('m3'),z=lc('m3'),c=C('m3'),x=110,y=125,hx=190,hy=205,t=tip(hx,hy,17,238,78);
+      cell(5,'m3',rect(x,y,210,150)+circ(hx,hy,17)+(q<1?grp(poly(arc3(a=>[hx+22*Math.cos(a),hy+22*Math.sin(a)],30,0,TAU*.75),{open:1,w:1.5,c:old('m3')}),1-q):'')+cmark(hx,hy,17)+lead(t[0],t[1],238,78,lab('M3','Ø3.4 THRU',q),1,c)
+        +hd(x,hx,78,y,hy-32,'8',z,{op:l})+vd(hy,y+150,64,hx-32,x,'7',z,{op:l}),'Clearance hole');}
     return o;}};
 
 /* ================= GEARS ================= */
@@ -806,7 +835,7 @@ const GROUPS=[['Fundamentals',{fundamentals:FUND}],['Views',{views:VIEWS,section
   ['Features',{holes:HOLES,bolts:BOLT,callouts:MORE,diameters:DIA,gears:GEAR}],
   ['Values and notes',{values:VAL,inch:INCH,fits:FITS,notes:NOTES,cleanup:CLEAN}]];
 const FEATS=Object.assign({},...GROUPS.map(g=>g[1])),groupOf=k=>GROUPS.findIndex(g=>g[1][k]);
-for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
+for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={ways:1,drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
 
 /* ---------- app ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -825,11 +854,11 @@ function build(){const F=FEATS[cur],gi=groupOf(cur),T=GROUPS[gi][1],btn=(d,on,t)
   put($('rules'),F.rules.map(r=>`<li><span>${r}</span></li>`).join(''));lastBi=-1;}
 function frame(){const F=FEATS[cur],B=F.beats[bi],n=F.beats.length;let u=cl(t/B[2]);if(RM&&F.stills&&F.stills[B[0]])u=F.stills[B[0]];
   const S=state(F,bi,u);let o,intro=0;
-  if(S.at('done')){const w=wipe!=null?wipe:RM?0:mix(0,1,ease(seg(u,.08,.4)))*(1-ease(seg(u,.55,.9))),X0=900*w;
-    const af=F.pose(state(F,n-1,1),time);o=af;if(w>.001)o+=`<clipPath id="wp"><rect x="0" y="0" width="${n1(X0)}" height="600"/></clipPath><g clip-path="url(#wp)"><rect width="900" height="600" fill="#fff"/>${F.pose(state(F,0,1),time).replace(/(id="|url\(#)(?!hx)/g,'$1b_')}</g>${line(X0,0,X0,600,PUR,3)}`;
+  if(S.at('done')){const w=wipe!=null?wipe:RM?0:mix(0,1,ease(seg(u,.08,.4)))*(1-ease(seg(u,.55,.9))),FW=F.W||900,X0=FW*w;
+    const af=F.pose(state(F,n-1,1),time);o=af;if(w>.001)o+=`<clipPath id="wp"><rect x="0" y="-60" width="${n1(X0)}" height="${FW*2/3+120}"/></clipPath><g clip-path="url(#wp)"><rect y="-60" width="${FW}" height="${FW*2/3+120}" fill="#fff"/>${F.pose(state(F,0,1),time).replace(/(id="|url\(#)(?!hx)/g,'$1b_')}</g>${line(X0,-60,X0,FW*2/3+60,PUR,FW/300)}`;
     $('wipe').value=100*w;S.w=w;}
   else{o=F.pose(S,time);if(bi===0&&!RM)intro=1-ease(seg(u,.26,.4));}
-  const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[450,300,900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+o;
+  const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[(F.W||900)/2,(F.W||900)/3,F.W||900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+o;
   put($('ov'),intro>0?`<div class="intro" style="opacity:${(intro*ease(seg(u,0,.06))).toFixed(2)}"><b>${F.name}</b><span>${F.tag}</span></div>`:'');
   const done=F.fixes.filter(id=>S.k(id)>.95).length,all=done===F.fixes.length;
   put($('bdg'),S.at('done')&&S.w>.5||!all?`<span class="av">${X}AVOID</span><span class="dots" role="img" aria-label="${S.at('done')?0:done} of ${F.fixes.length} problems fixed">${F.fixes.map((_,i)=>`<i class="${!S.at('done')&&i<done?'ok':''}"></i>`).join('')}</span>`:`<span class="pr">${CK}PREFERRED</span>`);
