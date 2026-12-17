@@ -142,7 +142,7 @@ ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6
       <h2>Results</h2>
       <div class="empty" id="resEmpty">Results appear after you load a STEP file.</div>
       <div id="resBody" hidden>
-        <div class="score"><div class="big" id="sBig"></div><div class="cap">of your part's surface<br>is within tolerance</div></div>
+        <div class="score"><div class="big" id="sBig"></div><div class="cap">of the surface<br>matches the reference</div></div>
         <div class="meter"><i id="sMeter"></i></div>
         <ul class="msgs" id="msgs"></ul>
       </div>
@@ -12829,9 +12829,15 @@ function jacobi(Ain, n){ // symmetric eigen: returns {vals, vecs(column-major n 
   const vals=[]; for(let i=0;i<n;i++) vals.push(A[i*n+i]);
   return {vals, V};
 }
-function pcaAxes(pts, c){
-  const C=new Float64Array(9), n=pts.length/3;
-  for(let i=0;i<n;i++){ const d=[pts[3*i]-c.x,pts[3*i+1]-c.y,pts[3*i+2]-c.z]; for(let a=0;a<3;a++) for(let b=0;b<3;b++) C[a*3+b]+=d[a]*d[b]; }
+// Principal axes of the surface about c, from exact triangle moments. Random samples are too noisy on a part that is about
+// as tall as it is wide (the tank): the axes of two copies of the same part then disagree by more than the turn step.
+function pcaAxes(g, c){
+  const C=new Float64Array(9), p=g.attributes.position.array, ix=g.index.array, o=[c.x,c.y,c.z];
+  for(let t=0;t<ix.length;t+=3){
+    const v=[0,1,2].map(k=>[0,1,2].map(a=>p[3*ix[t+k]+a]-o[a])), u=v[1].map((x,a)=>x-v[0][a]), w=v[2].map((x,a)=>x-v[0][a]);
+    const A=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2, m=[0,1,2].map(a=>v[0][a]+v[1][a]+v[2][a]);
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++) C[a*3+b]+=A/12*(m[a]*m[b]+v[0][a]*v[0][b]+v[1][a]*v[1][b]+v[2][a]*v[2][b]);
+  }
   const {vals,V}=jacobi(C,3); const ord=[0,1,2].sort((a,b)=>vals[b]-vals[a]);
   return ord.map(k=>new THREE.Vector3(V[k],V[3+k],V[6+k]));
 }
@@ -12938,7 +12944,7 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
   const fromStu=new THREE.Matrix4().makeTranslation(-stuInfo.c.x,-stuInfo.c.y,-stuInfo.c.z);
   const rots=cubeRotations();
   // PCA based candidates, to catch parts not modeled on the principal planes
-  const ra=pcaAxes(samplePoints(refG,3000,3).pts, refInfo.c), sa=pcaAxes(samplePoints(stuG,3000,5).pts, stuInfo.c);
+  const ra=pcaAxes(refG, refInfo.c), sa=pcaAxes(stuG, stuInfo.c);
   for(const sg of [[1,1],[1,-1],[-1,1],[-1,-1]]){
     const Rr=new THREE.Matrix4().makeBasis(ra[0],ra[1],ra[0].clone().cross(ra[1]));
     const s0=sa[0].clone().multiplyScalar(sg[0]), s1=sa[1].clone().multiplyScalar(sg[1]);
@@ -12967,13 +12973,14 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
   }
   out.sort((a,b)=>a.s-b.s);
   // Fine turn: round faces do not hold the turn about an axis and the fit treats a small notch as noise,
-  // so sweep 1 degree turns about each reference principal axis through the best fit and keep the best on the full surface.
+  // so sweep 1 degree turns about each reference principal and modeling axis through the best fit and keep the best on the full surface.
   if(out.length){
     busy('Fine-tuning the alignment'); await tick();
     const S3=samplePoints(stuG,2500,29).pts, R3=dropZone(samplePoints(refG,2500,31).pts), c=refInfo.c;
     const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
     let best=out[0].M, bs=inlierScore(best,S3,refB,R3,stuB);
-    for(const ax of ra) for(let k=-12;k<=12;k++){ if(!k) continue;
+    const axes=[...ra, new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];   // a round body is modeled about an origin axis
+    for(const ax of axes) for(let k=-12;k<=12;k++){ if(!k) continue;
       const M=T.clone().multiply(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/180)).multiply(Ti).multiply(out[0].M);
       const sc=inlierScore(M,S3,refB,R3,stuB); if(sc<bs){ bs=sc; best=M; } }
     out[0].M=icpPlane(best,S3,refB,20);
@@ -13083,9 +13090,9 @@ async function showCandidate(k){
 function li(color,text){ return `<li style="--c:${color}">${text}</li>`; }
 function renderResults(pct,cov,mxE,mxM){
   $('resEmpty').hidden=true; $('resBody').hidden=false;
-  const p=Math.floor(pct*10)/10, col=SCORE(Math.min(pct,cov));
+  const low=Math.min(pct, cov>=99?100:cov), p=Math.floor(low*10)/10, col=SCORE(low);   // an unshelled part matches on every outside face, so missing reference surface counts too
   $('sBig').innerHTML=(p>=99.95?'100':p.toFixed(1))+'<small>%</small>'; $('sBig').style.color=col;
-  $('sMeter').style.width=pct+'%'; $('sMeter').style.background=col;
+  $('sMeter').style.width=low+'%'; $('sMeter').style.background=col;
   const m=[];
   const ok=pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
   if(ok) m.push(li('#1F9D55','Your geometry matches the reference within ±'+CFG.geomTolMm+' mm. Well modeled.'));
