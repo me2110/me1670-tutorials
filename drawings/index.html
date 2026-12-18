@@ -18,21 +18,26 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflo
 button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* review list from ?review= (Dec 18) */
-.review{border:1px solid var(--rule);border-radius:12px;padding:14px 16px 12px;background:var(--paper)}
+.review{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--paper);font-size:13px;line-height:1.45}
 .review[hidden]{display:none}
-.review h2{margin:0 0 4px;font-size:19px}.review p{margin:0 0 10px;color:var(--ink2)}
+.review h2{margin:0 0 4px;font-size:16px}.review>p{margin:0 0 8px;color:var(--ink2)}
 .review ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.review li{display:grid;gap:4px;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.review li{display:grid;gap:3px;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
 .review li.on{border-color:var(--curve);box-shadow:0 0 0 1px var(--curve)}
-.review .ttl{font-size:15px}.review li p{margin:0;color:var(--ink);font-size:14px}
+.review .ttl{font-size:13.5px}.review li p{margin:0;color:var(--ink)}
 .review li p.ev{font-style:italic;color:var(--ink2)}
-.review .act{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:2px}
-.review .open{background:var(--fill);border:0;border-radius:8px;padding:0 12px;min-height:40px;font-weight:600;cursor:pointer}
-.review .st{font-size:12.5px;color:var(--ink3)}.review .st.w{color:var(--good)}
-.review label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;min-height:40px;margin-left:auto}
-.review input{width:20px;height:20px;accent-color:var(--good)}
-.review .tot{margin:10px 0 0;font-weight:600;color:var(--ink)}
+.review .act{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:2px}
+.review .open{background:var(--fill);border:0;border-radius:8px;padding:0 10px;min-height:32px;font-size:13px;font-weight:600;cursor:pointer}
+.review .st{font-size:12px;color:var(--ink3)}.review .st.w{color:var(--good)}
+.review label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px;margin-left:auto}
+.review input{width:18px;height:18px;accent-color:var(--good)}
+.review .tot{margin:8px 0 0;font-weight:600;color:var(--ink)}
 .review li.fixed .ttl{text-decoration:line-through;text-decoration-color:var(--ink3)}
+/* Side pane beside the explainer on wide screens (Marty, Dec 18) */
+@media (min-width:1000px){
+.wrap.has-review{max-width:1840px;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);align-items:start}
+.wrap.has-review>*{grid-column:1}
+.wrap.has-review>.review{grid-column:2;grid-row:1/span 9;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 </style>
 </head>
 <body>
@@ -936,12 +941,12 @@ const REV=(()=>{const out=[],seen=new Set;for(const raw of (new URLSearchParams(
 const RT=[...new Set(REV.map(r=>r.tab).filter(k=>FEATS[k]))];
 const RKEY='drawrev:'+REV.map(r=>r.key).join(','),rst=(()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'{}')}catch(e){return {}}})();
 const rsave=()=>{try{localStorage.setItem(RKEY,JSON.stringify(rst))}catch(e){}};
-function renderReview(){if(!REV.length)return;$('review').hidden=false;
+function renderReview(){if(!REV.length)return;$('review').hidden=false;$('review').parentNode.classList.add('has-review');
   put($('revlist'),REV.map((r,i)=>{const fx=(rst.f||{})[r.key],w=(rst.w||{})[r.tab],F=FEATS[r.tab];
     return `<li class="${r.tab===cur?'on':''}${fx?' fixed':''}"><b class="ttl">${i+1}. ${esc(r.title)}</b><p>${esc(r.text)}</p>${r.ev?`<p class="ev">${esc(r.ev)}</p>`:''}
     <div class="act">${F?`<button class="open" data-rk="${r.tab}">${w?'Watch again':'Watch'}: ${F.name}</button><span class="st${w?' w':''}">${w?'Watched':'Not watched'}</span>`:''}<label><input type="checkbox" data-rf="${r.key}"${fx?' checked':''}>Fixed on my sheets</label></div></li>`}).join(''));
   const f=REV.filter(r=>(rst.f||{})[r.key]).length;put($('revtot'),f===REV.length?'All fixed. Export your drawings again and run a new review.':`${f} of ${REV.length} fixed.`);}
-$('revlist').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(b){setFeat(b.dataset.rk);$('draw').scrollIntoView({behavior:'smooth',block:'nearest'});}});
+$('revlist').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(b){setFeat(b.dataset.rk);if(innerWidth<1000)$('draw').scrollIntoView({behavior:'smooth',block:'nearest'});}});
 $('revlist').addEventListener('change',e=>{const c=e.target.closest('[data-rf]');if(c){(rst.f=rst.f||{})[c.dataset.rf]=c.checked;rsave();renderReview();}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.k);});
 $('grps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(Object.keys(GROUPS[+b.dataset.g][1])[0]);});
