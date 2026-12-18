@@ -669,6 +669,33 @@ const BOLT={name:'Bolt circles',tag:'Six holes, one feature',
     if(e<1)o+=grp(line(cx,cy,...P(H[1]),S.c('eq'),1.3)+line(cx,cy,...P(H[2]),S.c('eq'),1.3)+adim(cx,cy,90,H[1],H[2],'60°',S.i===0?S.c('eq'):RED),1-e);
     o+=hd(cx-q,cx,cy+q+50,cy+q,cy+44,'30')+vd(cy,cy+q,cx-q-60,cx-44,cx-q,'30');return o;}};
 
+/* ================= SPLINES: stations and a table (ASME Y14.5 irregular outlines), Dec 18 ================= */
+const ST=[[0,6],[6,12],[14,16.5],[26,20],[42,22.5],[60,24]];
+function cr(P,n=10){const o=[P[0]];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(i-1,0)],p1=P[i],p2=P[i+1],p3=P[Math.min(i+2,P.length-1)];
+  for(let j=1;j<=n;j++){const t=j/n,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])]);}}return o;}
+const SPL={name:'Splines',tag:'Points on the curve, values in a table',
+  beats:[['wrong','A dimension to every point',6,'An X and a Y to each point on the curve. Eleven dimensions bury the shape, and the reader has to pair each X with its Y.'],
+    ['base','Name the base lines',5,'Every point is measured from the same two edges. Mark them as the base lines, X along the bottom and Y up the left side.'],
+    ['stations','Number the stations',5,'Each point on the curve gets a cross and a number. Use the points that define the spline in your CAD sketch.'],
+    ['table','Put the values in a table',6,'One column per station, X and Y from the base lines. The curve is clear again, and each point reads in one place.']],
+  rules:['An irregular curve is defined by points on it, located from two base lines.','Number the stations on the curve, and list their X and Y in a table beside the view.','Use the spline points from your CAD sketch as the stations.','Two or three points can be dimensioned directly. More go in a table.','Arcs get a radius and a located center. An equation curve gets its equation and range in a note.'],
+  pose(S){const b=S.k('base'),n=S.k('stations'),t=S.k('table'),K=6.5,x0=390,y0=300,P=ST.map(([x,y])=>[x0+x*K,y0-y*K]);
+    let o=poly([[x0,y0],[x0+60*K,y0],...cr(P).reverse()],{fill:FILL});
+    for(const [x,y] of P)o+=line(x-8,y-8,x+8,y+8,INK,1.6)+line(x-8,y+8,x+8,y-8,INK,1.6);
+    if(t<1){const c=S.i===0?S.c('table'):RED;let d='';
+      P.forEach(([x,y],i)=>{d+=vd(y,y0,x0-40-i*58,x,x0,String(ST[i][1]),c,{side:-1});if(i)d+=hd(x0,x,y0+40+(i-1)*34,y0,y,String(ST[i][0]),c);});
+      o+=grp(d,1-t);}
+    const cb=S.c('base');
+    o+=grp(line(x0+60*K+6,y0,x0+60*K+70,y0,cb,1.4)+arrow(x0+60*K+70,y0,0,cb)+txt(x0+60*K+86,y0+9,'X',{s:24,w:700,c:cb})
+      +line(x0,P[0][1]-6,x0,y0-27*K,cb,1.4)+arrow(x0,y0-27*K,-Math.PI/2,cb)+txt(x0,y0-27*K-14,'Y',{s:24,w:700,c:cb})
+      +txt(x0+60*K+62,y0+36,'BASE LINES',{s:17,c:GREY}),b);
+    const cs=S.c('stations');
+    o+=grp(P.map(([x,y],i)=>i?txt(x-2,y-16,String(i+1),{s:22,w:700,c:cs}):txt(x-16,y+8,'1',{s:22,w:700,c:cs,a:'end'})).join(''),n);
+    if(t>0){const ct=S.c('table'),tx=x0-110,ty=392,w0=124,w=74,rh=40,R=[['STATION',...ST.map((_,i)=>String(i+1))],['X',...ST.map(q=>String(q[0]))],['Y',...ST.map(q=>String(q[1]))]];let tb='';
+      R.forEach((row,r)=>row.forEach((v,c)=>{const cx=c?tx+w0+(c-1)*w:tx,cw=c?w:w0;tb+=rect(cx,ty+r*rh,cw,rh,{fill:'#fff',c:ct,w:1.6})+txt(cx+cw/2,ty+r*rh+28,v,{s:20,c:ct,w:r===0||c===0?700:0});}));
+      o+=grp(tb,t);}
+    return o;}};
+
 /* ================= MORE CALLOUTS ================= */
 const MORE={name:'More callouts',tag:'A size, a location and the right symbol',W:1350,
   beats:[['wrong','Six to fix',5.5,'Every callout here is incomplete, and not one of these features is located.'],
@@ -832,7 +859,7 @@ const CLEAN={name:'Clean-up',tag:'Five things to fix before you export',
 
 const GROUPS=[['Fundamentals',{fundamentals:FUND}],['Views',{views:VIEWS,sections:SECT,special:OTHER,sheet:SHEET}],
   ['Dimensions',{overall:OVER,location:LOC,'function':FUNC,once:ONCE,placement:PLACE,start:START,chains:CHAIN}],
-  ['Features',{holes:HOLES,bolts:BOLT,callouts:MORE,diameters:DIA,gears:GEAR}],
+  ['Features',{holes:HOLES,bolts:BOLT,callouts:MORE,diameters:DIA,splines:SPL,gears:GEAR}],
   ['Values and notes',{values:VAL,inch:INCH,fits:FITS,notes:NOTES,cleanup:CLEAN}]];
 const FEATS=Object.assign({},...GROUPS.map(g=>g[1])),groupOf=k=>GROUPS.findIndex(g=>g[1][k]);
 for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={ways:1,drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
