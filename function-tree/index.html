@@ -9,6 +9,8 @@
 <!--
   ME1670 Function Tree Builder, version 2. Master copy: me2110/me1670-tutorials, function-tree/index.html. One self-contained page, no build step.
   Adapted from the ME2110 Function Tree (me2110/me2110-design-tools, src/function-tree, lint rules sections 17 and 18).
+  Dec 18, 2026 (Marty): a Morph chart view (one row per sub-function, options typed per row, the number of concepts they make), and a branch named
+  for a part is now a check: it has already chosen the solution, which leads to design fixation.
   Version 2 (Dec 12, 2026, after Marty's review): type straight into each box (verb, noun, context lines), any number of levels,
   parts live in the tree (a strip of part chips and a chip under each lowest-level box), part colors spaced evenly along one
   gradient so no two printed parts share a color, and an Interfaces view where parts are nodes and each mating pair is a wire
@@ -129,6 +131,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wlabel b{display:block;font-size:12.5px}.wlabel span{display:block;color:var(--ink2)}
 .wlabel.todo{border-style:dashed;color:var(--ink2);font-weight:500;border-radius:99px}
 .wlabel.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--pur)}
+.morph{display:grid;gap:6px;padding:4px 12px 0}
+.mrow{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:6px;align-items:stretch}
+.mrow .mf{background:var(--fill);border-radius:8px;padding:8px 10px;font-weight:650;font-size:14px}
+.mrow .mf .chip{display:inline-block;margin-top:5px;font-weight:600}
+.mrow .mo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mrow .mo input{flex:1 1 140px;min-width:0;min-height:38px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;font:inherit;font-size:14px}
+.mrow .mo input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.mcount{font-size:15px}.mcount b{font-size:18px}
 .cov{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:5px;padding:8px 12px 0}
 .cov div{font-size:13px;padding:4px 8px;border-radius:6px;background:var(--fill);display:flex;gap:6px;align-items:flex-start}
 .cov i{width:12px;height:12px;border-radius:3px;border:1px solid var(--ink);flex:none;margin-top:4px}
@@ -200,6 +210,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <h1>Function Tree Builder <span>ME1670</span></h1>
   <div class="seg" role="group" aria-label="View">
     <button data-v="tree" aria-pressed="true">Tree</button>
+    <button data-v="morph" aria-pressed="false">Morph chart</button>
     <button data-v="gloss" aria-pressed="false">Glossary</button>
     <button data-v="ifc" aria-pressed="false">Interfaces</button>
     <button data-v="export" aria-pressed="false">Export</button>
@@ -216,6 +227,13 @@ button,input,select,textarea{font:inherit;color:inherit}
     <div class="stage" id="tstage"><div class="world" id="tworld"></div>
       <div class="zoom"><button class="btn" data-z="-1" aria-label="Zoom out">-</button><button class="btn" data-z="0">Fit</button><button class="btn" data-z="1" aria-label="Zoom in">+</button></div></div>
     <div class="notes" id="tnotes"></div>
+  </section>
+
+  <section class="view" id="v-morph" aria-label="Morph chart">
+    <div class="pane"><p>Each sub-function of your tree is one row. In each row, list different ways a mechanism could do that function: sketch-level ideas, not parts you already chose. One option from every row makes a concept. A branch named for a part has already chosen the solution, so its row has only one option, and every concept you sketch will be the same.</p></div>
+    <div class="morph" id="morph"></div>
+    <div class="pane mcount" id="mcount" aria-live="polite"></div>
+    <div class="pane acts"><button class="btn pri" id="copyMorph">Copy morph chart for Word</button></div>
   </section>
 
   <section class="view" id="v-gloss" aria-label="Glossary">
@@ -477,7 +495,7 @@ function example(){
   const parts=P.map(([name,made])=>({id:uid('p'),name,made}));const pid=n=>parts.find(p=>p.name===n).id;
   const N=[];const add=(parent,verb,noun,ctx,part)=>{const n={id:uid('n'),parent,verb,noun,ctx:ctx||'',part:part?pid(part):''};N.push(n);return n.id};
   const r=add(null,'Convert','rotation','into straight-line motion');
-  const a=add(r,'Accept','rotary input'),b=add(r,'Transfer','motion','to the slider'),c=add(r,'Produce','linear motion');
+  const a=add(r,'Accept','rotary input'),b=add(r,'Transfer','motion'),c=add(r,'Produce','linear motion');
   const f1=add(a,'Turn','about a fixed pivot','','Crank'),f2=add(a,'Support','the crank pivot','','Base Plate');
   const f3=add(b,'Connect','crank','to slider','Connecting Link'),f4=add(b,'Allow','rotation','at both joints','Pivot Screw');
   const f5=add(c,'Slide','along one axis','','Slider'),f6=add(c,'Constrain','slider','to one axis','Base Plate');
@@ -593,7 +611,7 @@ function nodeFlags(n){
   if(v.split(/\s+/).length>2)add('nt','Long verb','Keep the verb to one word and move the rest into the noun.');
   if(DESIGN.test(rest)||/^(use|utilize)$/.test(vl))add('fix','How, not what','This says how the function is done. State what must happen, for example "Hold the lid closed", not "Use a magnet".');
   else if(!isLeaf(n)){const m=all.match(FORM);const up=S.parts.find(p=>p.name&&new RegExp('\\b'+p.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(lw));
-    if(m||up)add(d===0?'chk':'nt','Names a part',`"${m?m[0]:up.name}" names a part. ${d===0?'The top function says what the whole mechanism does without naming parts.':'A sub-function reads best when it says what must happen without naming the part that does it.'} Parts appear at the lowest level, in the part tags.`)}
+    if(m||up)add('chk','Names a part',`"${m?m[0]:up.name}" names a part. ${d===0?'The top function says what the whole mechanism does without naming parts.':'A branch named for a part has already chosen the solution, so every concept you sketch will use that part. Write what must happen, so different concepts could do it.'} Parts appear at the lowest level, in the part tags.`)}
   const q=[...words(v).slice(1),...words(rest)].filter(w=>QUAL.includes(w));
   q.forEach(w=>add('chk','Quality word',`"${w}" describes how well, not what. Drop it from the function. How well the mechanism works is what you measure and observe after printing.`));
   if(/\b(and|while|plus|then)\b|&|\//i.test(rest))add('chk','Two functions','This may hold two functions. Split them into two boxes.');
@@ -1173,6 +1191,23 @@ function ifcTable(){const h=['Function (part)','Interface','Fit','Motion','Inten
     rows.push([(cap(fnText(n))||'')+(partOf(n)?` (${partOf(n).name})`:''),`${A?A.name:''} ${l.fa||''}${l.a===l.b?' to ':' and '+(B?B.name+' ':'')}${l.fb||''}`.replace(/\s+/g,' ').trim(),l.fit||'',l.mot||'',l.intent||''])}));
   return {html:htable(h,rows),plain:[h,...rows].map(r=>r.join('\t')).join('\n')}}
 
+/* ================================================================ morph chart (Dec 18, Marty): rows are the root's sub-functions */
+const mOpts=id=>{if(!S.morph)S.morph={};return S.morph[id]||(S.morph[id]=['','',''])};
+function morphCount(){const subs=kids(root().id).filter(n=>fnText(n));const c=subs.map(n=>mOpts(n.id).filter(t=>t.trim()).length);return {subs,c,total:c.reduce((a,b)=>a*Math.max(b,1),1)}}
+function renderMorphCount(){const {subs,c,total}=morphCount();const el=$('mcount');
+  if(!subs.length){el.innerHTML='Write at least two sub-functions in the Tree view first.';return}
+  const filled=c.filter(x=>x>0).length;
+  el.innerHTML=filled?`${c.map(x=>Math.max(x,1)).join(' × ')} = <b>${total}</b> concept${total===1?'':'s'} to choose from.${c.some(x=>x<2)?' A row with one option fixes that part of every concept. Add another way to do it.':''}`:'Type at least two options in each row.'}
+function renderMorph(){const {subs}=morphCount();
+  $('morph').innerHTML=subs.map(n=>{const part=nodeFlags(n).some(f=>f.s==='Names a part'),o=mOpts(n.id);
+    return `<div class="mrow"><div class="mf">${esc(cap(fnText(n)))}${part?'<br><span class="chip chk">Names a part</span>':''}</div><div class="mo">${o.map((t,i)=>`<input data-m="${n.id}" data-i="${i}" value="${esc(t)}" placeholder="Option ${i+1}" aria-label="${esc(cap(fnText(n)))}, option ${i+1}">`).join('')}${o.length<5?`<button class="btn" data-madd="${n.id}" aria-label="Add an option">+</button>`:''}</div></div>`}).join('');
+  $('morph').querySelectorAll('input[data-m]').forEach(e=>e.oninput=()=>{mOpts(e.dataset.m)[+e.dataset.i]=e.value;persist();renderMorphCount()});
+  $('morph').querySelectorAll('[data-madd]').forEach(b=>b.onclick=()=>{snap();mOpts(b.dataset.madd).push('');persist();renderMorph();const L=$('morph').querySelectorAll(`input[data-m="${b.dataset.madd}"]`);L[L.length-1].focus()});
+  renderMorphCount()}
+function morphTable(){const {subs}=morphCount(),w=Math.max(1,...subs.map(n=>mOpts(n.id).filter(t=>t.trim()).length)),h=['Sub-function',...Array.from({length:w},(_,i)=>'Option '+(i+1))];
+  const rows=subs.map(n=>{const o=mOpts(n.id).filter(t=>t.trim());return [cap(fnText(n)),...Array.from({length:w},(_,i)=>o[i]||'')]});
+  return {html:htable(h,rows),plain:[h,...rows].map(r=>r.join('\t')).join('\n')}}
+
 /* ================================================================ actions */
 function select(id,focus){sel=id;closePop();renderTree(false);renderNotes();if(focus){const f=document.querySelector(`input[data-id="${id}"][data-f="verb"]`);if(f)f.focus()}}
 function addNode(pid,afterId){snap();const n={id:uid('n'),parent:pid,verb:'',noun:'',ctx:'',part:''};
@@ -1188,12 +1223,13 @@ function loadExample(){if(fnText(root())&&!confirm('Replace your work with the s
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 async function renderExport(){$('txt').textContent=textVersion();$('prev').src=await pngURL(1);$('prev').alt=textVersion().replace(/\n+/g,' ')}
-function renderAll(){PC=partColors();renderSummary();if(view!=='gloss'&&gV){try{gV.destroy()}catch(e){}gV=null}if(view==='gloss')renderGloss();if(view==='tree'){renderParts();renderTree(false);renderNotes()}if(view==='ifc')renderIfc();if(view==='export')renderExport()}
+function renderAll(){PC=partColors();renderSummary();if(view!=='gloss'&&gV){try{gV.destroy()}catch(e){}gV=null}if(view==='gloss')renderGloss();if(view==='tree'){renderParts();renderTree(false);renderNotes()}if(view==='ifc')renderIfc();if(view==='morph')renderMorph();if(view==='export')renderExport()}
 
 /* ================================================================ wiring */
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('undo').onclick=undo;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+$('copyMorph').onclick=async()=>{const t=morphTable();toast(await copyRich(t.html,t.plain)?'Morph chart copied. Paste it into Word.':'Copy failed')};
 $('copyIfc').onclick=$('cpIfc2').onclick=async()=>{const t=ifcTable();toast(await copyRich(t.html,t.plain)?'Interfaces table copied. Paste it into Word.':'Copy failed')};
 $('cpTerm').onclick=async()=>{const t=termTable();toast(await copyRich(t.html,t.plain)?'Terminology table copied':'Copy failed')};
 $('cpTxt').onclick=async()=>{toast(await copyRich('<p>'+esc(textVersion()).replace(/\n/g,'<br>')+'</p>',textVersion())?'Text version copied':'Copy failed')};
