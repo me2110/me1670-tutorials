@@ -676,12 +676,12 @@ function cr(P,n=10){const o=[P[0]];for(let i=0;i<P.length-1;i++){const p0=P[Math
 const SPL={name:'Splines',tag:'Points on the curve, values in a table',
   beats:[['wrong','A dimension to every point',6,'An X and a Y to each point on the curve. Eleven dimensions bury the shape, and the reader has to pair each X with its Y.'],
     ['base','Name the base lines',5,'Every point is measured from the same two edges. Mark them as the base lines, X along the bottom and Y up the left side.'],
-    ['stations','Number the stations',5,'Each point on the curve gets a cross and a number. Use the points that define the spline in your CAD sketch.'],
+    ['stations','Number the stations',5,'Each point on the curve gets a crosshair and a number. Use the points that define the spline in your CAD sketch.'],
     ['table','Put the values in a table',6,'One column per station, X and Y from the base lines. The curve is clear again, and each point reads in one place.']],
   rules:['An irregular curve is defined by points on it, located from two base lines.','Number the stations on the curve, and list their X and Y in a table beside the view.','Use the spline points from your CAD sketch as the stations.','Two or three points can be dimensioned directly. More go in a table.','Arcs get a radius and a located center. An equation curve gets its equation and range in a note.'],
   pose(S){const b=S.k('base'),n=S.k('stations'),t=S.k('table'),K=6.5,x0=390,y0=300,P=ST.map(([x,y])=>[x0+x*K,y0-y*K]);
     let o=poly([[x0,y0],[x0+60*K,y0],...cr(P).reverse()],{fill:FILL});
-    for(const [x,y] of P)o+=line(x-8,y-8,x+8,y+8,INK,1.6)+line(x-8,y+8,x+8,y-8,INK,1.6);
+    for(const [x,y] of P)o+=line(x-10,y,x+10,y,INK,1.6)+line(x,y-10,x,y+10,INK,1.6);
     if(t<1){const c=S.i===0?S.c('table'):RED;let d='';
       P.forEach(([x,y],i)=>{d+=vd(y,y0,x0-40-i*58,x,x0,String(ST[i][1]),c,{side:-1});if(i)d+=hd(x0,x,y0+40+(i-1)*34,y0,y,String(ST[i][0]),c);});
       o+=grp(d,1-t);}
