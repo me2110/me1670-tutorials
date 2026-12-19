@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1: V-Block Assembly</title>
+<meta name="claude:search" content="">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet lab handout, one action at a time.
+   IDEA: the instructor's hand on the student's mouse.
+   PICTURE: the real SolidWorks screenshot or explainer figure, with only the cursor and the current target drawn over it.
+   COLOUR and TYPE: ME1670 teaching-app tokens, graphite on paper gray; house marker colors on the screenshot. Roboto Flex.
+   LAYOUT: one column for a Canvas iframe; view toggle above the player; the full step list lives in All steps. */
+:root{--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--red:#b3261e;--org:#ff8c1a;--pur:#6A3D9A;--grn:#03893d;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pur);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.add,.cut,.mix{color:#fff;font-size:13px;font-weight:700;padding:2px 9px;margin:0 4px;white-space:nowrap}.add{background:#03893d}.cut{background:#b3261e}.mix{background:#5E6773}
+details.tipd summary{cursor:pointer;color:#1F6FD6;font-weight:600;margin-top:4px}
+svg.dragdemo{display:block;width:100%;max-width:520px;height:auto;margin:8px 0 2px;background:#fff;border:1px solid #d0d0d0}
+img.tipfig{display:block;max-width:min(100%,520px);height:auto;margin:8px 0 2px;border:1px solid #d0d0d0}
+img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 0}
+.tools h1{font-size:14px;font-weight:650;margin:0;flex:1 1 auto}
+.resume{font-size:13px;color:var(--ink2)}.resume button{border:0;background:none;color:#1F6FD6;text-decoration:underline;cursor:pointer;padding:4px;font-size:13px}
+.tools h1 span{color:var(--ink2);font-weight:600}
+.seg{display:flex;background:#E3E6EA;border-radius:8px;padding:3px}
+.seg button{border:0;background:none;padding:3px 10px;border-radius:6px;cursor:pointer;color:var(--ink2);min-height:28px;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wrap{padding:6px 6px 6px}
+/* Drawing viewer (Marty, Dec 12): the part drawing full size, wheel zoom, drag to pan, Hint outlines the dimensions not used yet */
+.dbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:3px 11px;min-height:34px;cursor:pointer;font-size:13.5px;font-weight:600}
+.dbtn svg{width:18px;height:18px}
+.dbtn.stepck{text-decoration:none;color:inherit}
+.dbtn.stepck.go{background:var(--ink);border-color:var(--ink);color:#fff}   /* STEP Check: dark on the last step. Not .chk: that class is the green checkpoint card */
+.dbtn:hover{background:var(--fill)}
+.dbtn[hidden]{display:none}   /* no checker yet (assemblies): keep the hidden Check your part button hidden */
+.dv{position:fixed;inset:0;z-index:50;background:var(--sheet);display:flex;flex-direction:column}
+.dv[hidden]{display:none}
+.dv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--rule)}
+.dv-bar h2{font-size:15px;font-weight:650;margin:0 6px 0 2px;flex:1 1 auto}
+.dv-leg{font-size:13.5px;color:var(--ink2)}
+.dv-leg b{color:#C25400}
+.dv-bar .btn{min-height:34px}
+.dv-bar .zb{min-width:38px;padding:0;font-size:18px;line-height:1}
+#dvHint[aria-pressed=true]{background:#FFF1E6;border-color:#C25400;color:#B34E00;font-weight:600}
+.dv-view{position:relative;flex:1 1 auto;overflow:hidden;background:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.dv-view.drag{cursor:grabbing}
+.dv-view>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dv-help{margin:0;padding:5px 10px;font-size:12.5px;color:var(--ink3);border-top:1px solid var(--rule)}
+.dv.dk .dv-view svg text{font-family:"Roboto Flex",Roboto,Arial,sans-serif}
+/* Hint (Marty, Dec 12): the lit dimension's own text, leaders, extension lines and arrows turn orange; no glow.
+   A deeper orange than the drag arrows so the text reads on white. A PDF or PNG drawing gets an orange box instead. */
+.dv-view{--hi:#C25400}
+.dv-view g.dim.hi line,.dv-view g.dim.hi path,.dv-view g.dim.hi circle{stroke:var(--hi)}
+.dv-view g.dim.hi polygon,.dv-view g.dim.hi text{fill:var(--hi)}
+.dv-view g.dim.hi text{font-weight:600}
+.dv-view .hig{fill:var(--hi)!important;stroke:var(--hi);stroke-width:.04}
+.dv-view g.dim.hi{animation:hiIn .5s ease-out}
+@keyframes hiIn{from{opacity:.25}}
+.dv-view rect.halo{fill:none;stroke:var(--hi);stroke-width:2.5;vector-effect:non-scaling-stroke}
+@media(max-width:640px){.dv-bar h2{flex-basis:100%}.dv-leg{flex-basis:100%;order:9}.dbtn{padding:3px 9px}}
+</style>
+<div class="tools">
+  <h1><span id="secName">Build plan</span></h1>
+  <span class="resume" id="resume" hidden>Picked up at step <b id="resN"></b>. <button id="restart">Start over</button></span>
+  <button class="dbtn" id="dwgBtn" hidden aria-haspopup="dialog" title="Open the drawing (D)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 13.5h5M5.5 7.5h4v3h-4zM12.5 7.5v6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Drawing</button>
+  <a class="dbtn stepck" id="chkBtn" hidden target="_blank" rel="noopener" title="Check your part: export it as STEP and compare it to the reference (C)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7 10 4l6 3v6l-6 3-6-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.4 10.2 1.9 1.9 3.4-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Check your part</a>
+  <div class="seg" role="group" aria-label="View">
+    <button id="vStep" aria-pressed="true">Step by step</button>
+    <button id="vAll" aria-pressed="false">All steps</button>
+  </div>
+</div>
+
+<style>
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.now{display:flex;gap:10px;align-items:baseline;padding:9px 14px 7px;min-height:0}
+.now .n{font-weight:700;font-stretch:72%;font-size:20px;font-variant-numeric:tabular-nums;color:var(--ink2);flex:none;min-width:44px}
+.now p{margin:0;font-size:16px;line-height:1.38}
+.notes{padding:0 14px 8px 68px;display:grid;gap:5px}
+.notes:empty{display:none}
+.tip,.chk{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}
+.tip{border-left:5px solid #DDBD1D;background:#FDF6D8}
+.chk{border-left:5px solid var(--grn);background:#eef7f1}
+.pro,.hnote{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4}.pro{border-left:5px solid #1f5fbf;background:#E8F0FB}.hnote{border-left:5px solid #b3261e;background:#FBEAE8}
+.info{margin:0;padding:4px 10px;font-size:13.5px;line-height:1.4;border-left:5px solid #1F6FD6;background:#EAF2FC}
+.prog{position:relative;z-index:8;height:3px;background:var(--fill);cursor:pointer;touch-action:none}
+/* progress bar jump (Marty, Dec 11): click or drag the bar to land on the start of the step at that point. The hit zone is taller than the 3 px bar. */
+.prog::before{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-9px}
+@media (pointer:coarse){.prog::before{top:-12px;bottom:-14px}}
+.prog:hover,.prog.drag,.prog:focus-visible{box-shadow:0 4px 0 var(--fill)}
+.prog:focus-visible{outline-offset:3px}
+.prog i{position:absolute;left:0;top:0;display:block;height:3px;background:var(--ink);width:0;transition:width .25s,height .12s}
+.prog .tk{position:absolute;top:0;width:2px;height:3px;margin-left:-1px;background:var(--sheet);pointer-events:none;transition:height .12s}
+.prog .hov{position:absolute;top:0;height:7px;background:var(--pur);opacity:0;pointer-events:none}
+.prog:hover :is(i,.tk),.prog.drag :is(i,.tk),.prog:focus-visible :is(i,.tk){height:7px}
+.prog:hover .hov,.prog.drag .hov{opacity:.55}
+.ptip{position:absolute;z-index:9;top:0;transform:translate(-50%,-100%);background:var(--ink);color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:4px 10px;border-radius:6px;white-space:nowrap;max-width:min(420px,90%);overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .12s}
+.ptip.on{opacity:1}
+.stage{position:relative;height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)));background:var(--fill);overflow:hidden;touch-action:manipulation;cursor:pointer}
+.fig{position:absolute;opacity:0;transition:opacity .28s ease;overflow:visible;pointer-events:none}
+.fig.on{opacity:1}
+.fig img{position:absolute;inset:0;width:100%;height:100%;outline:1px solid var(--rule);background:#fff}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hl{fill:none;stroke:var(--red);stroke-width:3;vector-effect:non-scaling-stroke}
+.hl.in{animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:scale(1)}}
+.hl{transform-box:fill-box;transform-origin:center}
+.varc{fill:none;stroke:var(--org);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varcw{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.varc.g{stroke:var(--grn)}.vhead.g{fill:var(--grn)}.vdot{fill:var(--grn);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.vhead{fill:var(--org);stroke:#fff;stroke-width:2;paint-order:stroke;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.badge{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;
+ font:700 13px/20px var(--font);text-align:center;pointer-events:none}
+.badge.done{background:#8b9099;width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:14px}
+.pill{position:absolute;z-index:8;transform:translate(-50%,-50%);background:var(--pur);color:#fff;border:2px solid #fff;border-radius:99px;padding:3px 11px;
+ font-weight:600;font-size:13.5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.pill.on{opacity:1}
+.sp{position:absolute;z-index:7;display:none;background:#fff;color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:16px 20px;pointer-events:none}
+.sp.on{display:block;animation:spIn .22s ease-out}
+.sp>div{border-left:5px solid #fff;padding:4px 0 4px 14px}   /* the note cards' layout, with a white stripe: same card, no color */
+.sp img.ic{vertical-align:-4px}
+@keyframes spIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.now.pop p{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.loupe{position:absolute;z-index:6;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 2px var(--red),0 8px 22px rgba(0,0,0,.35);background-repeat:no-repeat;background-color:#fff;pointer-events:none;overflow:hidden;animation:lin .25s ease-out}
+@keyframes lin{from{opacity:0;transform:scale(.92)}}
+.lo{position:absolute;border:3px solid var(--red);border-radius:4px;box-shadow:0 0 0 2px #fff}.lo.r{border-radius:50%}
+.lcur{position:absolute;width:30px;height:30px}.lcur svg{width:30px;height:30px;display:block}
+.lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+.lead line{stroke:var(--red);stroke-width:2.5;stroke-dasharray:5 4}
+.cur{position:absolute;left:0;top:0;width:39px;height:39px;pointer-events:none;z-index:5;will-change:transform;transition:opacity .2s}
+.cur.off{opacity:0}
+.cur svg{width:39px;height:39px;transform-origin:3px 3px;transition:transform .09s}
+.cur.press svg{transform:scale(.82)}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--pur);pointer-events:none;animation:rip .5s ease-out forwards}
+@keyframes rip{from{transform:scale(.2);opacity:.9}to{transform:scale(1);opacity:0}}
+.panel.nc{inset:auto 22px 22px 22px;margin:0 auto;width:fit-content;max-width:calc(100% - 44px);max-height:calc(100% - 44px);background:#fff;display:none;flex-direction:column;gap:12px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:ncUp .22s ease-out}
+@keyframes ncUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel.nc.on{display:flex}
+.panel.nc>div{border-left:5px solid #1F6FD6;padding:4px 0 4px 14px;max-width:950px}
+.panel.nc .nc-hnote{border-color:#b3261e}.panel.nc .nc-pro{border-color:#1f5fbf}.panel.nc .nc-tip{border-color:#DDBD1D}.panel.nc .nc-chk{border-color:var(--grn)}
+.nc-l{margin:0 0 4px;font-weight:700;font-size:14px;color:var(--ink2)}
+.nc-l .ss{float:right;margin-left:14px;font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums}
+.now .ss{color:var(--ink3);font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+.all h3{font-size:15.5px;margin:14px 0 8px;color:var(--ink2)}
+.nc-t{font-size:15px;line-height:1.5}.nc-t img.tipfig{display:block;max-width:100%;height:auto;margin:10px 0 0;border:1px solid var(--rule)}
+.panel{position:absolute;inset:14px;overflow:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;cursor:default;display:none}
+.panel.on{display:block}
+.panel table{border-collapse:collapse;width:100%;font-size:14px}
+.panel th,.panel td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--rule)}
+.panel th{font-weight:650;color:var(--ink2)}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.bar .hint{flex:1 1 180px;color:var(--ink3);font-size:13px}
+.btn{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+/* full screen (Marty, Dec 10): the step player fills the screen; inside Canvas the iframe needs allowfullscreen */
+.card:fullscreen{background:var(--sheet);overflow:auto;display:flex;flex-direction:column;border-radius:0}
+.card:fullscreen .stage{flex:1 1 auto}
+.card:-webkit-full-screen{background:var(--sheet);overflow:auto;width:100%;height:100%}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink);min-width:110px}
+@media(max-width:640px){.bar .hint{display:none}.btn.pri{flex:1}.now p{font-size:16px}.stage{height:max(200px,min(calc((100vw - 14px) * .5417),calc(100vh - 190px)))}.notes{padding-left:18px}.panel table{font-size:13px}}
+</style>
+<main class="wrap" id="stepView">
+  <section class="card" aria-label="Step player">
+    <div class="now"><span class="n" id="num"></span><p id="txt"></p></div>
+    <div class="notes" id="notes"></div>
+    <div class="prog" id="prog" role="slider" tabindex="0" aria-label="Jump to step" aria-valuemin="1"><i id="progBar"></i><span class="hov" id="progHov"></span></div>
+    <div style="position:relative;height:0"><span class="ptip" id="ptip" aria-hidden="true"></span></div>
+    <div class="stage" id="stage" role="img" aria-label="">
+      <div class="panel" id="panel"></div>
+      <div class="sp" id="sp" aria-hidden="true"></div>
+    </div>
+    <div class="bar">
+      <button class="btn" id="back" aria-label="Previous step">Back</button>
+      <button class="btn" id="again" aria-label="Replay this step">Replay</button>
+      <span class="hint">Click the picture or press Next. Click the progress bar to jump to a step. Arrow keys go one click, Shift+arrow one whole step, F full screen, D drawing.</span>
+      <button class="btn" id="fs" aria-label="Full screen" hidden>Full screen</button>
+      <button class="btn pri" id="next">Next</button>
+    </div>
+    <p class="sr" aria-live="polite" id="live"></p>
+  </section>
+
+
+</main>
+
+<style>
+.all{padding:4px 6px 12px;display:none}
+.all.on{display:block}
+.all h2{font-size:18px;margin:18px 0 10px}
+.all figure{margin:0 0 18px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.all .pic{position:relative;max-width:100%;margin:0 auto}
+.all .pic img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+.all .pic svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.all figcaption,.all ol{margin:10px 0 0}
+.all ol{padding-left:26px}
+.all li{margin-bottom:4px}
+.all .tip,.all .chk,.all .info,.all .pro,.all .hnote{margin-top:8px}
+</style>
+<section class="all" id="allView" aria-label="All steps at once"></section>
+<div class="dv" id="dv" hidden role="dialog" aria-modal="true" aria-labelledby="dvT">
+  <div class="dv-bar">
+    <h2 id="dvT">Drawing</h2>
+    <span class="dv-leg" id="dvLeg" aria-live="polite"></span>
+    <button class="btn" id="dvHint" aria-pressed="false" title="Light the dimensions for this feature (H)">Hint</button>
+    <button class="btn zb" id="dvOut" aria-label="Zoom out" title="Zoom out (minus)">&#8722;</button>
+    <button class="btn zb" id="dvIn" aria-label="Zoom in" title="Zoom in (plus)">+</button>
+    <button class="btn" id="dvFit" title="Fit the sheet (0)">Fit</button>
+    <button class="btn pri" id="dvX">Close</button>
+  </div>
+  <div class="dv-view" id="dvView" role="img" aria-label="Part drawing" aria-describedby="dvDesc"></div>
+  <p class="sr" id="dvDesc"></p>
+  <p class="dv-help">Scroll or pinch to zoom, or use + and &#8722;. Drag to pan, or click a spot to center it. Arrow keys pan. Esc closes.</p>
+</div>
+
+<script>
+{
+const FIG = {"as_scr_162744": {"w": 1920, "h": 1040, "t": {}, "alt": "SolidWorks open with no document."}, "as_scr_162749": {"w": 1920, "h": 1040, "t": {}, "alt": "The New SOLIDWORKS Document window with Part, Assembly and Drawing."}, "as_scr_163037": {"w": 1920, "h": 1040, "t": {}, "alt": "Insert Component with the Open window over it. The V-block part is selected. The folder list is blanked."}, "as_scr_163048": {"w": 1920, "h": 1040, "t": {}, "alt": "The V-block attached to the cursor, with the Insert Component PropertyManager."}, "as_scr_163145": {"w": 1920, "h": 1040, "t": {}, "alt": "Windows File Explorer over SolidWorks with the yoke and thumbscrew files selected. The folder list is blanked."}, "as_scr_163240": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke and thumbscrew dropped into the assembly beside the V-block."}, "as_scr_163251": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew dragged away from the block."}, "as_scr_163303": {"w": 1920, "h": 1040, "t": {}, "alt": "The three parts in the assembly with the Assembly tab open."}, "as_scr_163435": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager with the flyout feature tree collapsed at the top left of the graphics area."}, "as_scr_163446": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager and the flyout feature tree in the graphics area."}, "as_scr_163455": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke expanded in the flyout tree, with its Right Plane outlined in orange."}, "as_scr_163507": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Right Plane selected and the assembly Right Plane highlighted."}, "as_scr_163516": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke centered by a Coincident mate, with the mate pop-up toolbar."}, "as_scr_163532": {"w": 1920, "h": 1040, "t": {}, "alt": "The tapped hole in the yoke highlighted."}, "as_scr_163616": {"w": 1920, "h": 1040, "t": {}, "alt": "The smooth part of the thumbscrew highlighted in orange."}, "as_scr_163621": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew concentric with the hole but upside down."}, "as_scr_163625": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew flipped head up through the yoke."}, "as_scr_163653": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Front Plane outlined in orange."}, "as_scr_163704": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Front Plane selected and the assembly Front Plane highlighted."}, "as_scr_163714": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke centered front to back, with the mate pop-up toolbar."}, "as_scr_163729": {"w": 1920, "h": 1040, "t": {}, "alt": "A view from under the yoke with the bottom face of the thumbscrew highlighted."}, "as_scr_163739": {"w": 1920, "h": 1040, "t": {}, "alt": "The flat top face of the V-block outlined in orange."}, "as_scr_163752": {"w": 1920, "h": 1040, "t": {}, "alt": "The screw bottom and the block top selected with a Coincident mate."}, "as_scr_163857": {"w": 1920, "h": 1040, "t": {}, "alt": "An isometric view with the yoke clipping through the block."}, "as_scr_164019": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager on the Advanced tab."}, "as_scr_164035": {"w": 1920, "h": 1040, "t": {}, "alt": "The bottom face of the V-block slot outlined in orange."}, "as_scr_164044": {"w": 1920, "h": 1040, "t": {}, "alt": "The top face of the slot highlighted from below."}, "as_scr_164049": {"w": 1920, "h": 1040, "t": {}, "alt": "Both slot faces selected for Width selections 1."}, "as_scr_164100": {"w": 1920, "h": 1040, "t": {}, "alt": "The bottom face of the yoke foot highlighted."}, "as_scr_164116": {"w": 1920, "h": 1040, "t": {}, "alt": "The top face of the foot highlighted in a close view."}, "as_scr_164150": {"w": 1920, "h": 1040, "t": {}, "alt": "A front view of the foot floating in the middle of the slot."}, "as_scr_164246": {"w": 1920, "h": 1040, "t": {}, "alt": "The finished assembly with the Mates folder closed."}, "as_scr_164255": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mates folder open with Coincident2 highlighted and the front planes lit."}, "as_scr_164306": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu on Coincident2 with Edit Feature."}, "as_scr_164325": {"w": 1920, "h": 1040, "t": {}, "alt": "The Coincident2 mate being edited, with the Distance mate type."}, "as_scr_164333": {"w": 1920, "h": 1040, "t": {}, "alt": "The Distance field with 20 typed."}, "as_scr_164348": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke moved back 20, with the mate pop-up toolbar."}, "as_scr_164359": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke and thumbscrew moved back along the block."}, "as_scr_164437": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly with the Sketch tab highlighted."}, "as_scr_164449": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly Front Plane selected on the Sketch tab."}, "as_scr_164507": {"w": 1920, "h": 1040, "t": {}, "alt": "A front view sketch of the assembly."}, "as_scr_164516": {"w": 1920, "h": 1040, "t": {}, "alt": "A circle being drawn to the right of the assembly."}, "as_scr_164521": {"w": 1920, "h": 1040, "t": {}, "alt": "A circle beside the assembly with Smart Dimension."}, "as_scr_164524": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle edge highlighted."}, "as_scr_164530": {"w": 1920, "h": 1040, "t": {}, "alt": "A diameter dimension above the circle."}, "as_scr_164554": {"w": 1920, "h": 1040, "t": {}, "alt": "The Modify box with 1in typed."}, "as_scr_164606": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle dimensioned 25.40."}, "as_scr_164620": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle selected and the left V face highlighted."}, "as_scr_164626": {"w": 1920, "h": 1040, "t": {}, "alt": "Tangent in Add Relations."}, "as_scr_164635": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle tangent to the left V face."}, "as_scr_164640": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle dragged up and to the left of the V."}, "as_scr_164703": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle up and to the left, with the right V face highlighted."}, "as_scr_164712": {"w": 1920, "h": 1040, "t": {}, "alt": "Tangent in Add Relations for the right V face."}, "as_scr_164719": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle sitting in the V, fully defined."}, "as_scr_164821": {"w": 1920, "h": 1040, "t": {}, "alt": "Coincident3 highlighted in the Mates folder."}, "as_scr_164823": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu on Coincident3 with Edit Feature."}, "as_scr_164843": {"w": 1920, "h": 1040, "t": {}, "alt": "The mate being edited, with the V-block face in Mate Selections."}, "as_scr_164848": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu in Mate Selections with Delete."}, "as_scr_164852": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle highlighted in orange inside the V."}, "as_scr_164857": {"w": 1920, "h": 1040, "t": {}, "alt": "The screw face and the circle selected, with mate types."}, "as_scr_164904": {"w": 1920, "h": 1040, "t": {}, "alt": "The Tangent mate with the screw down on the circle."}, "as_scr_164917": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager after the Tangent mate."}, "as_scr_164929": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly with the Evaluate tab open."}, "as_scr_164948": {"w": 1920, "h": 1040, "t": {}, "alt": "The Measure window between the block top and the screw bottom. The results are blanked."}};
+const S0 = [{"sec": "Set up the assembly", "f": "as_scr_162744", "kind": "act", "act": "click", "t": {"ring": [250, 18, 12]}, "html": "Click <img class=\"ic\" src=\"img/swi_standard__new.png\" alt=\"\" width=\"20\" height=\"20\"><strong>New</strong>.", "g": 1, "n": 1, "gt": "Start a new assembly"}, {"sec": "Set up the assembly", "f": "as_scr_162749", "kind": "act", "act": "click", "t": {"ring": [962, 422, 30]}, "html": "Click <strong>Assembly</strong>.", "g": 1, "n": 2, "gt": "Start a new assembly"}, {"sec": "Set up the assembly", "f": "as_scr_162749", "kind": "act", "act": "click", "t": {"box": [1030, 740, 1090, 755]}, "html": "Click <strong>OK</strong>.", "g": 1, "n": 3, "gt": "Start a new assembly"}, {"sec": "Set up the assembly", "f": "as_scr_163037", "kind": "act", "act": "click", "t": {"box": [720, 458, 960, 470]}, "html": "Insert Component opens on its own. Click your <strong>V-block</strong> part.", "info": "The first component you insert is fixed. Insert the V-block first, so everything else mates to it.", "g": 2, "n": 1, "gt": "Insert the V-block first"}, {"sec": "Set up the assembly", "f": "as_scr_163037", "kind": "act", "act": "click", "t": {"box": [1540, 944, 1590, 958]}, "html": "Click <strong>Open</strong>.", "g": 2, "n": 2, "gt": "Insert the V-block first"}, {"sec": "Set up the assembly", "f": "as_scr_163048", "kind": "act", "act": "click", "t": {"ring": [16, 231, 11]}, "html": "Do not click in the graphics area. Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">. The V-block lands on the assembly origin.", "g": 2, "n": 3, "gt": "Insert the V-block first"}, {"sec": "Set up the assembly", "f": "as_scr_163145", "kind": "act", "act": "click", "t": {"box": [940, 798, 1180, 810]}, "html": "In Windows File Explorer, click your <strong>Yoke-DFM</strong> part.", "g": 3, "n": 1, "gt": "Drag in the yoke and thumbscrew"}, {"sec": "Set up the assembly", "f": "as_scr_163145", "kind": "act", "act": "ctrl", "t": {"box": [940, 890, 1180, 902]}, "html": "Hold <strong>Ctrl</strong> and click your <strong>Thumbscrew</strong> part.", "key": "Ctrl+click", "kp": [1300, 960], "g": 3, "n": 2, "gt": "Drag in the yoke and thumbscrew"}, {"sec": "Set up the assembly", "f": "as_scr_163240", "kind": "act", "act": "look", "t": {"box": [600, 160, 1600, 880]}, "html": "Drag both files into the SolidWorks window and drop them. Both parts float free.", "nocur": 1, "g": 3, "n": 3, "gt": "Drag in the yoke and thumbscrew"}, {"sec": "Set up the assembly", "f": "as_scr_163251", "kind": "act", "act": "look", "t": {"box": [1300, 560, 1700, 900]}, "html": "Drag the thumbscrew out of the way.", "g": 3, "n": 4, "gt": "Drag in the yoke and thumbscrew"}, {"sec": "Mate the parts", "f": "as_scr_163303", "kind": "act", "act": "click", "t": {"box": [150, 32, 186, 66]}, "html": "On the Assembly tab, click <img class=\"ic\" src=\"img/swi_assembly__mate.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mate</strong>.", "g": 4, "n": 1, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163435", "kind": "act", "act": "click", "t": {"ring": [240, 153, 9]}, "html": "Click the arrow at the top left of the graphics area. The feature tree opens there.", "g": 4, "n": 2, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163446", "kind": "act", "act": "click", "t": {"ring": [260, 351, 9]}, "html": "Click the arrow beside the <strong>yoke</strong> to expand it.", "g": 4, "n": 3, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163455", "kind": "act", "act": "click", "t": {"box": [300, 542, 400, 556]}, "html": "Click the yoke's <strong>Right Plane</strong>.", "info": "Mate the yoke with planes, not with its feet. The feet are shorter than the slots they ride in, and they may change. The planes keep the yoke centered whatever happens to the feet. That is the design intent.", "g": 4, "n": 4, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163507", "kind": "act", "act": "click", "t": {"box": [290, 278, 370, 292]}, "html": "Click the assembly's <strong>Right Plane</strong>. The yoke slides to center.", "tip": "The plane names don't matter. Pick the two planes that match up.", "g": 4, "n": 5, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163516", "kind": "act", "act": "click", "t": {"ring": [702, 242, 10]}, "html": "Click <img class=\"ic\" src=\"img/swi_mates__coincident.png\" alt=\"\" width=\"20\" height=\"20\">Add/Finish Mate. You stay in the Mate command.", "g": 4, "n": 6, "gt": "Center the yoke: Right Plane to Right Plane"}, {"sec": "Mate the parts", "f": "as_scr_163532", "kind": "act", "act": "click", "t": {"ring": [1067, 427, 12]}, "html": "Click inside the <strong>M10 X 1.25 tapped hole</strong> of the yoke.", "g": 5, "n": 1, "gt": "Thread the thumbscrew into the yoke"}, {"sec": "Mate the parts", "f": "as_scr_163616", "kind": "act", "act": "click", "t": {"ring": [1505, 685, 9]}, "html": "Click the <strong>smooth</strong> part of the thumbscrew, not the threads.", "g": 5, "n": 2, "gt": "Thread the thumbscrew into the yoke"}, {"sec": "Mate the parts", "f": "as_scr_163621", "kind": "act", "act": "click", "t": {"ring": [96, 756, 10]}, "html": "The thumbscrew comes in upside down. Click <strong>Flip Mate Alignment</strong>.", "g": 5, "n": 3, "gt": "Thread the thumbscrew into the yoke"}, {"sec": "Mate the parts", "f": "as_scr_163625", "kind": "act", "act": "click", "t": {"ring": [1756, 724, 10]}, "html": "Click <img class=\"ic\" src=\"img/swi_mates__concentric.png\" alt=\"\" width=\"20\" height=\"20\">Add/Finish Mate.", "g": 5, "n": 4, "gt": "Thread the thumbscrew into the yoke"}, {"sec": "Mate the parts", "f": "as_scr_163653", "kind": "act", "act": "click", "t": {"box": [300, 497, 400, 511]}, "html": "Click the yoke's <strong>Front Plane</strong>.", "g": 6, "n": 1, "gt": "Center the yoke: Front Plane to Front Plane"}, {"sec": "Mate the parts", "f": "as_scr_163704", "kind": "act", "act": "click", "t": {"box": [290, 235, 370, 249]}, "html": "Click the assembly's <strong>Front Plane</strong>.", "g": 6, "n": 2, "gt": "Center the yoke: Front Plane to Front Plane"}, {"sec": "Mate the parts", "f": "as_scr_163714", "kind": "act", "act": "click", "t": {"ring": [762, 251, 10]}, "html": "It centers up. Click <img class=\"ic\" src=\"img/swi_mates__coincident.png\" alt=\"\" width=\"20\" height=\"20\">Add/Finish Mate.", "g": 6, "n": 3, "gt": "Center the yoke: Front Plane to Front Plane"}, {"sec": "Mate the parts", "f": "as_scr_163729", "kind": "act", "act": "click", "t": {"ring": [978, 527, 14]}, "html": "Click the <strong>bottom face</strong> of the thumbscrew.", "tip": "Rotate the view first so you can see under the yoke.", "g": 7, "n": 1, "gt": "Set the screw level with the top of the block"}, {"sec": "Mate the parts", "f": "as_scr_163739", "kind": "act", "act": "click", "t": {"ring": [1385, 645, 12]}, "html": "Click the flat <strong>top face</strong> of the V-block.", "g": 7, "n": 2, "gt": "Set the screw level with the top of the block"}, {"sec": "Mate the parts", "f": "as_scr_163752", "kind": "act", "act": "look", "t": {"box": [0, 190, 220, 260]}, "html": "The mate type is <img class=\"ic\" src=\"img/swi_mates__coincident.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Coincident</strong>.", "nocur": 1, "g": 7, "n": 3, "gt": "Set the screw level with the top of the block"}, {"sec": "Mate the parts", "f": "as_scr_163752", "kind": "act", "act": "click", "t": {"ring": [16, 231, 11]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 7, "n": 4, "gt": "Set the screw level with the top of the block"}, {"sec": "Mate the parts", "f": "as_scr_163857", "kind": "act", "act": "look", "t": {"box": [1100, 540, 1640, 1000]}, "html": "The yoke still clips through the block. It is narrower than the slots, so a Width mate centers its feet in them.", "nocur": 1, "g": 8, "n": 1, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164019", "kind": "act", "act": "click", "t": {"box": [150, 32, 186, 66]}, "html": "Click <img class=\"ic\" src=\"img/swi_assembly__mate.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mate</strong>.", "g": 8, "n": 2, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164019", "kind": "act", "act": "click", "t": {"box": [36, 284, 96, 298]}, "html": "Click the <strong>Advanced</strong> tab.", "g": 8, "n": 3, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164019", "kind": "act", "act": "click", "t": {"box": [8, 500, 80, 514]}, "html": "Click <img class=\"ic\" src=\"img/swi_mates__width.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Width</strong>.", "info": "Width asks for two pairs of faces. It centers the second pair between the first.", "g": 8, "n": 4, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164035", "kind": "act", "act": "click", "t": {"ring": [990, 712, 12]}, "html": "For Width selections 1, click the <strong>bottom face</strong> of the slot in the V-block.", "g": 8, "n": 5, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164044", "kind": "act", "act": "click", "t": {"ring": [1345, 467, 12]}, "html": "Click the <strong>top face</strong> of the same slot.", "tip": "Rotate the view to reach it.", "g": 8, "n": 6, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164049", "kind": "act", "act": "click", "t": {"box": [40, 448, 215, 462]}, "html": "Click in <strong>Width selections 2</strong>.", "g": 8, "n": 7, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164100", "kind": "act", "act": "click", "t": {"ring": [1216, 616, 12]}, "html": "Click the <strong>bottom face</strong> of the yoke's foot.", "g": 8, "n": 8, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164116", "kind": "act", "act": "click", "t": {"ring": [1067, 622, 12]}, "html": "Click the <strong>top face</strong> of the foot. The yoke slides into place.", "tip": "Rotate the view to reach it.", "g": 8, "n": 9, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164150", "kind": "act", "act": "look", "t": {"box": [1080, 220, 1520, 900]}, "html": "From the front, the foot floats in the middle of the slot. The DFM choices make sense.", "nocur": 1, "g": 8, "n": 10, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Mate the parts", "f": "as_scr_164150", "kind": "act", "act": "click", "t": {"ring": [16, 231, 11]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 8, "n": 11, "gt": "Seat the yoke in the slots with a Width mate"}, {"sec": "Set up the quiz cases", "f": "as_scr_164246", "kind": "act", "act": "look", "t": {"box": [560, 160, 1260, 1000]}, "html": "This is quiz case 1: everything centered and the screw level with the block. Open <strong>Evaluate</strong>, <img class=\"ic\" src=\"img/swi_tools__mass_properties.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Mass Properties</strong> and record the center of mass.", "nocur": 1, "g": 9, "n": 1, "gt": "Record case 1"}, {"sec": "Set up the quiz cases", "f": "as_scr_164246", "kind": "act", "act": "click", "t": {"ring": [13, 467, 9]}, "html": "Click the arrow beside <strong>Mates</strong> to open the folder.", "g": 10, "n": 1, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164255", "kind": "act", "act": "look", "t": {"box": [40, 526, 230, 540]}, "html": "Point at each mate. Its faces or planes light up. <strong>Coincident2</strong> is the Front Plane mate.", "g": 10, "n": 2, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164255", "kind": "act", "act": "rclick", "t": {"box": [40, 526, 230, 540]}, "html": "Right-click <strong>Coincident2</strong>.", "key": "Right-click", "kp": [330, 620], "g": 10, "n": 3, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164306", "kind": "act", "act": "click", "t": {"ring": [122, 476, 10]}, "html": "Click <strong>Edit Feature</strong>.", "g": 10, "n": 4, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164325", "kind": "act", "act": "click", "t": {"ring": [18, 671, 10]}, "html": "Click <img class=\"ic\" src=\"img/swi_mates__distance.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Distance</strong>.", "g": 10, "n": 5, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164333", "kind": "act", "act": "type", "t": {"box": [40, 632, 190, 648]}, "html": "Type <strong>20</strong>. The yoke moves back, toward -Z.", "key": "Type 20", "kp": [300, 600], "tip": "If it moves toward +Z, click Flip Dimension.", "g": 10, "n": 6, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164348", "kind": "act", "act": "click", "t": {"ring": [507, 513, 10]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\">.", "g": 10, "n": 7, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164359", "kind": "act", "act": "look", "t": {"box": [560, 160, 1260, 1000]}, "html": "Case 2 is done. Record the center of mass again.", "nocur": 1, "g": 10, "n": 8, "gt": "Case 2: move the yoke back 20"}, {"sec": "Set up the quiz cases", "f": "as_scr_164437", "kind": "act", "act": "click", "t": {"box": [130, 120, 172, 135]}, "html": "Click the <strong>Sketch</strong> tab.", "info": "You could model a 1 inch rod and mate it in. A sketch circle in the assembly is quicker. It has no mass, so it doesn't change the center of mass.", "g": 11, "n": 1, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164449", "kind": "act", "act": "click", "t": {"box": [14, 306, 90, 320]}, "html": "Click the assembly's <strong>Front Plane</strong>.", "g": 11, "n": 2, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164449", "kind": "act", "act": "click", "t": {"box": [4, 36, 50, 104]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Sketch</strong>. The view turns normal to the plane.", "g": 11, "n": 3, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164507", "kind": "act", "act": "click", "t": {"box": [152, 38, 176, 58]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__circle.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Circle</strong>.", "g": 11, "n": 4, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164516", "kind": "act", "act": "click", "t": {"ring": [1422, 407, 12]}, "html": "Click well off to the right for the center.", "g": 11, "n": 5, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164516", "kind": "act", "act": "click", "t": {"ring": [1544, 484, 12]}, "html": "Click again to finish the circle. Any size will do.", "g": 11, "n": 6, "gt": "Case 3: sketch a 1 inch rod"}, {"sec": "Set up the quiz cases", "f": "as_scr_164521", "kind": "act", "act": "click", "t": {"box": [56, 36, 108, 104]}, "html": "Click <img class=\"ic\" src=\"img/swi_relations_and_menus__smart_dimension.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Smart Dimension</strong>.", "g": 12, "n": 1, "gt": "Dimension the circle 1 inch"}, {"sec": "Set up the quiz cases", "f": "as_scr_164524", "kind": "act", "act": "click", "t": {"ring": [1578, 410, 12]}, "html": "Click the <strong>edge of the circle</strong>.", "g": 12, "n": 2, "gt": "Dimension the circle 1 inch"}, {"sec": "Set up the quiz cases", "f": "as_scr_164530", "kind": "act", "act": "click", "t": {"box": [1400, 192, 1470, 212]}, "html": "Click in the empty space above it to place the dimension.", "g": 12, "n": 3, "gt": "Dimension the circle 1 inch"}, {"sec": "Set up the quiz cases", "f": "as_scr_164554", "kind": "act", "act": "type", "t": {"box": [1480, 302, 1660, 316]}, "html": "Type <strong>1in</strong> and press Enter. It reads 25.40.", "key": "Type 1in, Enter", "kp": [1560, 380], "tip": "SolidWorks converts units for you, even in an MMGS part.", "g": 12, "n": 4, "gt": "Dimension the circle 1 inch"}, {"sec": "Set up the quiz cases", "f": "as_scr_164606", "kind": "act", "act": "type", "t": {"box": [1460, 340, 1660, 560]}, "html": "Press <strong>Esc</strong> twice.", "key": "Esc, Esc", "kp": [1560, 620], "p": [1555, 450], "g": 13, "n": 1, "gt": "Make the circle tangent to the left V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164606", "kind": "act", "act": "click", "t": {"ring": [1520, 411, 12]}, "html": "Click the <strong>circle</strong>.", "g": 13, "n": 2, "gt": "Make the circle tangent to the left V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164620", "kind": "act", "act": "ctrl", "t": {"ring": [800, 632, 12]}, "html": "Hold <strong>Ctrl</strong> and click the <strong>left V face</strong> of the block.", "key": "Ctrl+click", "kp": [640, 560], "g": 13, "n": 3, "gt": "Make the circle tangent to the left V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164626", "kind": "act", "act": "click", "t": {"box": [8, 546, 100, 561]}, "html": "Click <img class=\"ic\" src=\"img/swi_relations__tangent.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Tangent</strong>.", "g": 13, "n": 4, "gt": "Make the circle tangent to the left V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164635", "kind": "act", "act": "look", "t": {"box": [880, 560, 1120, 900]}, "html": "Press <strong>Esc</strong>. Drag the circle's center up and to the left. Don't let it snap to anything.", "g": 13, "n": 5, "gt": "Make the circle tangent to the left V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164640", "kind": "act", "act": "click", "t": {"ring": [829, 428, 12]}, "html": "Click the <strong>circle</strong>.", "g": 14, "n": 1, "gt": "Make it tangent to the right V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164703", "kind": "act", "act": "ctrl", "t": {"ring": [978, 632, 12]}, "html": "Hold <strong>Ctrl</strong> and click the <strong>right V face</strong>.", "key": "Ctrl+click", "kp": [1120, 560], "g": 14, "n": 2, "gt": "Make it tangent to the right V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164712", "kind": "act", "act": "click", "t": {"box": [8, 546, 100, 561]}, "html": "Click <img class=\"ic\" src=\"img/swi_relations__tangent.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Tangent</strong>. The sketch is fully defined.", "g": 14, "n": 3, "gt": "Make it tangent to the right V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164719", "kind": "act", "act": "click", "t": {"box": [4, 36, 50, 104]}, "html": "Click <img class=\"ic\" src=\"img/swi_sketch__sketch_or_exit_sketch.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Exit Sketch</strong>.", "g": 14, "n": 4, "gt": "Make it tangent to the right V face"}, {"sec": "Set up the quiz cases", "f": "as_scr_164821", "kind": "act", "act": "rclick", "t": {"box": [40, 549, 230, 562]}, "html": "Right-click <strong>Coincident3</strong>, the screw-to-block mate.", "key": "Right-click", "kp": [330, 640], "g": 15, "n": 1, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164823", "kind": "act", "act": "click", "t": {"ring": [189, 491, 10]}, "html": "Click <strong>Edit Feature</strong>.", "g": 15, "n": 2, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164843", "kind": "act", "act": "rclick", "t": {"box": [40, 353, 200, 367]}, "html": "In Mate Selections, right-click the V-block face.", "key": "Right-click", "kp": [330, 420], "g": 15, "n": 3, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164848", "kind": "act", "act": "click", "t": {"box": [200, 393, 262, 407]}, "html": "Click <strong>Delete</strong>.", "g": 15, "n": 4, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164852", "kind": "act", "act": "click", "t": {"ring": [967, 582, 12]}, "html": "Click the <strong>circle</strong>. The Coincident mate can't solve, and that's okay.", "g": 15, "n": 5, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164857", "kind": "act", "act": "click", "t": {"box": [8, 537, 100, 551]}, "html": "Click <img class=\"ic\" src=\"img/swi_mates__tangent.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Tangent</strong>. The screw comes down onto the rod.", "g": 15, "n": 6, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164904", "kind": "act", "act": "click", "t": {"ring": [389, 484, 10]}, "html": "Click Add/Finish Mate.", "g": 15, "n": 7, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164917", "kind": "act", "act": "click", "t": {"ring": [16, 231, 11]}, "html": "Click the green check <img class=\"ic\" src=\"img/swi_standard__ok.png\" alt=\"\" width=\"20\" height=\"20\"> to close the Mate command.", "g": 15, "n": 8, "gt": "Case 3: clamp the rod with the screw"}, {"sec": "Set up the quiz cases", "f": "as_scr_164929", "kind": "act", "act": "click", "t": {"box": [320, 42, 395, 57]}, "html": "On the Evaluate tab, click <img class=\"ic\" src=\"img/swi_tools__measure.png\" alt=\"\" width=\"20\" height=\"20\"><strong>Measure</strong>.", "g": 16, "n": 1, "gt": "Measure and record case 3"}, {"sec": "Set up the quiz cases", "f": "as_scr_164948", "kind": "act", "act": "look", "t": {"box": [1260, 360, 1690, 520]}, "html": "Click the top face of the V-block and the bottom face of the screw. Record the <strong>Normal Distance</strong> and the center of mass.", "check": "Your answers for all three cases go in the quiz <strong>A1 V-Block Series: Assembly</strong>.", "g": 16, "n": 2, "gt": "Measure and record case 3"}];
+const CHECK = null;   // STEP Check URL for the Check your part button (Dec 15), or null
+const DWG = null;   // the part drawing for the Drawing button, or null
+// Notes (Hint, Pro tip, Try it, In case it didn't work, checks, info) pop up as their own step, a card over the
+// dimmed screenshot with any figure shown in full, so the stage never moves up and down. All steps keeps them inline.
+const NOTE_KEYS = ['info', 'hint', 'pro', 'tryit', 'check', 'tip'];  // a check comes before its In case it didn't work (Marty, Dec 9)
+const NOTE_LABEL = {info: 'Note', hint: 'Hint', pro: 'Pro tip', tryit: 'Try it', tip: "In case it didn't work", check: 'Check'};
+const NOTE_CLS = {info: 'info', hint: 'hnote', pro: 'pro', tryit: 'pro', tip: 'tip', check: 'chk'};
+const openFigs = h => h.replace(/<details class="tipd"><summary>[^<]*<\/summary>(<img[^>]*>)<\/details>/g, '$1');
+const S = [];
+S0.forEach((s, i0) => {
+  const c = Object.assign({}, s, {i0}); NOTE_KEYS.forEach(k => delete c[k]); S.push(c);
+  const ks = NOTE_KEYS.filter(k => s[k]);
+  // a note that opens with its own label in bold ("In case it didn't work", "Measurement check") uses that as the card label, once
+  const parts = ks.map(k => { let l = NOTE_LABEL[k], h = s[k]; const m = h.match(/^\s*<strong>([^<]{1,40})<\/strong>\s*/);
+    if (m && m[1].toLowerCase().endsWith(l.toLowerCase())) { l = m[1]; h = h.slice(m[0].length); } return [k, l, h]; });
+  if (ks.length) S.push({i0, sec: s.sec, g: s.g, gt: s.gt, kind: 'note', f: s.kind === 'html' ? null : s.f, aspect: s.aspect,
+    html: `<strong>${parts[0][1]}</strong>` + (ks.length > 1 ? ` and ${ks.length - 1} more` : ''),
+    card: parts.map(([k, l, h]) => `<div class="nc-${NOTE_CLS[k]}"><p class="nc-l">${l}</p><div class="nc-t">${openFigs(h)}</div></div>`).join('')});
+});
+const N = S.length, $ = id => document.getElementById(id);
+// Steps and sub-steps (Marty, Dec 10): a numbered step is one logical action; Next goes one sub-step (click) at a time
+const NG = Math.max(1, ...S.map(s => s.g || 0)), CNT = {}, FIRST = {};
+S0.forEach(s => { CNT[s.g] = Math.max(CNT[s.g] || 0, s.n || 0); });
+S.forEach((s, i) => { if (FIRST[s.g] == null) FIRST[s.g] = i; });
+const subOf = st => st.kind === 'note' ? '' : `${st.n}/${CNT[st.g]}`;
+const stage = $('stage'), RM = matchMedia('(prefers-reduced-motion: reduce)');
+let cur = 0, busy = 0, figs = {}, cam = null, curFig = null;
+
+function layer(k) {
+  if (figs[k]) return figs[k];
+  const F = FIG[k], d = document.createElement('div');
+  d.className = 'fig';
+  d.innerHTML = `<img src="img/${k}.png" alt=""><svg viewBox="0 0 ${F.w} ${F.h}" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+  stage.insertBefore(d, $('panel')); return figs[k] = d;
+}
+const cursor = document.createElement('div');
+cursor.className = 'cur off';
+cursor.innerHTML = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+stage.appendChild(cursor);
+
+const tgt = st => typeof st.t === 'object' ? st.t : FIG[st.f].t[st.t];
+const badgeNo = st => st.n ?? null;
+const center = t => t.box ? [(t.box[0]+t.box[2])/2, (t.box[1]+t.box[3])/2] : [t.ring[0], t.ring[1]];
+const anchor = t => t.box ? [t.box[2], t.box[1]] : [t.ring[0], t.ring[1] - t.ring[2]];
+const clickPt = st => st.p || center(tgt(st));
+function bez(a) { const [x1,y1,x2,y2,bend] = a, L = Math.hypot(x2-x1, y2-y1), nx = -(y2-y1)/L, ny = (x2-x1)/L;
+  return [x1, y1, (x1+x2)/2 + nx*bend*L, (y1+y2)/2 + ny*bend*L, x2, y2]; }
+const qpt = (b, t) => [(1-t)**2*b[0] + 2*(1-t)*t*b[2] + t*t*b[4], (1-t)**2*b[1] + 2*(1-t)*t*b[3] + t*t*b[5]];
+// a wheel or drag pill sits beside its arc, on the convex side, so it reads as naming the drag, not the target (Marty, Dec 9)
+const arcPill = st => { const q = bez(st.arc), m = qpt(q, .5), c = [(q[0] + q[4]) / 2, (q[1] + q[5]) / 2], d = Math.hypot(m[0] - c[0], m[1] - c[1]) || 1;
+  return [m[0] + (m[0] - c[0]) / d * 78, m[1] + (m[1] - c[1]) / d * 26]; };
+const keyPos = st => { if (st.kp) return st.kp; if (st.arc && (st.act === 'wheel' || st.act === 'drag')) return arcPill(st); const t = tgt(st); return t.box ? [t.box[2] + 44, t.box[1] - 16] : [t.ring[0], t.ring[1] - t.ring[2] - 34]; };
+function arcHead(q, hs = 26, g = '') { const [x, y] = qpt(q, 1), [bx, by] = qpt(q, .9), a = Math.atan2(y - by, x - bx), w = 150 * Math.PI / 180;
+  return `<polygon class="vhead${g}" points="${[[x, y], [x + hs*Math.cos(a+w), y + hs*Math.sin(a+w)], [x + hs*Math.cos(a-w), y + hs*Math.sin(a-w)]].map(v => v.join(',')).join(' ')}"/>`; }
+const arcSvg = (q, head = true, g = '') => (g ? `<circle class="vdot" cx="${q[0]}" cy="${q[1]}" r="7"/>` : '') + `<path class="varcw" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/><path class="varc${g}" d="M${q[0]} ${q[1]} Q${q[2]} ${q[3]} ${q[4]} ${q[5]}"/>` + (head ? arcHead(q, 26, g) : '');
+const gcls = st => (st.act === 'drag' || st.act === 'look') ? ' g' : '';   // a look step with an arc shows a part moving on its own (Marty, Dec 18)
+function shape(t, cls) { if (t.box) { const [a,b,c,d] = t.box; return `<rect class="${cls}" x="${a-3}" y="${b-3}" width="${c-a+6}" height="${d-b+6}" rx="3"/>`; }
+  const [x,y,r] = t.ring; return `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`; }
+
+// Camera: explainers fit the stage. Screenshots show at full size (or fitted if they are small) and pan to the action.
+function camFor(i) {
+  const st = S[i], F = FIG[st.f], W = stage.clientWidth, H = stage.clientHeight, pad = 14;
+  const fit = Math.min((W - 2*pad) / F.w, (H - 2*pad) / F.h);
+  return {k: st.f, s: Math.min(fit, 2), x: (W - F.w*Math.min(fit, 2))/2, y: (H - F.h*Math.min(fit, 2))/2};
+  const pts = [], t = tgt(st);
+  if (t.box) pts.push([t.box[0], t.box[1]], [t.box[2], t.box[3]]); else pts.push([t.ring[0]-t.ring[2], t.ring[1]-t.ring[2]], [t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]]);
+  pts.push(clickPt(st)); if (st.key) pts.push(keyPos(st));
+  if (st.arc) { const q = bez(st.arc); for (let u = 0; u <= 1; u += .25) pts.push(qpt(q, u)); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs) + 60, bh = Math.max(...ys) - Math.min(...ys) + 60;
+  let s = fit >= 1 ? Math.min(fit, 2) : Math.max(fit, Math.min(W >= 700 ? 1 : 0.8, (W - 2*pad) / bw, (H - 2*pad) / bh));
+  const fx = (Math.min(...xs) + Math.max(...xs)) / 2, fy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const ax = (dim, size, f) => size * s <= dim - 2*pad ? (dim - size*s) / 2 : Math.min(pad, Math.max(dim - pad - size*s, dim/2 - f*s));
+  return {k: st.f, s, x: ax(W, F.w, fx), y: ax(H, F.h, fy)};
+}
+function applyCam(c) { cam = c; const F = FIG[c.k];
+  Object.assign(layer(c.k).style, {left: c.x+'px', top: c.y+'px', width: F.w*c.s+'px', height: F.h*c.s+'px'});
+  if (curFig) setCursor(...curFig); }
+function tweenCam(to, ms) {
+  if (RM.matches || !cam || cam.k !== to.k) { applyCam(to); return Promise.resolve(); }
+  const from = {...cam}, t0 = performance.now(), run = busy;
+  if (Math.abs(from.x-to.x) + Math.abs(from.y-to.y) + Math.abs(from.s-to.s)*500 < 2) { applyCam(to); return Promise.resolve(); }
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    applyCam({k: to.k, s: from.s + (to.s-from.s)*u, x: from.x + (to.x-from.x)*u, y: from.y + (to.y-from.y)*u}); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+const toStage = (x, y) => [cam.x + x*cam.s, cam.y + y*cam.s];
+const toFig = (x, y) => [(x - cam.x) / cam.s, (y - cam.y) / cam.s];
+function setCursor(x, y) { curFig = [x, y]; const [sx, sy] = toStage(x, y); cursor.style.transform = `translate(${sx-3}px,${sy-3}px)`; }
+function mark(k, cls, x, y, text) { const F = FIG[k], e = document.createElement('div'); e.className = cls;
+  e.style.left = x / F.w * 100 + '%'; e.style.top = y / F.h * 100 + '%'; if (text != null) e.textContent = text; layer(k).appendChild(e); return e; }
+function clearMarks() { stage.querySelectorAll('.badge,.pill,.ripple,.loupe,.lead').forEach(e => e.remove()); for (const k in figs) figs[k].querySelector('svg').innerHTML = ''; }
+const wait = ms => new Promise(r => setTimeout(r, RM.matches ? 0 : ms));
+function glide(to) {
+  if (RM.matches || !curFig) { setCursor(...to); return Promise.resolve(); }
+  const from = curFig.slice(), t0 = performance.now(), run = busy;
+  const ms = Math.min(900, 380 + Math.hypot(to[0]-from[0], to[1]-from[1]) * cam.s * 0.9);
+  return new Promise(res => { const f = now => { if (run !== busy) return res(); let u = Math.min(1, (now - t0) / ms); u = u < .5 ? 2*u*u : 1 - (-2*u + 2)**2 / 2;
+    setCursor(from[0] + (to[0]-from[0])*u, from[1] + (to[1]-from[1])*u); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+}
+async function press(k, x, y) { cursor.classList.add('press'); if (!RM.matches) mark(k, 'ripple', x, y); await wait(140); cursor.classList.remove('press'); }
+function ghosts(i) { const k = S[i].f; for (let j = i - 1; j >= 0 && S[j].f === k && S[j].g === S[i].g; j--) { const o = S[j]; if (o.kind === 'act' && badgeNo(o) != null) mark(k, 'badge done', ...anchor(tgt(o)), badgeNo(o)); } }
+function badge(i) { const st = S[i]; mark(st.f, 'badge', ...anchor(tgt(st)), badgeNo(st) ?? ''); dodge(); }
+// On small screens the badges and pills keep their size while the screenshot shrinks, so a key pill can land on
+// a step badge (Marty, Dec 10). Nudge each pill clear of every badge, up first, down if there is no room.
+function dodge() {
+  const sr = stage.getBoundingClientRect(), bs = [...stage.querySelectorAll('.badge')].map(b => b.getBoundingClientRect());
+  stage.querySelectorAll('.pill').forEach(p => {
+    p.style.marginTop = '0px'; p.style.marginLeft = '0px';
+    for (let k = 0; k < 6; k++) {
+      const r = p.getBoundingClientRect(), b = bs.find(b => r.left < b.right + 3 && r.right > b.left - 3 && r.top < b.bottom + 3 && r.bottom > b.top - 3);
+      if (!b) break;
+      const up = b.top - 4 - r.bottom, down = b.bottom + 4 - r.top, dy = r.top + up > sr.top + 2 ? up : down;
+      p.style.marginTop = (parseFloat(p.style.marginTop) + dy) + 'px';
+    }
+  });
+}
+
+
+// Step text card (Marty, Dec 9): on screenshot steps the directions sit in a white card on the stage,
+// placed near the action but clear of the target, the cursor, the pill and the arc. The magnifier then avoids the card.
+const POPTEXT = true;   // Marty approved Dec 9: step text in a white card like the note cards
+const ACTPLATES = new Set(S.filter(s => s.kind === 'act').map(s => s.f));   // screenshots, not pictures or drawings
+const usePop = st => POPTEXT && innerWidth > 640 && st.f && (st.kind === 'act' || (st.kind === 'ex' && ACTPLATES.has(st.f)));
+function placePop(i, c) {
+  const st = S[i], sp = $('sp'), W = stage.clientWidth, H = stage.clientHeight;
+  $('stepView').querySelector('.now').classList.toggle('pop', usePop(st));
+  if (!usePop(st)) { sp.classList.remove('on'); return; }
+  sp.innerHTML = `<div><p class="nc-l">Step ${st.g} of ${NG}: ${st.gt}<span class="ss">${subOf(st)}</span></p><div class="nc-t">${st.html}</div></div>`;
+  sp.style.width = Math.round(Math.min(440, W * .46)) + 'px'; sp.style.left = '-9999px'; sp.style.top = '0px'; sp.classList.add('on');
+  const PW = sp.offsetWidth, PH = sp.offsetHeight, M = 12, P = (x, y) => [c.x + x * c.s, c.y + y * c.s];
+  const obs = [];
+  if (st.kind === 'act') {
+    const t = tgt(st), b = t.box || [t.ring[0] - t.ring[2], t.ring[1] - t.ring[2], t.ring[0] + t.ring[2], t.ring[1] + t.ring[2]];
+    const [a0, b0] = P(b[0], b[1]), [a1, b1] = P(b[2], b[3]); obs.push([a0 - 28, b0 - 28, a1 + 28, b1 + 28]);
+    if (st.act !== 'look') { const [x, y] = P(...clickPt(st)); obs.push([x - 10, y - 10, x + 40, y + 46]); }
+    if (st.key) { const [x, y] = P(...keyPos(st)); obs.push([x - 90, y - 24, x + 90, y + 24]); }
+    if (st.arc) { const q = bez(st.arc), xs = [q[0], q[2], q[4]], ys = [q[1], q[3], q[5]], [x0, y0] = P(Math.min(...xs), Math.min(...ys)), [x1, y1] = P(Math.max(...xs), Math.max(...ys)); obs.push([x0 - 30, y0 - 30, x1 + 30, y1 + 30]); }
+  }
+  const hit = (x, y) => obs.some(([a, b, cc, d]) => x < cc && x + PW > a && y < d && y + PH > b);
+  // stay in the graphics area when it can: off the ribbon (top 13 %) and the FeatureManager or PropertyManager (left 22 %)
+  const GX = W * .22 + M, GY = H * .13 + M;
+  const cands = [[W - PW - M, H - PH - M], [GX, H - PH - M], [(GX + W - PW) / 2, H - PH - M], [W - PW - M, GY], [GX, GY], [(GX + W - PW) / 2, GY],
+                 [W - PW - M, (H - PH) / 2], [GX, (H - PH) / 2], [M, H - PH - M], [M, M]];
+  const inUI = ([x, y]) => x < GX - 1 || y < GY - 1;
+  let pos = cands[0];
+  if (obs.length) {
+    const [ox0, oy0, ox1, oy1] = obs[0], tx = (ox0 + ox1) / 2, ty = (oy0 + oy1) / 2, d = ([x, y]) => Math.hypot(x + PW / 2 - tx, y + PH / 2 - ty);
+    const free = cands.filter(([x, y]) => !hit(x, y)), best = free.filter(c => !inUI(c)).sort((u, v) => d(u) - d(v))[0] || free.sort((u, v) => d(u) - d(v))[0];
+    if (best) pos = best;
+  }
+  sp.style.left = Math.round(pos[0]) + 'px'; sp.style.top = Math.round(pos[1]) + 'px';
+}
+
+// Magnifier: when a target would be too small to read on this screen (phones, or tiny icons like the
+// chamfer type buttons), show it enlarged in an inset beside it, with a dashed leader to the real spot.
+const CUR_SVG = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15 L17 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function loupe(i) {
+  const st = S[i]; if (st.kind !== 'act' || st.act === 'wheel' || st.act === 'drag' || st.nocur) return;
+  const t = tgt(st), F = FIG[st.f], s = cam.s;
+  let [bx0, by0, bx1, by1] = t.box || [t.ring[0]-t.ring[2], t.ring[1]-t.ring[2], t.ring[0]+t.ring[2], t.ring[1]+t.ring[2]];
+  const bw = bx1 - bx0, bh = by1 - by0;
+  if (Math.max(bw, bh) * s >= 48 && !(Math.min(bw, bh) * s < 9 && Math.max(bw, bh) < 400)) return;
+  const W = stage.clientWidth, H = stage.clientHeight, LW = Math.round(Math.min(300, W * .58)), LH = Math.round(LW * .6);
+  const m = Math.min(2.2, Math.max(s * 2.2, Math.min(.62 * LW / bw, .62 * LH / bh)));
+  const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, [sx, sy] = toStage(cx, cy), right = sx < W / 2;
+  let lx = right ? sx + bw * s / 2 + 36 : sx - bw * s / 2 - 36 - LW;
+  lx = Math.max(6, Math.min(W - LW - 6, lx));
+  // keep the inset off any key pill and off the target itself
+  const sr = stage.getBoundingClientRect(), pills = [...stage.querySelectorAll('.pill')].map(p => { const r = p.getBoundingClientRect(); return [r.left-sr.left, r.top-sr.top, r.right-sr.left, r.bottom-sr.top]; });
+  pills.push([sx - bw*s/2 - 4, sy - bh*s/2 - 4, sx + bw*s/2 + 4, sy + bh*s/2 + 4]);
+  const spe = $('sp'); if (spe.classList.contains('on')) { const r = spe.getBoundingClientRect(); pills.push([r.left-sr.left-6, r.top-sr.top-6, r.right-sr.left+6, r.bottom-sr.top+6]); }
+  const hit = (x, y) => pills.some(([a, b, c, d]) => x < c && x + LW > a && y < d && y + LH > b);
+  let ly = Math.max(6, Math.min(H - LH - 6, sy - LH / 2));
+  // blocked: take the free spot nearest the target, even over the FeatureManager or PropertyManager (Marty, Dec 10)
+  if (hit(lx, ly)) { const gap = 24, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    const xs = [lx, sx - LW / 2, sx + bw*s/2 + gap, sx - bw*s/2 - gap - LW, 6, W - LW - 6], ys = [ly, sy + bh*s/2 + gap, sy - bh*s/2 - gap - LH, (H - LH) / 2, 6, H - LH - 6];
+    const dist = ([x, y]) => Math.hypot(x + LW/2 - sx, y + LH/2 - sy);
+    const c = xs.flatMap(x => ys.map(y => [cl(x, 6, W - LW - 6), cl(y, 6, H - LH - 6)])).filter(([x, y]) => !hit(x, y)).sort((a, b) => dist(a) - dist(b))[0];
+    if (c) [lx, ly] = c; }
+  const d = document.createElement('div'); d.className = 'loupe';
+  Object.assign(d.style, {left: lx+'px', top: ly+'px', width: LW+'px', height: LH+'px', backgroundImage: `url(img/${st.f}.png)`,
+    backgroundSize: `${F.w*m}px ${F.h*m}px`, backgroundPosition: `${LW/2 - cx*m}px ${LH/2 - cy*m}px`});
+  const o = document.createElement('div'); o.className = 'lo' + (t.ring ? ' r' : '');
+  Object.assign(o.style, {left: (LW/2 + (bx0-cx)*m - 4)+'px', top: (LH/2 + (by0-cy)*m - 4)+'px', width: (bw*m + 8)+'px', height: (bh*m + 8)+'px'});
+  d.appendChild(o);
+  if (st.act !== 'look') { const c = document.createElement('div'); c.className = 'lcur'; c.innerHTML = CUR_SVG; const [px, py] = clickPt(st);
+    Object.assign(c.style, {left: (LW/2 + (px-cx)*m - 4)+'px', top: (LH/2 + (py-cy)*m - 4)+'px'}); d.appendChild(c); }
+  stage.appendChild(d);
+  const ex = lx > sx ? lx : lx + LW, ey = ly + LH / 2, tx = sx + (lx > sx ? 1 : -1) * bw * s / 2;
+  stage.insertAdjacentHTML('beforeend', `<svg class="lead" aria-hidden="true"><line x1="${ex}" y1="${ey}" x2="${tx}" y2="${sy}"/></svg>`);
+}
+
+// on-screen text for step i
+const notesHtml = st => (st.info ? `<p class="info">${st.info}</p>` : '') + (st.hint ? `<p class="hnote"><strong>Hint</strong> ${st.hint}</p>` : '') + (st.pro ? `<p class="pro"><strong>Pro tip</strong> ${st.pro}</p>` : '') + (st.tryit ? `<p class="pro"><strong>Try it</strong> ${st.tryit}</p>` : '') + (st.check ? `<p class="chk">${st.check}</p>` : '') + (st.tip ? `<p class="tip">${/^\s*<strong>In case it didn't work<\/strong>/.test(st.tip) ? '' : "<strong>In case it didn't work</strong> "}${st.tip}</p>` : '');
+function setText(i) {
+  const st = S[i];
+  stage.style.height = st.aspect ? Math.max(260, Math.min(stage.clientWidth / eval(st.aspect), innerHeight - 190)) + 'px' : '';
+  $('num').textContent = `${st.g}/${NG}`;
+  $('txt').innerHTML = (st.kind === 'note' || CNT[st.g] < 2 ? '' : `<span class="ss">${subOf(st)}</span>`) + (st.html || (st.gt ? `<strong>${st.gt}</strong>` : ''));   // a figure that labels itself shows only the step title
+  if (st.kind === 'note') { const d = document.createElement('div'); d.innerHTML = st.card; $('live').textContent = d.textContent; }
+  $('notes').innerHTML = notesHtml(st);
+  $('secName').textContent = st.sec;
+  $('progBar').style.width = (i + 1) / N * 100 + '%';
+  prog.setAttribute('aria-valuenow', st.g); prog.setAttribute('aria-valuetext', `Step ${st.g} of ${NG}: ${(st.gt || '').replace(/<[^>]+>/g, '')}`);
+  stage.setAttribute('aria-label', st.kind === 'html' ? 'Table: ' + st.head.join(', ') : st.kind === 'note' ? $('txt').textContent : FIG[st.f].alt);
+  $('live').textContent = `Step ${st.g} of ${NG}, ${st.gt}` + (subOf(st) ? `, part ${st.n} of ${CNT[st.g]}. ` : '. ') + st.html.replace(/<[^>]+>/g, '');
+  save(i);
+  $('back').disabled = i <= 0; $('next').textContent = i >= N-1 ? 'Done' : 'Next'; $('next').disabled = i >= N-1;
+  $('again').disabled = st.kind !== 'act';
+}
+function showFig(k) {
+  const was = cam && cam.k;
+  for (const f in figs) figs[f].classList.toggle('on', f === k);
+  if (k) layer(k).classList.add('on');
+  return was !== k && curFig && cam ? toStage(...curFig) : null;
+}
+function showPanel(st) {
+  const p = $('panel');
+  p.classList.toggle('nc', st.kind === 'note');
+  if (st.kind === 'note') { p.innerHTML = st.card; p.classList.add('on'); p.scrollTop = 0;
+    const cap = () => p.querySelectorAll('img.tipfig').forEach(im => im.style.maxHeight = Math.max(160, stage.clientHeight - 44 - 32 - (p.scrollHeight - im.offsetHeight) + 0) + 'px');
+    p.querySelectorAll('img.tipfig').forEach(im => im.complete ? cap() : im.addEventListener('load', cap, {once: true})); cap(); return; }
+  if (st.kind !== 'html') { p.classList.remove('on'); return; }
+  p.innerHTML = `<p>${st.html}</p><table><thead><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  p.classList.add('on');
+}
+
+async function play(i) {
+  const run = ++busy, st = S[i];
+  cur = i; setText(i); chkMark(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  const k = st.f, sp = showFig(k), c = camFor(i);
+  placePop(i, c);
+  if (st.kind === 'ex' || st.kind === 'note') { applyCam(c); cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur);
+  if (sp) { applyCam(c); setCursor(...toFig(...sp)); }
+  if (!curFig) { applyCam(c); setCursor(...toFig(stage.clientWidth * .7, stage.clientHeight * .8)); }
+  await tweenCam(c, 450); if (run !== busy) return;
+  if (sp) await wait(150);
+  ghosts(i);
+  const svg = layer(k).querySelector('svg'), t = tgt(st);
+  const pill = st.key ? mark(k, 'pill', ...keyPos(st), st.key) : null;
+  if (st.act === 'wheel' || st.act === 'drag' || (st.act === 'look' && st.arc)) {
+    const q = bez(st.arc), g = gcls(st);
+    if (st.act !== 'look') { await glide([q[0], q[1]]); if (run !== busy) return; }
+    if (pill) pill.classList.add('on'); svg.innerHTML = arcSvg(q, false, g);
+    const arcs = svg.querySelectorAll('path'), t0 = performance.now(), T = RM.matches ? 1 : 1300;
+    arcs.forEach(a => { const L = a.getTotalLength(); a.style.strokeDasharray = L; a.style.strokeDashoffset = L; });
+    await new Promise(res => { const f = now => { if (run !== busy) return res(); const u = Math.min(1, (now - t0) / T);
+      arcs.forEach(a => { a.style.strokeDashoffset = a.getTotalLength() * (1 - u); }); if (st.act !== 'look') setCursor(...qpt(q, u)); u < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+    if (run !== busy) return;
+    svg.insertAdjacentHTML('beforeend', arcHead(q, 26, g)); await wait(250);
+    svg.insertAdjacentHTML('beforeend', shape(t, 'hl in'));
+  } else if (st.act === 'look') {
+    await wait(100); svg.innerHTML = shape(t, 'hl in');
+  } else {
+    await glide(clickPt(st)); if (run !== busy) return;
+    if (pill) { pill.classList.add('on'); await wait(st.act === 'ctrl' || st.act === 'rclick' ? 450 : 250); }
+    if (st.act !== 'hover') await press(k, ...clickPt(st));   // hover: the cursor moves there but does not click
+    svg.innerHTML = shape(t, 'hl in');
+  }
+  if (run !== busy) return;
+  badge(i); loupe(i);
+}
+function jump(i) { // no animation: Back, the step list, resizes
+  busy++; cur = i; const st = S[i]; setText(i); chkMark(i); clearMarks(); showPanel(st);
+  if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
+  showFig(st.f); applyCam(camFor(i)); placePop(i, cam);
+  if (st.kind === 'ex' || st.kind === 'note') { cursor.classList.add('off'); return; }
+  cursor.classList.toggle('off', !!st.nocur); ghosts(i);
+  const svg = layer(st.f).querySelector('svg');
+  svg.innerHTML = (st.arc ? arcSvg(bez(st.arc), true, gcls(st)) : '') + shape(tgt(st), 'hl'); badge(i);
+  if (st.key) mark(st.f, 'pill on', ...keyPos(st), st.key);
+  dodge(); loupe(i);
+  if (st.act !== 'look') setCursor(...(st.arc ? [st.arc[2], st.arc[3]] : clickPt(st))); else if (!curFig) setCursor(...toFig(stage.clientWidth*.7, stage.clientHeight*.8));
+}
+
+function next() { if (cur < N-1) play(cur + 1); }
+function back() { if (cur > 0) jump(cur - 1); }
+function nextStep() { const g = S[cur].g; if (g < NG) play(FIRST[g + 1]); }
+function backStep() { const g = S[cur].g; jump(cur > FIRST[g] ? FIRST[g] : FIRST[Math.max(1, g - 1)]); }
+$('next').addEventListener('click', next);
+$('back').addEventListener('click', back);
+stage.addEventListener('click', e => { if (!e.target.closest('.panel')) next(); });
+$('again').addEventListener('click', () => { const i = cur; if (S[i].kind !== 'act') return;
+  if (i > 0 && S[i-1].f === S[i].f && S[i-1].kind === 'act') jump(i - 1); play(i); });
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || dvIsOpen()) return;
+  if ((e.key === 'd' || e.key === 'D') && DWG) { e.preventDefault(); dvOpen(); return; }
+  if ((e.key === 'c' || e.key === 'C') && CHECK && !e.ctrlKey && !e.metaKey) { e.preventDefault(); window.open(CHECK, '_blank', 'noopener'); return; }
+  if ($('allView').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? nextStep() : next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? backStep() : back(); }
+  else if (e.key === 'r' || e.key === 'R') $('again').click();
+});
+// Full screen: shown only where the browser allows it (not iPhone Safari, not an iframe without allowfullscreen)
+const card = document.querySelector('.card'), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+  $('fs').hidden = false;
+  const fsToggle = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (card.requestFullscreen || card.webkitRequestFullscreen).call(card); } catch (e) {} };
+  $('fs').addEventListener('click', fsToggle);
+  const fsSync = () => { const on = !!fsEl(); $('fs').textContent = on ? 'Exit full screen' : 'Full screen'; $('fs').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); };
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.altKey && !e.ctrlKey && !e.metaKey && !dvIsOpen() && !$('allView').classList.contains('on')) fsToggle(); });
+}
+const syncRM = () => { $('again').hidden = RM.matches; }; syncRM();
+try { RM.addEventListener('change', syncRM); } catch (e) {}
+
+// Remember the step in this browser so a student can pick up where they left off. Storage can be blocked
+// (private windows, some Safari settings inside Canvas), so every read and write is guarded.
+// Progress bar jump (Marty, Dec 11): the bar is split into the numbered steps (white ticks). Click or drag it and the player
+// lands on the first sub-step of the step under the pointer. Focused, it works as a slider: arrows, Page keys, Home, End.
+const prog = $('prog'), ptip = $('ptip'), END = g => g < NG ? FIRST[g + 1] : N;
+prog.setAttribute('aria-valuemax', NG);
+for (let g = 2; g <= NG; g++) if (FIRST[g] != null) prog.insertAdjacentHTML('beforeend', `<span class="tk" style="left:${FIRST[g] / N * 100}%"></span>`);
+const gAt = e => { const r = prog.getBoundingClientRect(), u = Math.min(.9999, Math.max(0, (e.clientX - r.left) / r.width)); return S[Math.floor(u * N)].g; };
+function showTip(g, e) { const r = prog.getBoundingClientRect(), x = e.clientX - r.left;
+  Object.assign($('progHov').style, {left: FIRST[g] / N * 100 + '%', width: (END(g) - FIRST[g]) / N * 100 + '%'});
+  ptip.textContent = `Step ${g} of ${NG}: ${(S[FIRST[g]].gt || '').replace(/<[^>]+>/g, '')}`; ptip.classList.add('on');
+  const w = ptip.offsetWidth / 2; ptip.style.left = Math.max(w + 4, Math.min(r.width - w - 4, x)) + 'px'; ptip.style.top = '-12px'; }   // above the bar, clear of the pointer (Marty, Dec 11)
+const hideTip = () => ptip.classList.remove('on');
+function goStep(g) { g = Math.max(1, Math.min(NG, g)); if (FIRST[g] != null && cur !== FIRST[g]) play(FIRST[g]); }
+prog.addEventListener('pointermove', e => showTip(gAt(e), e));
+prog.addEventListener('pointerleave', () => { if (!prog.classList.contains('drag')) hideTip(); });
+prog.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault();
+  try { prog.setPointerCapture(e.pointerId); } catch (x) {} prog.classList.add('drag'); showTip(gAt(e), e); });
+prog.addEventListener('pointerup', e => { if (!prog.classList.contains('drag')) return; prog.classList.remove('drag');
+  const g = gAt(e); if (e.pointerType !== 'mouse') hideTip(); goStep(g); });
+prog.addEventListener('pointercancel', () => { prog.classList.remove('drag'); hideTip(); });
+prog.addEventListener('click', e => e.stopPropagation());
+prog.addEventListener('keydown', e => { const g = S[cur].g, k = e.key;
+  const to = k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp' ? g + 1 : k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown' ? (cur > FIRST[g] ? g : g - 1) : k === 'Home' ? 1 : k === 'End' ? NG : null;
+  if (to == null) return; e.preventDefault(); e.stopPropagation(); goStep(to); });
+prog.addEventListener('blur', hideTip);
+
+const KEY = 'me1670-a1-vblock-assembly:' + location.pathname;
+function save(i) { try { localStorage.setItem(KEY, JSON.stringify({i, n: N, t: Date.now()})); } catch (e) {} }
+function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.n === N && v.i > 0 && v.i < N ? v.i : 0; } catch (e) { return 0; } }
+let lastW = 0;
+const ro = new ResizeObserver(() => { if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; jump(cur); } });
+ro.observe(stage);
+const startAt = load();
+jump(startAt);
+if (startAt) { $('resN').textContent = S[startAt].g; $('resume').hidden = false; }
+$('restart').addEventListener('click', () => { $('resume').hidden = true; jump(0); });
+
+// All steps: every figure in order, its marks numbered, its steps under it (also the static fallback)
+let out = '', sec = null, g = null, gno = null;
+const groups = []; S0.forEach((s, i) => { if (!g || g.f !== s.f || s.kind !== 'act' || g.kind !== 'act' || g.g !== s.g) groups.push(g = {f: s.f, kind: s.kind, sec: s.sec, g: s.g, gt: s.gt, steps: []}); g.steps.push(i); });
+groups.forEach(g => {
+  if (g.sec !== sec) { out += `<h2>${g.sec}</h2>`; sec = g.sec; }
+  if (g.g !== gno) { out += `<h3>Step ${g.g}. ${g.gt}</h3>`; gno = g.g; }
+  if (g.kind === 'html') { const st = S0[g.steps[0]]; out += `<figure><p>${st.html}</p><table class="panel-t"><tr>${st.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${st.table.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>${notesHtml(st)}</figure>`; return; }
+  const F = FIG[g.f];
+  let marks = '', pills = '';
+  if (g.kind === 'act') g.steps.forEach(i => { const st = S0[i], t = tgt(st), [ax, ay] = anchor(t), r = Math.max(F.w / 60, 11), n = badgeNo(st);
+    if (st.arc) marks += arcSvg(bez(st.arc), true, gcls(st));
+    marks += shape(t, 'hl') + (n != null ? `<circle cx="${ax}" cy="${ay}" r="${r}" fill="#b3261e" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${ax}" y="${ay}" fill="#fff" font-size="${r*1.15}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Roboto Flex, Arial">${n}</text>` : '');
+    if (st.key) { const [x, y] = keyPos(st); pills += `<div class="pill on" style="left:${x/F.w*100}%;top:${y/F.h*100}%">${st.key}</div>`; } });
+  const maxW = g.kind === 'ex' ? Math.min(F.w, 1060) : Math.min(F.w * 1.4, 1060);
+  out += `<figure><div class="pic" style="max-width:${maxW}px"><img src="img/${g.f}.png" alt="${F.alt.replace(/"/g, '&quot;')}" width="${F.w}" height="${F.h}" loading="lazy"><svg viewBox="0 0 ${F.w} ${F.h}" aria-hidden="true">${marks}</svg>${pills}</div>`
+    + (g.kind === 'ex' ? `<figcaption>${CNT[g.g] > 1 ? `<span class="ss">${S0[g.steps[0]].n}.</span> ` : ''}${S0[g.steps[0]].html}</figcaption>${notesHtml(S0[g.steps[0]])}` : `<ol>${g.steps.map(i => `<li${badgeNo(S0[i]) != null ? ` value="${badgeNo(S0[i])}"` : ''}>${S0[i].html}${S0[i].key ? ` <em>(${S0[i].key})</em>` : ''}${notesHtml(S0[i])}</li>`).join('')}</ol>`)
+    + '</figure>';
+});
+$('allView').innerHTML = out;
+
+// "Still blue? Drag it." demo: an under-defined rectangle stretches when its blue line is dragged; once the width
+// dimension is added it turns black and the same drag does nothing. Runs while any .dragdemo is on screen.
+const NS = 'http://www.w3.org/2000/svg';
+function buildDemo(svg) {
+  if (svg.dataset.built) return; svg.dataset.built = 1;
+  svg.innerHTML = `<text x="20" y="28" font-size="17" font-weight="700" fill="#1E2329" class="cap"></text><text x="20" y="49" font-size="14" fill="#5E6773" class="sub"></text>
+  <rect class="ghost" fill="none" stroke="#9AA0A8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line class="eL" stroke-width="3"/><line class="eB" stroke-width="3"/><line class="eT" stroke-width="3"/><line class="eR" stroke-width="3"/>
+  <g class="dimH" fill="#1E2329" font-size="15"><line x1="58" y1="190" x2="58" y2="110" stroke="#1E2329" stroke-width="1.2"/><text x="46" y="155" text-anchor="end">20</text></g>
+  <g class="dimW" fill="#1E2329" font-size="15"><line x1="80" y1="206" x2="240" y2="206" stroke="#1E2329" stroke-width="1.2"/><text x="160" y="224" text-anchor="middle">40</text></g>
+  <path d="M80 190 l9 0 M80 190 l0 -9" stroke="#d62828" stroke-width="2.5" fill="none"/><circle cx="80" cy="190" r="3" fill="#d62828"/>
+  <rect class="st" x="360" y="196" width="140" height="28" rx="4"/><text class="stt" x="430" y="215" text-anchor="middle" font-size="14" font-weight="700"></text>
+  <g class="pillg"><rect x="0" y="-13" width="56" height="26" rx="13" fill="#6A3D9A" stroke="#fff" stroke-width="2"/><text x="28" y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Drag</text></g>
+  <path class="cur" d="M0 0 L0 21 L5 16.5 L8.5 24 L12 22.5 L8.6 15 L15 15 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
+const set = (el, a) => { for (const k in a) el.setAttribute(k, a[k]); };
+function frame(svg, t) {
+  const q = s => svg.querySelector(s), T = 7, u = (t % T) / T, A = u < .5, v = A ? u / .5 : (u - .5) / .5;
+  const ease = x => .5 - .5 * Math.cos(Math.PI * 2 * x);           // 0 -> 1 -> 0
+  const k = v < .15 || v > .85 ? 0 : ease((v - .15) / .7);         // drag phase
+  const W = A ? 40 + 16 * k : 40 + 1.2 * Math.sin(k * Math.PI * 6) * k, x0 = 80, y0 = 190, H = 80, xR = x0 + W * 4;
+  const blue = '#1F6FD6', blk = '#1E2329', c = A ? blue : blk;
+  set(q('.eL'), {x1: x0, y1: y0, x2: x0, y2: y0 - H, stroke: blk});
+  set(q('.eB'), {x1: x0, y1: y0, x2: xR, y2: y0, stroke: c}); set(q('.eT'), {x1: x0, y1: y0 - H, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.eR'), {x1: xR, y1: y0, x2: xR, y2: y0 - H, stroke: c});
+  set(q('.ghost'), {x: x0, y: y0 - H, width: 160, height: H, opacity: A && k > .05 ? 1 : 0});
+  q('.dimW').style.opacity = A ? 0 : 1;
+  q('.cap').textContent = A ? '1. Drag the blue line' : '2. Add the dimension that stops it';
+  q('.sub').textContent = A ? 'it stretches sideways, so it still needs a width' : 'all black, and the same drag moves nothing';
+  set(q('.st'), {fill: A ? '#EAF2FC' : '#eef7f1', stroke: A ? blue : '#03893d'}); q('.stt').textContent = A ? 'Under Defined' : 'Fully Defined';
+  set(q('.stt'), {fill: A ? blue : '#03893d'});
+  const cx = xR - 2, cy = y0 - H / 2 + 6;
+  q('.cur').setAttribute('transform', `translate(${cx},${cy})`);
+  q('.pillg').setAttribute('transform', `translate(${cx + 22},${cy + 30})`); q('.pillg').style.opacity = k > .05 ? 1 : 0;
+}
+let demoRun = false;
+function demoLoop(now) {
+  const svgs = [...document.querySelectorAll('svg.dragdemo')].filter(s => s.getClientRects().length);
+  svgs.forEach(s => { buildDemo(s); frame(s, RM.matches ? 1.75 : now / 1000); });
+  if (RM.matches) { demoRun = false; return; }
+  requestAnimationFrame(demoLoop);
+}
+if (!demoRun) { demoRun = true; requestAnimationFrame(demoLoop); }
+
+// Drawing viewer (Marty, Dec 12). The drawing is an SVG (drawkit, or a PDF converted at build time), zoomed by
+// changing its viewBox so lines and text stay sharp at any zoom. Hint outlines every dimension that
+// the current feature uses: a drawkit dimension turns red with a glow behind it, a dimension found in a PDF or mapped on a PNG gets a box.
+const dv = $('dv'), dvView = $('dvView');
+let dvSvg = null, dvText = null, dvV = null, dvHintOn = false, dvBack = null;
+function dvIsOpen() { return !dv.hidden; }
+// Hint (Marty, Dec 12): the dimensions the current feature uses, so it answers "what do I need now", not "what is left"
+function featDims(i) { const sec = S[i] && S[i].sec, u = new Set(); S0.forEach(s => { if (s.sec === sec) (s.du || []).forEach(d => u.add(d)); }); return u; }
+function dvFrame() { const W = dvView.clientWidth, H = dvView.clientHeight, k0 = Math.min(W / DWG.w, H / DWG.h) * .96; return {W, H, k0}; }
+function dvApply() { const {W, H, k0} = dvFrame(), k = k0 * dvV.z, vw = W / k, vh = H / k;
+  const cx = (lo, hi, v) => lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+  dvV.x = cx(Math.min(0, DWG.w - vw) - vw * .45, Math.max(0, DWG.w - vw) + vw * .45, dvV.x);
+  dvV.y = cx(Math.min(0, DWG.h - vh) - vh * .45, Math.max(0, DWG.h - vh) + vh * .45, dvV.y);
+  dvSvg.setAttribute('viewBox', `${dvV.x} ${dvV.y} ${vw} ${vh}`); }
+function dvFit() { const {W, H, k0} = dvFrame(); dvV = {z: 1, x: (DWG.w - W / k0) / 2, y: (DWG.h - H / k0) / 2}; dvApply(); }
+function dvZoom(f, px, py) { const {W, H, k0} = dvFrame(); if (px == null) { px = W / 2; py = H / 2; }
+  const k = k0 * dvV.z, ux = dvV.x + px / k, uy = dvV.y + py / k;
+  const zmax = DWG.raster ? Math.max(2, 3 / k0) : 30;   // a PNG stops at 3 screen px per image px; past that it only blurs
+  dvV.z = Math.min(zmax, Math.max(.6, dvV.z * f)); const k2 = k0 * dvV.z; dvV.x = ux - px / k2; dvV.y = uy - py / k2; dvApply(); }
+function dvPan(dx, dy) { const k = dvFrame().k0 * dvV.z; dvV.x -= dx / k; dvV.y -= dy / k; dvApply(); }
+function dvHint() {
+  dvSvg.querySelectorAll('rect.halo').forEach(r => r.remove());
+  dvSvg.querySelectorAll('g.dim.hi, .hig').forEach(g => g.classList.remove('hi', 'hig'));
+  $('dvHint').setAttribute('aria-pressed', dvHintOn);
+  const usable = DWG.dims.filter(d => d.box || dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`)), glyphs = id => dvSvg.querySelectorAll(`[data-d="${id}"]`);
+  if (!usable.length) { $('dvHint').hidden = true; $('dvLeg').textContent = ''; return; }
+  if (!dvHintOn) { $('dvLeg').textContent = ''; return; }
+  const want = featDims(cur), left = usable.filter(d => want.has(d.id)), pad = Math.max(DWG.w, DWG.h) * .004, NSS = 'http://www.w3.org/2000/svg';
+  left.forEach(d => { const g = dvSvg.querySelector(`g.dim[data-dim="${d.id}"]`); let b;
+    if (g) { g.classList.add('hi'); return; }
+    const gl = glyphs(d.id); if (gl.length) { gl.forEach(e => e.classList.add('hig')); return; }   // SolidWorks PDF: the dimension's text turns orange
+    b = d.box;
+    const h = document.createElementNS(NSS, 'rect'); h.setAttribute('class', 'halo');
+    Object.entries({x: b[0] - pad, y: b[1] - pad, width: b[2] - b[0] + 2 * pad, height: b[3] - b[1] + 2 * pad, rx: pad}).forEach(([k, v]) => h.setAttribute(k, v));
+    if (!g) dvSvg.appendChild(h); });   // a tagged dimension just turns orange; a box only where there is no tag
+  const sec = (S[cur].sec || '').replace(/<[^>]+>/g, '');
+  const nn = left.filter(d => d.id.startsWith('n')).length, nd = left.length - nn, pl = (k, w) => k === 1 ? `1 ${w}` : `${k} ${w}s`;
+  const what = [nd ? pl(nd, 'dimension') : '', nn ? pl(nn, 'note') : ''].filter(Boolean).join(' and ');
+  const names = left.filter(d => !d.id.startsWith('n')).map(d => d.label).concat(left.filter(d => d.id.startsWith('n')).map(d => d.id === 'n-units' ? 'units note' : 'note ' + d.id.slice(1)));
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  $('dvLeg').innerHTML = left.length ? `<b>${what}</b> for ${esc(sec)}: ${esc(names.join(', '))}` : (/^Feature/.test(sec) ? `${sec} adds no new dimensions.` : 'The hint lights the dimensions for each feature once you start it.');
+}
+async function dvLoad() {
+  if (dvSvg) return true;
+  try { if (dvText == null) dvText = await (await fetch(DWG.src)).text(); } catch (e) { dvText = null; }
+  if (!dvText) { dvView.innerHTML = '<p style="padding:20px">The drawing could not be loaded. Use the drawing in the steps instead.</p>'; return false; }
+  dvView.innerHTML = dvText; dvSvg = dvView.querySelector('svg');
+  dvSvg.removeAttribute('width'); dvSvg.removeAttribute('height'); dvSvg.setAttribute('preserveAspectRatio', 'none');
+  dv.classList.toggle('dk', !!DWG.tagged);
+  const dl = DWG.dims.filter(d => !d.id.startsWith('n')).map(d => d.label), nl = DWG.dims.filter(d => /^n\d/.test(d.id)).map(d => d.label);
+  $('dvDesc').textContent = `Engineering drawing of the ${DWG.title || 'part'}.` + (dl.length ? ` Dimensions: ${dl.join(', ')}.` : '') + (nl.length ? ` Notes: ${nl.join(' ')}` : '');
+  return true;
+}
+async function dvOpen() {
+  if (!DWG || dvIsOpen()) return;
+  dvBack = document.activeElement; (fsEl() || document.body).appendChild(dv);   // inside the full screen card when it is full screen
+  dv.hidden = false; $('dvT').textContent = 'Drawing: ' + (DWG.title || '').replace(/<[^>]+>/g, '');
+  dvView.setAttribute('aria-label', 'Part drawing. ' + (DWG.title || ''));
+  $('dvX').focus();
+  if (await dvLoad()) { dvFit(); dvHint(); }
+}
+function dvClose() { dv.hidden = true; if (dvBack && dvBack.focus) dvBack.focus(); }
+// STEP Check (Dec 15): opens in a new tab, so it costs nothing until used. Dark on the last step.
+function chkMark(i) { if (CHECK) $('chkBtn').classList.toggle('go', i === S.length - 1); }
+if (CHECK) { $('chkBtn').href = CHECK; $('chkBtn').hidden = false; }
+if (DWG) {
+  $('dwgBtn').hidden = false; $('dwgBtn').addEventListener('click', dvOpen);
+  $('dvX').addEventListener('click', dvClose);
+  $('dvFit').addEventListener('click', () => dvSvg && dvFit());
+  $('dvIn').addEventListener('click', () => dvSvg && dvZoom(1.4));
+  $('dvOut').addEventListener('click', () => dvSvg && dvZoom(1 / 1.4));
+  $('dvHint').addEventListener('click', () => { if (!dvSvg) return; dvHintOn = !dvHintOn; dvHint(); });
+  dvView.addEventListener('wheel', e => { if (!dvSvg) return; e.preventDefault(); const r = dvView.getBoundingClientRect();
+    const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); dvZoom(Math.exp(-d * .0018), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+  const pts = new Map(); let pinch = null;
+  dvView.addEventListener('pointerdown', e => { if (!dvSvg) return; try { dvView.setPointerCapture(e.pointerId); } catch (x) {}
+    pts.set(e.pointerId, [e.clientX, e.clientY]); dvView.classList.add('drag');
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  dvView.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId), r = dvView.getBoundingClientRect();
+    if (pts.size === 1) dvPan(e.clientX - p[0], e.clientY - p[1]);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) dvZoom(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; } });
+  let downAt = null, moved = 0;
+  dvView.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; moved = 0; });
+  dvView.addEventListener('pointermove', e => { if (downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1])); });
+  dvView.addEventListener('click', e => { if (!dvSvg || moved > 4 || dvV.z <= 1.01 || e.detail > 1) return;   // a click centers there, for anyone who cannot drag
+    const r = dvView.getBoundingClientRect(); dvPan(r.width / 2 - (e.clientX - r.left), r.height / 2 - (e.clientY - r.top)); });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) dvView.classList.remove('drag'); };
+  dvView.addEventListener('pointerup', up); dvView.addEventListener('pointercancel', up);
+  dvView.addEventListener('dblclick', e => { if (!dvSvg) return; const r = dvView.getBoundingClientRect(); dvZoom(e.shiftKey ? 1 / 2 : 2, e.clientX - r.left, e.clientY - r.top); });
+  document.addEventListener('keydown', e => { if (!dvIsOpen()) return; const k = e.key; e.stopPropagation();
+    if (k === 'Escape') { e.preventDefault(); dvClose(); }
+    else if (!dvSvg || e.altKey || e.ctrlKey || e.metaKey) return;
+    else if (k === '+' || k === '=') dvZoom(1.4); else if (k === '-' || k === '_') dvZoom(1 / 1.4); else if (k === '0') dvFit();
+    else if (k === 'h' || k === 'H') $('dvHint').click();
+    else if (k.startsWith('Arrow')) { e.preventDefault(); dvPan(k === 'ArrowLeft' ? 80 : k === 'ArrowRight' ? -80 : 0, k === 'ArrowUp' ? 80 : k === 'ArrowDown' ? -80 : 0); }
+    else if (k === 'Tab') { const f = [...dv.querySelectorAll('button:not([hidden])')], i = f.indexOf(document.activeElement);   // keep focus in the dialog
+      e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } }, true);   // capture: the step keys never see it
+  new ResizeObserver(() => { if (dvIsOpen() && dvSvg && dvV) dvApply(); }).observe(dvView);
+}
+
+function setView(all) {
+  $('vAll').setAttribute('aria-pressed', all); $('vStep').setAttribute('aria-pressed', !all);
+  $('allView').classList.toggle('on', all); $('stepView').style.display = all ? 'none' : '';
+  if (!all) jump(cur);
+}
+$('vAll').addEventListener('click', () => setView(true));
+$('vStep').addEventListener('click', () => setView(false));
+}
+</script>
+</body>
+</html>
