@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ME1670 Class Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F5F7;--sheet:#fff;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;--ink3:#8A929C;--bad:#C00000;--good:#107C41;--mid:#8A5D00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 "Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--sheet);border-bottom:1px solid var(--rule);padding:10px 20px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px}
+.today{color:var(--ink2);font-size:13.5px;font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+.seg{display:inline-flex;background:var(--fill);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:6px 14px;min-height:32px;cursor:pointer;color:var(--ink2);font-weight:550}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.quiet{border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:6px 12px;min-height:32px;cursor:pointer;color:var(--ink)}
+.quiet:hover,.seg button:hover{background:var(--fill)}
+main{padding:20px;max-width:1180px;margin:0 auto}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:18px 20px}
+.banner{background:var(--fill);border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+h2{font-size:15px;font-weight:650;margin:18px 0 6px;display:flex;gap:8px;align-items:baseline}
+h2 .n{font-weight:400;color:var(--ink2);font-size:13px}
+h2.late{color:var(--bad)}
+ul.items{list-style:none;margin:0;padding:0}
+li.item{border-top:1px solid var(--rule);padding:8px 0 8px 12px;position:relative}
+li.item::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--c)}
+.row{display:flex;gap:10px;align-items:flex-start}
+.row input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink);flex:none;cursor:pointer}
+.what{flex:1;min-width:0}
+.title{font-weight:550}
+.meta{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.meta b{font-weight:600;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--rule);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--ink2)}
+.tag.tok{border-color:var(--ink);color:var(--ink)}
+.tokbtn{flex:none}
+.done .title{text-decoration:line-through;color:var(--ink2)}
+details.more{margin-top:14px;border-top:1px solid var(--rule);padding-top:8px}
+details.more summary{cursor:pointer;font-weight:600;min-height:28px;padding:4px 0}
+.panel{margin:8px 0 4px 30px;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--paper);font-size:14px}
+.panel h3{font-size:14px;font-weight:650;margin:0 0 6px}
+.panel ol{margin:6px 0;padding-left:20px}
+.comment{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.comment code{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;font:600 15px ui-monospace,Consolas,monospace}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.choice label{display:flex;gap:6px;align-items:center;border:1px solid var(--rule);background:var(--sheet);border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer}
+.choice label.off{opacity:.55;cursor:not-allowed}
+.note{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.toks{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:2px 0 4px}
+.toks b{color:var(--ink);font-size:18px;font-stretch:72%;font-weight:700}
+.empty{color:var(--ink2);font-size:14px;padding:6px 0}
+#gantt{overflow-x:auto}
+#gantt svg{display:block;min-width:900px;width:100%}
+#gantt text{font-family:inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;display:none}
+:focus-visible{outline:2px solid #1F6FD6;outline-offset:2px}
+body.embedded .top{background:transparent;border:0;padding:8px 0 0}
+body.embedded .mark{display:none}
+body.embedded main{padding:10px 0}
+#gantt{position:relative}
+.tip{position:absolute;z-index:2;white-space:pre-line;background:var(--ink);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;max-width:280px;display:none}
+#gantt [data-tip]{cursor:pointer}
+#gantt [data-tip]:focus{outline:none}
+#gantt [data-tip]:focus-visible{stroke:#1F6FD6;stroke-width:3}
+body.proj{font-size:19px}
+body.proj .meta{font-size:16px}
+body.proj main{max-width:1500px}
+@media (max-width:600px){.top{padding:8px 12px}main{padding:12px}.sheet{padding:12px}.panel{margin-left:0}.today{width:100%;order:3}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="mark"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="4" width="10" height="4" rx="2" fill="#1F6FD6"/><rect x="7" y="10" width="12" height="4" rx="2" fill="#843FA1"/><rect x="4" y="16" width="8" height="4" rx="2" fill="#107C41"/></svg>ME1670 Class Dashboard</div>
+  <div class="today" id="today"></div>
+  <div class="spacer"></div>
+  <div class="seg" role="tablist" aria-label="View">
+    <button role="tab" id="t-week" aria-selected="true" aria-controls="v-week">This week</button>
+    <button role="tab" id="t-sem" aria-selected="false" aria-controls="v-sem">Semester</button>
+  </div>
+  <button class="quiet" id="proj" aria-pressed="false">Full screen</button>
+</header>
+<main>
+  <section id="v-week" role="tabpanel" aria-labelledby="t-week" class="sheet"></section>
+  <section id="v-sem" role="tabpanel" aria-labelledby="t-sem" class="sheet" hidden>
+    <div class="legend" id="legend2"></div>
+    <div id="gantt" tabindex="0" role="region" aria-label="Gantt chart, scrolls sideways"></div>
+    <p class="note">Bars run from the previous deadline in that row to the due date. Diamonds mark what to finish by that day: challenges (hollow), check-ins and in-class quizzes (filled), and milestones (outlined in black). Hover, tap or tab to any bar or diamond to see what it is. Ticked items show faded.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const DATA=/*DATA*/{"built":"2026-12-19","cal":{"start":"2027-01-11","end":"2027-05-07","lastClass":"2027-04-27","breaks":[{"name":"Spring break","from":"2027-03-08","to":"2027-03-12"}],"recess":["2027-01-18","2027-03-08","2027-03-09","2027-03-10","2027-03-11","2027-03-12"]},"lanes":[{"id":"sw","name":"SolidWorks","color":"#1F6FD6"},{"id":"hd","name":"Hand drawing","color":"#B35C00"},{"id":"ip","name":"Individual project","color":"#107C41"},{"id":"team","name":"Team project","color":"#843FA1"}],"items":[{"id":"de52182931","title":"HD: Orthographic & Isometric","lane":"hd","kind":"graded","due":"2027-01-22","time":"11:59 pm","pts":0.8,"token":"individual","paper":true,"where":"Rapid Hand Drawing","start":"2027-01-11"},{"id":"3934ccae3b","title":"Quick Start complete (QS Completion)","lane":"sw","kind":"graded","due":"2027-01-29","time":"11:59 pm","pts":2.0,"token":"individual","paper":false,"where":"SolidWorks Quick Start: Coilover Build","start":"2027-01-11"},{"id":"2a00fad1be","title":"Team Charter","lane":"team","kind":"graded","due":"2027-01-29","time":"11:59 pm","pts":1.0,"token":"group","paper":false,"where":"Team Project","start":"2027-01-25"},{"id":"brainstorm","title":"Team Topic Brainstorming","lane":"team","kind":"checkin","due":"2027-01-29","time":"in class","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-01-25"},{"id":"eac3339074","title":"HD: Cubes","lane":"hd","kind":"graded","due":"2027-02-05","time":"11:59 pm","pts":1.6,"token":"individual","paper":true,"where":"Rapid Hand Drawing","start":"2027-01-22"},{"id":"dec744476c","title":"HD: Cylinders","lane":"hd","kind":"graded","due":"2027-02-05","time":"11:59 pm","pts":1.6,"token":"individual","paper":true,"where":"Rapid Hand Drawing","start":"2027-01-22"},{"id":"6d5f5e32f0","title":"Individual Project 1: Proposal","lane":"ip","kind":"graded","due":"2027-02-05","time":"11:59 pm","pts":2.5,"token":"individual","paper":false,"where":"Individual 3D Printing Project","start":"2027-01-25"},{"id":"pa1vblockseriesassembly","title":"A1 V-Block Series: Assembly","lane":"sw","kind":"pacing","due":"2027-02-05","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":false,"start":"2027-01-29"},{"id":"pa1vblockseriesmodeling","title":"A1 V-Block Series: Modeling","lane":"sw","kind":"pacing","due":"2027-02-05","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":false,"start":"2027-01-29"},{"id":"17d9906ae5","title":"Team Check-In 1","lane":"team","kind":"checkin","due":"2027-02-05","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-01-29"},{"id":"12599bafee","title":"HD: Booleans & Complex Forms","lane":"hd","kind":"graded","due":"2027-02-12","time":"11:59 pm","pts":4.0,"token":"individual","paper":true,"where":"Rapid Hand Drawing","start":"2027-02-05"},{"id":"pa1troubleshootingsketches","title":"A1 Troubleshooting Sketches","lane":"sw","kind":"pacing","due":"2027-02-12","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":false,"start":"2027-01-29"},{"id":"e3dd547b86","title":"Team Pitch Deck","lane":"team","kind":"graded","due":"2027-02-12","time":"11:59 pm","pts":3.0,"token":"group","paper":false,"where":"Team Project","start":"2027-01-29"},{"id":"c0e4e3ced1","title":"Individual Project 2: Concept Sketches","lane":"ip","kind":"graded","due":"2027-02-19","time":"11:59 pm","pts":2.5,"token":"individual","paper":true,"where":"Individual 3D Printing Project","start":"2027-02-05"},{"id":"pa1geartrain","title":"A1 Gear Train","lane":"sw","kind":"pacing","due":"2027-02-19","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":true,"start":"2027-01-29"},{"id":"cc672dce30","title":"Individual Project 3: CAD and Embodiment","lane":"ip","kind":"graded","due":"2027-02-26","time":"11:59 pm","pts":5.0,"token":"individual","paper":false,"where":"Individual 3D Printing Project","start":"2027-02-19"},{"id":"pa1tank","title":"A1 Tank","lane":"sw","kind":"pacing","due":"2027-02-26","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":false,"start":"2027-01-29"},{"id":"pa1equationsdontforgettheequalssignortheq","title":"A1 Equations: Don't Forget the Equals Sign or the Quotation Marks","lane":"sw","kind":"pacing","due":"2027-03-05","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":false,"start":"2027-01-29"},{"id":"8d0c529dbd","title":"A1 Proctored Quiz: Hex Key (in class)","lane":"sw","kind":"inclass","due":"2027-03-05","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"A1 Wrap-Up","start":"2027-01-29"},{"id":"91919e3110","title":"A1 Proctored Quiz: Screw Bit (in class)","lane":"sw","kind":"inclass","due":"2027-03-05","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"A1 Wrap-Up","start":"2027-01-29"},{"id":"pa1waterbottle","title":"A1 Water Bottle","lane":"sw","kind":"pacing","due":"2027-03-05","time":"suggested","pts":0,"token":null,"paper":false,"where":"A1","soon":true,"start":"2027-01-29"},{"id":"b15310f59d","title":"A1 module complete","lane":"sw","kind":"graded","due":"2027-03-05","time":"11:59 pm","pts":7.0,"token":"individual","paper":false,"where":"A1 Wrap-Up","start":"2027-01-29"},{"id":"peereval1","title":"Practice peer evaluation (CATME)","lane":"team","kind":"checkin","due":"2027-03-05","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"CATME","start":"2027-02-12"},{"id":"32daecf0de","title":"Team Check-In 2","lane":"team","kind":"checkin","due":"2027-03-05","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-02-12"},{"id":"pa2chainassembly","title":"A2 Chain Assembly","lane":"sw","kind":"pacing","due":"2027-03-19","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":false,"start":"2027-03-05"},{"id":"pa2nema17stepper","title":"A2 NEMA 17 Stepper","lane":"sw","kind":"pacing","due":"2027-03-19","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":true,"start":"2027-03-05"},{"id":"f7a26c1f3d","title":"Brand DNA Analysis","lane":"team","kind":"graded","due":"2027-03-19","time":"11:59 pm","pts":3.0,"token":"group","paper":false,"where":"Team Project","start":"2027-02-12"},{"id":"bfb20d7714","title":"Team: Individual Concept Sketches","lane":"team","kind":"graded","due":"2027-03-19","time":"11:59 pm","pts":4.0,"token":"individual","paper":true,"where":"Team Project","start":"2027-02-12"},{"id":"a34d43655b","title":"Individual Project 4a: Engineering Drawings (Peer Review)","lane":"ip","kind":"graded","due":"2027-03-23","time":"11:59 pm","pts":2.0,"token":"individual","paper":false,"where":"Individual 3D Printing Project","start":"2027-02-26"},{"id":"bf0ea71999","title":"Individual Project 4b: Engineering Drawing Package (Final)","lane":"ip","kind":"graded","due":"2027-03-26","time":"11:59 pm","pts":8.0,"token":"individual","paper":false,"where":"Individual 3D Printing Project","start":"2027-03-23"},{"id":"pa2daisycylinders","title":"A2 Daisy Cylinders","lane":"sw","kind":"pacing","due":"2027-03-26","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":false,"start":"2027-03-05"},{"id":"pa2lidandcapchallenge","title":"A2 Lid and Cap Challenge","lane":"sw","kind":"pacing","due":"2027-03-26","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":false,"start":"2027-03-05"},{"id":"f6d4513fe2","title":"Team Check-In 3","lane":"team","kind":"checkin","due":"2027-03-26","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-03-19"},{"id":"pa2brakerotor","title":"A2 Brake Rotor","lane":"sw","kind":"pacing","due":"2027-04-02","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":true,"start":"2027-03-05"},{"id":"pa2loftandsweepphone","title":"A2 Loft and Sweep: Phone","lane":"sw","kind":"pacing","due":"2027-04-02","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":false,"start":"2027-03-05"},{"id":"39ae1fef10","title":"Team CAD Plan","lane":"team","kind":"checkin","due":"2027-04-02","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-03-19"},{"id":"0db0850f5b","title":"A2 Proctored Quiz: Governor (in class)","lane":"sw","kind":"inclass","due":"2027-04-09","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"A2 Wrap-Up","start":"2027-03-05"},{"id":"pa2scissorjack","title":"A2 Scissor Jack","lane":"sw","kind":"pacing","due":"2027-04-09","time":"suggested","pts":0,"token":null,"paper":false,"where":"A2","soon":true,"start":"2027-03-05"},{"id":"e85a14a0ad","title":"A2 module complete","lane":"sw","kind":"graded","due":"2027-04-09","time":"11:59 pm","pts":10.0,"token":"individual","paper":false,"where":"A2 Wrap-Up","start":"2027-03-05"},{"id":"certretry","title":"Last CSWA or CSWP attempt that still leaves time for a retake","lane":"sw","kind":"milestone","due":"2027-04-13","time":"retakes wait two weeks","pts":0,"token":null,"paper":false,"where":"Certification","ms":true,"start":"2027-04-09"},{"id":"11c6881a5a","title":"Individual Project 5: Report","lane":"ip","kind":"graded","due":"2027-04-16","time":"11:59 pm","pts":10.0,"token":"individual","paper":false,"where":"Individual 3D Printing Project","start":"2027-03-26"},{"id":"294e92394f","title":"Team Check-In 4","lane":"team","kind":"checkin","due":"2027-04-16","time":"11:59 pm","pts":0,"token":null,"paper":false,"where":"Team Project","start":"2027-03-19"},{"id":"884c5cda9d","title":"Team CAD and Engineering Drawings","lane":"team","kind":"graded","due":"2027-04-23","time":"11:59 pm","pts":10.0,"token":"individual","paper":false,"where":"Team Project","start":"2027-03-19"},{"id":"0e24e35288","title":"CSWA or CSWP passed (latest date)","lane":"sw","kind":"graded","due":"2027-04-27","time":"11:59 pm","pts":5.0,"token":null,"paper":false,"where":"Certification","ms":true,"start":"2027-04-09"},{"id":"present","title":"Final Presentation and meeting minutes","lane":"team","kind":"graded","due":"2027-05-05","time":"final exam period (Section A Wed 5/5, Section C Thu 5/6)","pts":9,"token":null,"paper":false,"where":"Team Project","start":"2027-04-23"}]}/*END*/;
+const KEY='me1670-dashboard-v1';
+const FLAGS=new Set(location.hash.slice(1).split(/[&,]/).filter(Boolean));
+if(FLAGS.has('embedded'))document.body.classList.add('embedded');
+const DAY=864e5, WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const lane=Object.fromEntries(DATA.lanes.map(l=>[l.id,l]));
+let S={done:{},tok:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const iso=d=>d.toISOString().slice(0,10);
+const add=(d,n)=>new Date(d.getTime()+n*DAY);
+const fmt=s=>{const d=D(s);return `${WD[d.getUTCDay()]} ${d.getUTCMonth()+1}/${d.getUTCDate()}`};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// today in Eastern time, or ?date=YYYY-MM-DD for previews
+function todayET(){const q=new URLSearchParams(location.search).get('date');if(q&&/^\d{4}-\d{2}-\d{2}$/.test(q))return D(q);
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return D(p)}
+const T=todayET(), START=D(DATA.cal.start), END=D(DATA.cal.end);
+const REF=T<START?START:T;  // before the semester, show its first weeks
+const mon=d=>add(d,-((d.getUTCDay()+6)%7));
+const W0=mon(REF), W1=add(W0,7), W2=add(W0,14);
+const week=Math.floor((REF-START)/DAY/7)+1;
+document.getElementById('today').textContent=T<START?`Semester starts Mon 1/11`:(T>END?'Semester over':`Week ${week} · ${fmt(iso(T))}`);
+// token due date: 7 days, plus every recess day inside the window (syllabus, Marty Dec 19)
+function tokenDue(due){let d=D(due),left=7;const R=new Set(DATA.cal.recess);while(left>0){d=add(d,1);if(!R.has(iso(d)))left--}return iso(d)}
+const dueOf=i=>S.tok[i.id]&&!S.rg?.[i.id]?tokenDue(i.due):i.due;
+function tokensLeft(){const used=Object.values(S.tok);return{ind:['1','2'].filter(t=>!used.includes(t)),grp:used.includes('G')?[]:['G']}}
+const kindText={graded:'',checkin:'Required, ungraded',pacing:'Suggested pace',inclass:'In class',milestone:'Milestone'};
+function meta(i){const parts=[];const d=dueOf(i);
+  parts.push(`<b>${fmt(d)}</b>${/\d|exam|retake/.test(i.time)?', '+i.time:''}`);
+  if(i.kind==='graded'&&i.pts)parts.push(`${+i.pts} ${+i.pts===1?'pt':'pts'}`);else if(kindText[i.kind])parts.push(kindText[i.kind]);
+  if(i.soon)parts.push('opens later');
+  let tags='';if(i.paper)tags+='<span class="tag">Paper originals</span>';
+  if(S.tok[i.id])tags+=`<span class="tag tok">${S.tok[i.id]==='G'?'Group token':'Token '+S.tok[i.id]}${S.rg&&S.rg[i.id]?', regrade':', moved from '+fmt(i.due)}</span>`;
+  return `<span style="color:${lane[i.lane].color}">${esc(lane[i.lane].name)}</span> · ${parts.join(' · ')}${tags}`}
+let open=null;
+function itemHTML(i){const done=!!S.done[i.id];const canTok=i.token&&!done;
+  return `<li class="item${done?' done':''}" style="--c:${lane[i.lane].color}" data-id="${i.id}">
+  <div class="row"><input type="checkbox" id="cb-${i.id}" ${done?'checked':''} aria-describedby="m-${i.id}">
+  <div class="what"><label for="cb-${i.id}" class="title">${esc(i.title)}</label><div class="meta" id="m-${i.id}">${meta(i)}</div></div>
+  ${canTok?`<button class="quiet tokbtn" aria-expanded="${open===i.id}" aria-controls="p-${i.id}">${S.tok[i.id]?'Token details':'Use a token'}</button>`:''}</div>
+  ${open===i.id?panelHTML(i):''}</li>`}
+function panelHTML(i){const L=tokensLeft(),used=S.tok[i.id];const choices=i.token==='group'?['G']:['1','2'];
+  const avail=c=>used===c||(c==='G'?L.grp.includes(c):L.ind.includes(c));
+  const pick=used||choices.find(avail);const past=iso(T)>i.due&&!used;const nd=past?'Regrade':fmt(tokenDue(i.due));
+  const label=c=>c==='G'?'Group token':'Token '+c;
+  const comment=pick?(pick==='G'?`Group Token: ${nd}`:`Token ${pick}: ${nd}`):'';
+  return `<div class="panel" id="p-${i.id}" role="region" aria-label="Token for ${esc(i.title)}">
+  <h3>${used?'Your token on this assignment':'Use a token on this assignment'}</h3>
+  <div class="toks"><span><b>${L.ind.length}</b> of 2 individual tokens left</span><span><b>${L.grp.length}</b> of 1 team token left</span></div>
+  ${pick?(past?`<p>This is past due, so a token now earns a regrade: resubmit your work for up to full credit, with the comment below on the resubmission.</p>`:`<p>New due date: <b>${nd}</b>, one week later${tokenDue(i.due)!==iso(add(D(i.due),7))?', plus the recess days inside that week':''}.</p>`)+`
+  <div class="choice" role="radiogroup" aria-label="Which token">${choices.map(c=>`<label class="${avail(c)?'':'off'}"><input type="radio" name="tk-${i.id}" value="${c}" ${c===pick?'checked':''} ${avail(c)?'':'disabled'}>${label(c)}</label>`).join('')}</div>
+  <p><b>How to claim it.</b> ${past?'The token counts when this comment is on your resubmission in Canvas.':`A token counts only when this comment is on the assignment in Canvas before ${fmt(i.due)}${/\d/.test(i.time)?', '+i.time:''}.`}</p>
+  <ol><li>Open <b>${esc(i.title)}</b> in Canvas${i.where?` (module: ${esc(i.where)})`:''}.</li><li>${past?'Resubmit your work and add this comment:':'Post this as a submission comment, instead of submitting work:'}</li></ol>
+  <div class="comment"><code id="c-${i.id}">${esc(comment)}</code><button class="quiet copy" data-text="${esc(comment)}">Copy</button></div>
+  ${i.title.includes('module complete')?'<p class="note">The same token moves this module\'s proctored quiz.</p>':''}
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="posted" ${used?'checked':''}> I posted the comment in Canvas</label>`
+  :`<p>You have no ${i.token==='group'?'team':'individual'} tokens left on this browser's record.</p>`}
+  <p class="note">This page keeps your own notes in this browser only. It doesn't sync to other devices, and Canvas doesn't see it.</p></div>`}
+function sec(title,list,cls){return `<h2 class="${cls||''}">${title}<span class="n">${list.length?list.length+(list.length===1?' item':' items'):''}</span></h2>`+
+  (list.length?`<ul class="items">${list.map(itemHTML).join('')}</ul>`:'<p class="empty">Nothing here.</p>')}
+function renderWeek(){const v=document.getElementById('v-week');const all=DATA.items.slice().sort((a,b)=>dueOf(a).localeCompare(dueOf(b))||a.lane.localeCompare(b.lane));
+  const t=iso(REF),w1=iso(W1),w2=iso(W2);
+  const notDone=all.filter(i=>!S.done[i.id]);
+  const late=notDone.filter(i=>dueOf(i)<t&&i.kind!=='pacing'&&T>=START);
+  const thisW=notDone.filter(i=>dueOf(i)>=t&&dueOf(i)<w1);
+  const nextW=notDone.filter(i=>dueOf(i)>=w1&&dueOf(i)<w2);
+  const rest=notDone.filter(i=>dueOf(i)>=w2);
+  const done=all.filter(i=>S.done[i.id]);
+  const skipped=notDone.filter(i=>dueOf(i)<t&&i.kind==='pacing');
+  v.innerHTML=(T<START?'<p class="banner">The semester starts Monday 1/11. This shows its first two weeks.</p>':'')+
+   `<div class="legend">${DATA.lanes.map(l=>`<span style="--c:${l.color}">${esc(l.name)}</span>`).join('')}</div>`+
+   (late.length?sec('Past due',late,'late'):'')+
+   sec(T<START?'Week 1':`This week, ${fmt(iso(W0))} to ${fmt(iso(add(W1,-1)))}`,thisW)+
+   sec(`Next week, ${fmt(iso(W1))} to ${fmt(iso(add(W2,-1)))}`,nextW)+
+   `<details class="more"><summary>Rest of the semester (${rest.length})</summary><ul class="items">${rest.map(itemHTML).join('')}</ul></details>`+
+   (skipped.length?`<details class="more"><summary>Earlier suggested pace (${skipped.length})</summary><ul class="items">${skipped.map(itemHTML).join('')}</ul></details>`:'')+
+   `<details class="more"><summary>Done (${done.length})</summary><ul class="items">${done.map(itemHTML).join('')}</ul></details>`+
+   `<p class="note">Tick what you've finished, here, for yourself. Your grades and submissions are in Canvas. Dates on this page come from the Canvas course build of ${esc(DATA.built||'this term')}.</p>`}
+document.getElementById('v-week').addEventListener('click',e=>{const li=e.target.closest('li.item');if(!li)return;const id=li.dataset.id;const i=DATA.items.find(x=>x.id===id);
+  if(e.target.matches('.tokbtn')){open=open===id?null:id;renderWeek();focusIn(id,'.tokbtn');return}
+  if(e.target.matches('.copy')){copy(e.target.dataset.text,id);return}});
+document.getElementById('v-week').addEventListener('change',e=>{const li=e.target.closest('li.item');if(!li)return;const id=li.dataset.id;const i=DATA.items.find(x=>x.id===id);
+  if(e.target.matches('input[type=checkbox]:not(.posted)')){if(e.target.checked){S.done[id]=1;if(open===id)open=null;toast(`Marked done: ${i.title}`)}else delete S.done[id];save();renderWeek();renderGantt();return}
+  if(e.target.matches('input[type=radio]')){if(S.tok[id]){S.tok[id]=e.target.value;save()}renderTokPanel(id,e.target.value);return}
+  if(e.target.matches('.posted')){if(e.target.checked){const r=li.querySelector('input[type=radio]:checked');S.tok[id]=r?r.value:(i.token==='group'?'G':'1');S.rg=S.rg||{};if(iso(T)>i.due)S.rg[id]=1;toast('Token noted here. It counts once the comment is in Canvas.')}else{delete S.tok[id];if(S.rg)delete S.rg[id]}save();renderWeek();renderGantt();focusIn(id,'.posted')}});
+function renderTokPanel(id,val){const li=document.querySelector(`li[data-id="${id}"]`);const i=DATA.items.find(x=>x.id===id);const nd=fmt(tokenDue(i.due));
+  const nd2=iso(T)>i.due&&!S.tok[id]?'Regrade':nd;const txt=val==='G'?`Group Token: ${nd2}`:`Token ${val}: ${nd2}`;li.querySelector('code').textContent=txt;li.querySelector('.copy').dataset.text=txt}
+function focusIn(id,sel){const el=document.querySelector(`li[data-id="${id}"] ${sel}`);if(el)el.focus()}
+function copy(text,id){const done=()=>toast('Comment copied');
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,()=>sel(id));else sel(id)}
+function sel(id){const c=document.getElementById('c-'+id);const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Comment selected. Press Ctrl+C to copy.')}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',8000)}
+// ---------- Gantt ----------
+function renderGantt(){const g=document.getElementById('gantt');const W=1160,L=290,R=14,top=46,rh=24;
+  const x=s=>L+(D(s)-START)/(END-START)*(W-L-R);
+  const rows=[];for(const l of DATA.lanes){rows.push({head:l});
+    DATA.items.filter(i=>i.lane===l.id&&i.kind==='graded'&&!i.ms).sort((a,b)=>a.due.localeCompare(b.due)).forEach(i=>rows.push({i}));
+    rows.push({marks:l,list:DATA.items.filter(i=>i.lane===l.id&&(i.kind!=='graded'||i.ms))})}
+  const H=top+rows.length*rh+16;let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="gt"><title id="gt">Semester schedule as a Gantt chart, ${fmt(DATA.cal.start)} to ${fmt(DATA.cal.end)}</title>`;
+  for(const b of DATA.cal.breaks)o+=`<rect x="${x(b.from)}" y="${top-6}" width="${x(iso(add(D(b.to),1)))-x(b.from)}" height="${H-top}" fill="#EEF0F3"/><text x="${(x(b.from)+x(iso(add(D(b.to),1))))/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="#5E6773">${esc(b.name)}</text>`;
+  for(let d=START,n=1;d<=END;d=add(d,7),n++){const xx=x(iso(d));o+=`<line x1="${xx}" y1="${top-6}" x2="${xx}" y2="${H-16}" stroke="#E3E6EA"/><text x="${xx+3}" y="${top-12}" font-size="11" fill="#5E6773">${n}</text>`;
+    if(d.getUTCDate()<=7)o+=`<text x="${xx+3}" y="14" font-size="12" font-weight="600" fill="#1E2329">${MO[d.getUTCMonth()]}</text>`}
+  o+=`<text x="8" y="${top-12}" font-size="11" fill="#5E6773">Week</text>`;
+  rows.forEach((r,k)=>{const y=top+k*rh;
+    if(r.head){o+=`<text x="8" y="${y+16}" font-size="13" font-weight="650" fill="${r.head.color}">${esc(r.head.name)}</text>`;return}
+    if(r.i){const i=r.i,done=S.done[i.id],c=lane[i.lane].color,x1=x(i.start),x2=x(iso(add(D(dueOf(i)),1)));
+      o+=`<g opacity="${done?0.4:1}"><text x="18" y="${y+16}" font-size="12" fill="#1E2329">${esc(i.title.length>40?i.title.slice(0,39)+'…':i.title)}<title>${esc(i.title)}, due ${fmt(dueOf(i))}</title></text>
+      <rect tabindex="0" role="img" aria-label="${esc(i.title)}, due ${fmt(dueOf(i))}" data-tip="${esc(i.title)}, due ${fmt(dueOf(i))}${i.pts?', '+(+i.pts)+' pts':''}" x="${x1}" y="${y+5}" width="${Math.max(4,x2-x1)}" height="${rh-10}" rx="4" fill="${c}" fill-opacity="${done?0.5:0.85}"></rect>
+      ${S.tok[i.id]?`<rect x="${x(iso(add(D(i.due),1)))}" y="${y+5}" width="${x2-x(iso(add(D(i.due),1)))}" height="${rh-10}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/>`:''}</g>`;return}
+    o+=`<text x="18" y="${y+16}" font-size="12" fill="#5E6773">Milestones, check-ins and pacing</text>`;
+    const byDay={};for(const i of r.list)(byDay[dueOf(i)]=byDay[dueOf(i)]||[]).push(i);
+    for(const [day,list] of Object.entries(byDay)){const xx=x(iso(add(D(day),1)))-3,yy=y+rh/2,c=lane[r.marks.id].color;
+      const ms=list.some(i=>i.ms),solid=list.some(i=>i.kind!=='pacing'),sz=ms?9:6,done=list.every(i=>S.done[i.id]);
+      const note=i=>i.kind==='inclass'?'':i.kind==='checkin'?' (required check-in)':i.kind==='milestone'?'. Retakes wait two weeks, so attempt by this date to leave time for a second try.':i.ms?', '+(+i.pts)+' pts':i.soon?' (when it opens)':'';
+      const lbl=fmt(day)+':\n'+list.map(i=>(S.done[i.id]?'✓ ':'• ')+i.title+note(i)).join('\n');
+      o+=`<path tabindex="0" role="img" aria-label="${esc(lbl.replace(/\n/g,' '))}" data-tip="${esc(lbl)}" d="M${xx} ${yy-sz}L${xx+sz} ${yy}L${xx} ${yy+sz}L${xx-sz} ${yy}Z" fill="${solid?c:'#fff'}" stroke="${ms?'#1E2329':c}" stroke-width="${ms?2:1.5}" opacity="${done?0.4:1}"></path>`}});
+  if(T>=START&&T<=END){const xt=x(iso(T))+((x(iso(add(T,1)))-x(iso(T)))/2);o+=`<line x1="${xt}" y1="${top-6}" x2="${xt}" y2="${H-16}" stroke="#C00000" stroke-width="2"/><text x="${xt+4}" y="${H-4}" font-size="11" font-weight="650" fill="#C00000">Today</text>`}
+  g.innerHTML=o+'</svg><div class="tip" id="tip" role="status"></div>';
+  document.getElementById('legend2').innerHTML=DATA.lanes.map(l=>`<span style="--c:${l.color}">${esc(l.name)}</span>`).join('')+'<span style="--c:#EEF0F3">Spring break</span>'}
+// tooltips on bars and milestones: hover, keyboard focus or tap
+(function(){const g=document.getElementById('gantt');let pinned=null;
+  function showTip(el){const t=document.getElementById('tip');if(!t)return;t.textContent=el.dataset.tip;t.style.display='block';
+    const r=el.getBoundingClientRect(),gr=g.getBoundingClientRect();let left=r.left-gr.left+g.scrollLeft+r.width/2-t.offsetWidth/2;
+    left=Math.max(g.scrollLeft+4,Math.min(left,g.scrollLeft+g.clientWidth-t.offsetWidth-4));
+    let top=r.top-gr.top-t.offsetHeight-8;if(top<0)top=r.bottom-gr.top+8;t.style.left=left+'px';t.style.top=top+'px'}
+  function hideTip(){const t=document.getElementById('tip');if(t)t.style.display='none'}
+  g.addEventListener('pointerover',e=>{const el=e.target.closest('[data-tip]');if(el&&!pinned)showTip(el)});
+  g.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')&&!pinned)hideTip()});
+  g.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el)showTip(el)});
+  g.addEventListener('focusout',()=>{if(!pinned)hideTip()});
+  g.addEventListener('click',e=>{const el=e.target.closest('[data-tip]');if(el){pinned=pinned===el?null:el;pinned?showTip(el):hideTip()}else{pinned=null;hideTip()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=null;hideTip()}});})();
+// ---------- tabs, full screen ----------
+function show(tab){const w=tab==='week';document.getElementById('t-week').setAttribute('aria-selected',w);document.getElementById('t-sem').setAttribute('aria-selected',!w);
+  document.getElementById('v-week').hidden=!w;document.getElementById('v-sem').hidden=w;const f=new Set(FLAGS);w?f.delete('semester'):f.add('semester');history.replaceState(null,'',location.search+(f.size?'#'+[...f].join('&'):''))}
+document.getElementById('t-week').onclick=()=>show('week');document.getElementById('t-sem').onclick=()=>show('sem');
+document.querySelector('.seg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const b=[...document.querySelectorAll('.seg button')];const k=(b.indexOf(document.activeElement)+1)%2;b[k].focus();b[k].click()}});
+const pj=document.getElementById('proj');pj.onclick=()=>{const on=!document.body.classList.contains('proj');document.body.classList.toggle('proj',on);pj.setAttribute('aria-pressed',on);
+  try{if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.body.classList.remove('proj');pj.setAttribute('aria-pressed',false)}});
+renderWeek();renderGantt();if(FLAGS.has('semester'))show('sem');
+</script>
+</body>
+</html>
