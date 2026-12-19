@@ -173,7 +173,7 @@ const cmix=(a,b,k)=>{k=cl(k);if(k<=0)return a;if(k>=1)return b;const A=hex(a),B=
 const mc=document.createElement('canvas').getContext('2d');
 const tw=(t,s=26,w=400)=>{mc.font=`${w} ${s}px "Roboto Flex",Roboto,Arial,sans-serif`;const c=t.trim();return (c?mc.measureText(c).width:0)+(t.length-c.length)*s*.27;};
 const grp=(s,op=1,tr='')=>op<=.004?'':`<g${op<.999?` opacity="${op.toFixed(3)}"`:''}${tr?` transform="${tr}"`:''}>${s}</g>`;
-const line=(x1,y1,x2,y2,c=INK,w=1.6,dash='')=>`<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+const line=(x1,y1,x2,y2,c=INK,w=1.6,dash='',at='')=>`<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}${at}/>`;
 const poly=(P,o={})=>`<path d="M${P.map(p=>n1(p[0])+','+n1(p[1])).join('L')}${o.open?'':'Z'}" fill="${o.fill||'none'}" stroke="${o.c||INK}" stroke-width="${o.w??3.2}" stroke-linejoin="round"${o.dash?` stroke-dasharray="${o.dash}"`:''}${o.fo!=null?` fill-opacity="${o.fo}"`:''}/>`;
 const rect=(x,y,w,h,o={})=>`<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" rx="${o.r||0}" fill="${o.fill||FILL}" stroke="${o.c||INK}" stroke-width="${o.w??3.2}"/>`;
 const circ=(x,y,r,o={})=>`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="${o.fill||'#fff'}" stroke="${o.c||INK}" stroke-width="${o.w??2.6}"${o.dash?` stroke-dasharray="${o.dash}"`:''}/>`;
@@ -193,8 +193,25 @@ function label(x,y,l,c,a='middle',bg=1){let o='';const w=lw(l),x0=a==='middle'?x
   if(bg)o+=`<rect x="${n1(x0-5)}" y="${n1(y-21)}" width="${n1(w+10)}" height="28" fill="#fff"/>`;
   if(typeof l==='string')return o+txt(x,y,l,{c,a});
   return o+grp(txt(x,y+18*l.k,l.a,{c:RED,a}),1-seg(l.k,.1,.5))+grp(txt(x,y-18*(1-l.k),l.b,{c,a}),seg(l.k,.5,.85));}
-const ev=(x,yf,yd,c)=>yd<yf?line(x,yf-6,x,yd-9,c,1.3):line(x,yf+6,x,yd+9,c,1.3);
-const eh=(y,xf,xd,c)=>xd<xf?line(xf-6,y,xd-9,y,c,1.3):line(xf+6,y,xd+9,y,c,1.3);
+const XE=' data-e="1"',XC=' data-c="1"';
+const ev=(x,yf,yd,c)=>yd<yf?line(x,yf-6,x,yd-9,c,1.3,'',XE):line(x,yf+6,x,yd+9,c,1.3,'',XE);
+const eh=(y,xf,xd,c)=>xd<xf?line(xf-6,y,xd-9,y,c,1.3,'',XE):line(xf+6,y,xd+9,y,c,1.3,'',XE);
+/* An extension line that continues a center mark arm or a centerline starts a gap past that line's end, as SolidWorks
+   draws it, so the two never read as one line. Runs on each finished frame: ev and eh tag extension lines (data-e),
+   cmark tags its arms (data-c), and dashed centerlines are found by their dash pattern. */
+const LRX=/<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"([^>]*)\/>/g;
+function stepBack(o){const V=[],H=[];
+  for(const m of o.matchAll(LRX)){if(!/data-c|stroke-dasharray="18 5 5 5"/.test(m[5]))continue;const [a,b,c,d]=m.slice(1,5).map(Number);
+    if(Math.abs(a-c)<.05)V.push([a,Math.min(b,d),Math.max(b,d)]);else if(Math.abs(b-d)<.05)H.push([b,Math.min(a,c),Math.max(a,c)]);}
+  if(!V.length&&!H.length)return o;
+  const move=(k,s,e,L)=>{const d=Math.sign(e-s),dl=e-9*d;for(let n=0;n<6;n++){let ch=0;
+      for(const [q,lo,hi] of L){if(Math.abs(q-k)>.6)continue;const far=d>0?hi:lo,near=d>0?lo:hi;
+        if((far-s)*d>-6&&(near-dl)*d<0&&(far+6*d-s)*d>.01){s=far+6*d;ch=1;}}if(!ch)break;}
+    return (dl-s)*d<6?dl-6*d:s;};
+  return o.replace(LRX,(m,a,b,c,d,r)=>{if(!r.includes('data-e'))return m;a=+a;b=+b;c=+c;d=+d;
+    if(Math.abs(a-c)<.05){const s=move(a,b,d,V);return s===b?m:`<line x1="${a}" y1="${n1(s)}" x2="${c}" y2="${d}"${r}/>`;}
+    if(Math.abs(b-d)<.05){const s=move(b,a,c,H);return s===a?m:`<line x1="${n1(s)}" y1="${b}" x2="${c}" y2="${d}"${r}/>`;}
+    return m;});}
 function hd(x1,x2,yd,f1,f2,l,c=INK,o={}){let s=(o.ne1?'':ev(x1,f1,yd,c))+(o.ne2?'':ev(x2,f2,yd,c));const w=lw(l);
   if(x2-x1>w+46)return grp(s+line(x1,yd,x2,yd,c,1.3)+arrow(x1,yd,Math.PI,c)+arrow(x2,yd,0,c)+label((x1+x2)/2,yd+9,l,c),o.op);
   if(o.in&&x2-x1>w+10)return grp(s+line(x1-28,yd,x1,yd,c,1.3)+line(x2,yd,x2+28,yd,c,1.3)+arrow(x1,yd,0,c)+arrow(x2,yd,Math.PI,c)+label((x1+x2)/2,yd+9,l,c),o.op);
@@ -207,13 +224,13 @@ function lead(tx,ty,ex,ey,l,side=1,c=INK,op=1){const s=line(tx,ty,ex,ey,c,1.3)+a
   if(Array.isArray(l))return grp(s+rich(side>0?ex+22:ex-22-rw(l),ey+9,l,c),op);
   return grp(s+label(ex+side*22,ey+9,l,c,side>0?'start':'end',0),op);}
 const tip=(cx,cy,r,ex,ey)=>{const d=Math.hypot(ex-cx,ey-cy);return [cx+r*(ex-cx)/d,cy+r*(ey-cy)/d];};
-const cmark=(x,y,r,k=1,c=INK)=>k<=0?'':[[1,0],[0,1]].map(([a,b])=>line(x-5*a*k,y-5*b*k,x+5*a*k,y+5*b*k,c,1.2)+[1,-1].map(s=>line(x+s*9*a,y+s*9*b,x+s*mix(9,r+11,k)*a,y+s*mix(9,r+11,k)*b,c,1.2)).join('')).join('');
+const cmark=(x,y,r,k=1,c=INK)=>k<=0?'':[[1,0],[0,1]].map(([a,b])=>line(x-5*a*k,y-5*b*k,x+5*a*k,y+5*b*k,c,1.2,'',XC)+[1,-1].map(s=>line(x+s*9*a,y+s*9*b,x+s*mix(9,r+11,k)*a,y+s*mix(9,r+11,k)*b,c,1.2,'',XC)).join('')).join('');
 const ring=(x,y,op,c=RED)=>grp(`<circle cx="${n1(x)}" cy="${n1(y)}" r="11" fill="none" stroke="${c}" stroke-width="3"/>`,op);
 const tag=(x,y,t,op=1,c=INK)=>{const w=tw(t,20,600)+26;return grp(`<rect x="${n1(x-w/2)}" y="${n1(y-18)}" width="${n1(w)}" height="36" rx="9" fill="#fff" stroke="${c}" stroke-width="1.6"/>`+txt(x,y+7,t,{s:20,w:600,c}),op);};
 const vl=(x,y,t,op=1,c=GREY)=>grp(txt(x,y,t,{s:19,c}),op);
 const hatch=(P,op=1)=>grp(P.map(p=>poly(p,{fill:'url(#hx)',w:0,c:'none'})).join(''),op);
-/* caliper: rigid jaws (length CJ) and a fixed beam, so it only slides. x1, x2 measuring faces, ty jaw tips */
-const CJ=150,caliper=(x1,x2,ty,read,op,c=INK)=>{const by=ty+CJ,J=(x,d)=>`<path d="M${n1(x)},${n1(ty)}V${n1(by+10)}H${n1(x+26*d)}V${n1(ty+38)}Z" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/>`;return grp(J(x1,-1)+J(x2,1)+`<rect x="${n1(x1-26)}" y="${n1(by-2)}" width="540" height="24" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/><rect x="${n1(x2-26)}" y="${n1(by-9)}" width="108" height="40" rx="6" fill="#fff" stroke="${GREY}" stroke-width="1.6"/>`+txt(x2+28,by+20,read,{c,w:600}),op);};
+/* calipers: rigid jaws (length CJ) and a fixed beam, so it only slides. x1, x2 measuring faces, ty jaw tips */
+const CJ=75,caliper=(x1,x2,ty,read,op,c=INK)=>{const by=ty+CJ,J=(x,d)=>`<path d="M${n1(x)},${n1(ty)}V${n1(by+10)}H${n1(x+26*d)}V${n1(ty+38)}Z" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/>`;return grp(J(x1,-1)+J(x2,1)+`<rect x="${n1(x1-26)}" y="${n1(by-2)}" width="540" height="24" fill="#D5DAE0" stroke="${GREY}" stroke-width="1.6"/><rect x="${n1(x2-26)}" y="${n1(by-9)}" width="108" height="40" rx="6" fill="#fff" stroke="${GREY}" stroke-width="1.6"/>`+txt(x2+28,by+20,read,{c,w:600}),op);};
 
 /* ---------- 3D projection for the pictorials ---------- */
 const prj=(yaw,pitch,C,S,s)=>{const a=yaw*D2R,b=pitch*D2R,cy=Math.cos(a),sy=Math.sin(a),cp=Math.cos(b),sp=Math.sin(b);
@@ -264,14 +281,14 @@ const FUND={name:'Fundamentals',tag:'If nobody can read it, you dimensioned noth
     o+=bracketPB(prj(-38,28,[0,30,10],[803,124],1.72),rd);
     /* 2: overall sizes */
     const c2=fc('overall');
-    o+=hd(X(-50),X(50),yb+106,yb,yb,'100',c2,{op:st(ov,0,3)})+vd(ty,TY(20),34,X(-50),X(-50),'20',c2,{op:st(ov,1,3)})+vd(Y(61),yb,34,cx,X(-50),'61',c2,{op:st(ov,2,3)});
+    o+=hd(X(-50),X(50),yb+106,yb,yb,'100',c2,{op:st(ov,0,3)})+vd(ty,TY(20),34,X(-50),X(-50),'20',c2,{op:st(ov,1,3)})+vd(Y(61),yb,34,cx-28,X(-50),'61',c2,{op:st(ov,2,3)});
     /* 3: sizes and locations */
     const c3=fc('size'),n=7,pr=S.k('prec'),cK=S.at('func')||S.at('prec')?GRN:S.beatAfter('prec')?fc('prec'):c3;
     o+=vd(Y(36),yb,84,X(-15)-10,X(-50),lab('36','36 ±0.1',pr),cK,{op:st(sz,0,n)});
     const t1=[X(25*Math.cos(.8)),Y(36+25*Math.sin(.8))];o+=lead(t1[0],t1[1],t1[0]+36,t1[1]-40,'R25',1,c3,st(sz,1,n));
     o+=vd(Y(12),yb,X(50)+30,X(50),X(50),'12',c3,{op:st(sz,2,n)});
     const t2=tip(X(38),TY(10),4.5*s,X(38)+62,ty-32);o+=lead(t2[0],t2[1],X(38)+62,ty-32,'2X Ø9',1,c3,st(sz,3,n));
-    o+=hd(X(-38),X(38),ty-34,TY(10)-4.5*s-8,TY(10)-4.5*s-8,lab('76','76 ±0.1',pr),cK,{op:st(sz,4,n)});
+    o+=hd(X(-38),X(38),ty-34,ty,ty,lab('76','76 ±0.1',pr),cK,{op:st(sz,4,n)});
     o+=vd(TY(10),TY(20),84,X(-38)-4.5*s-8,X(-50),'10',c3,{op:st(sz,5,n)});
     /* the bore and the hole pattern share this centerline: one dimension locates it */
     const cp=S.k('see',.04,.2);o+=grp(line(cx,Y(61)-14,cx,yb+14,S.at('size')?GRN:INK,1.3,CEN),st(sz,6,n)*(1-cp))+hd(X(-50),cx,yb+60,yb,mix(yb+12,yb+26,cp),'50',c3,{op:st(sz,6,n)});
@@ -280,7 +297,7 @@ const FUND={name:'Fundamentals',tag:'If nobody can read it, you dimensioned noth
       o+=Zn(138,62,480,50,400,87,'Mounting holes',0)+Zn(392,206,130,180,457,290,'Housing',1)+Zn(8,62,112,380,64,250,'Heights',2)+Zn(138,468,326,90,301,513,'Lengths',3)+Zn(528,212,356,358,790,420,'Bore',4);}
     /* 4: the stepped bore */
     const c4=fc('see');
-    o+=vd(Y(51),Y(21),sx-38,sx,sx,'Ø30',c4,{op:st(sd,0,3)})+vd(Y(48),Y(24),Z(20)+38,Z(20),Z(20),'Ø24',c4,{op:st(sd,1,3)})+hd(sx,Z(12),Y(61)-36,Y(61),Y(48),'12',c4,{op:st(sd,2,3),side:-1});
+    o+=vd(Y(51),Y(21),sx-38,sx,sx,'Ø30',c4,{op:st(sd,0,3)})+vd(Y(48),Y(24),Z(20)+38,Z(20),Z(20),'Ø24',c4,{op:st(sd,1,3)})+hd(sx,Z(12),Y(61)-36,Y(61),Y(51),'12',c4,{op:st(sd,2,3),side:-1});
     /* 5: detail of the groove, 4X the sheet scale */
     if(de>0){const c=S.at('detail')?PUR:INK,k=4*s,R0=84,fx=Z(6.2),fy=Y(51),r0=R0/4,gx=mix(fx,806,de),gy=mix(fy,398,de),m=mix(1,4,de)*s,R=mix(r0,R0,de),D=(a,b)=>[gx+(a-6.2)*m,gy-(b-51)*m];
       o+=`<circle cx="${n1(fx)}" cy="${n1(fy)}" r="${r0}" fill="none" stroke="${c}" stroke-width="2"/>`+grp(txt(fx-34,fy-21,'B',{c,w:600}),de);
@@ -288,7 +305,7 @@ const FUND={name:'Fundamentals',tag:'If nobody can read it, you dimensioned noth
       o+=`<clipPath id="db"><circle cx="${n1(gx)}" cy="${n1(gy)}" r="${n1(R)}"/></clipPath><g clip-path="url(#db)"><rect x="${n1(gx-R)}" y="${n1(gy-R)}" width="${n1(2*R)}" height="${n1(2*R)}" fill="#fff"/>${e(1.7,51)+e(3,51)+hatch([top])+poly(top,{w:3})}${line(D(12,48)[0],D(12,48)[1],D(12,30)[0],D(12,30)[1],INK,2.6)}</g>`+circ(gx,gy,R,{fill:'none',c,w:2});
       o+=vl(806,294,'DETAIL B, 4 : 1',seg(de,.8,1),INK);
       if(dd>0){const c5=fc('detail'),g=D(2.35,51.7);
-        o+=hd(D(3,0)[0],D(12,0)[0],532,D(3,51)[1]+4,D(12,48)[1],'9',c5,{op:st(dd,0,2)});
+        const cb=x=>gy+Math.sqrt(Math.max(0,R*R-(x-gx)*(x-gx)));o+=hd(D(3,0)[0],D(12,0)[0],532,cb(D(3,0)[0]),cb(D(12,0)[0]),'9',c5,{op:st(dd,0,2)});
         o+=lead(g[0],g[1],g[0]-46,540,['1.3 X Ø31.4'],-1,c5,st(dd,1,2));}}
     /* 1: the spam, falling off the sheet */
     if(rd<1){let i=0;const q=h=>{const a=seg(rd,(i*7%31)/62,(i*7%31)/62+.5);i++;return a>=1?'':grp(h,1-a,`translate(0 ${n1(90*a*a)})`);},z=S.i===0?cmix(INK,RED,seg(S.u,.7,.82)):RED,V=(a,b,x,l,f=X(-50))=>q(vd(Y(b),Y(a),x,f,f,l,z)),H=(a,b,y,l,f=yb)=>q(hd(X(a),X(b),y,f,f,l,z)),K=(a,b,ex,ey,l,d=1)=>q(lead(X(a),Y(b),ex,ey,l,d,z));
@@ -398,13 +415,13 @@ const SECT={name:'Sections',tag:'Show inside features as solid edges',
 const OVER={name:'Overall size',tag:'Measure to edges the part actually has',
   beats:[['wrong','Dimensioned to tangent points',6,'44 and 24 stop where the rounds begin. Neither one is the size of the part.'],
     ['probe','Try to measure it',6,'On the real part the blend is smooth. There is no edge at a tangent point, so there is nothing to measure.'],
-    ['width','Move to the edges',6,'Slide the extension lines out to the edges. The vendor closes a caliper on the part and reads 60.'],
+    ['width','Move to the edges',6,'Slide the extension lines out to the edges. The vendor closes calipers on the part and reads 60.'],
     ['height','Do the same for height',4.5,'Height runs edge to edge too. The corner radius keeps its own callout.']],
   rules:['Overall width, length and height are on the sheet, edge to edge.','No dimension ends at a tangent point, or at a tangent line on an edge view.','Radii are called out separately.'],
   stills:{probe:.6},
   pose(S){const x=270,y=170,w=360,h=240,r=48,a=S.k('width',.1,.45),b=S.k('height'),ca=S.c('width',.1,.45),cb=S.c('height');let o=rect(x,y,w,h,{r});
     const ex=r*(1-a),ey=r*(1-b);
-    o+=hd(x+ex,x+w-ex,y-60,mix(y,y+r,a),mix(y,y+r,a),lab('44','60',seg(a,.3,1)),ca)+vd(y+ey,y+h-ey,x-70,mix(x,x+r,b),mix(x,x+r,b),lab('24','40',seg(b,.3,1)),cb);
+    o+=hd(x+ex,x+w-ex,y-60,y,y,lab('44','60',seg(a,.3,1)),ca)+vd(y+ey,y+h-ey,x-70,x,x,lab('24','40',seg(b,.3,1)),cb);
     const t=[x+w-r+r*.7071,y+r-r*.7071];o+=lead(t[0],t[1],t[0]+54,t[1]-54,'4X R8');
     const ra=S.red('width'),rb=S.red('height');for(const q of [x+r,x+w-r])o+=ring(q,y,ra);for(const q of [y+r,y+h-r])o+=ring(x,q,rb);
     if(S.at('probe')||S.at('width')||S.at('height')){const pr=S.at('probe'),inn=pr?ease(seg(S.u,.05,.25)):1,wob=pr?16*Math.sin(S.u*26)*(1-seg(S.u,.92,1)):0,cl2=S.at('height')?1:pr?0:ease(seg(S.u,.45,.75)),out=S.at('width')?ease(seg(S.u,.1,.42)):S.at('height')?1:0,gone=S.at('height')?seg(S.u,0,.15):0;
@@ -432,7 +449,7 @@ const LOC={name:'Size and location',tag:'Every feature needs both',
     if(S.red('locate')>0||S.at('locate')){const q=S.i===0?seg(S.u,.45,.6):1-b;o+=grp(tag(x-62,y+180,'?',1,RED),q);}
     o+=vd(y+120,y+h,x-62,x-12,x,'20',S.c('locate',.5,.7),{op:b});
     if(S.red('slot')>0||S.at('slot')){const q=S.i===0?seg(S.u,.45,.6):1-d;o+=tag(x+w+60,y+120,'?',q,RED);}
-    o+=vd(y+96,y+144,x+w+60,s2,s2,'8',S.c('slot',.5,.7),{op:d});const e=[s2+24*.64,y+120+24*.77];o+=lead(e[0],e[1],x+w+50,y+h-12,'2X R',1,S.c('slot',.5,.7),d);
+    o+=vd(y+96,y+144,x+w+60,s2+12,s2+12,'8',S.c('slot',.5,.7),{op:d});const e=[s2+24*.64,y+120+24*.77];o+=lead(e[0],e[1],x+w+50,y+h-12,'2X R',1,S.c('slot',.5,.7),d);
     return o;}};
 
 /* ================= 5. FUNCTION ================= */
@@ -659,7 +676,7 @@ const START={name:'Starting point',tag:'Build complex shapes out from one place'
   pose(S){const s=5.5,x=235,yb=470,X=v=>x+v*s,Y=v=>yb-v*s,d=S.k('datum'),k=S.k('stack'),c=S.c('stack');let o=poly([[X(0),yb],[X(70),yb],[X(70),Y(14)],[X(45),Y(14)],[X(45),Y(28)],[X(20),Y(28)],[X(20),Y(40)],[X(0),Y(40)]],{fill:FILL});
     if(d>0)o+=grp(line(X(0),yb,X(0),mix(yb,Y(40),d),GRN,7)+line(X(0),yb,mix(X(0),X(70),d),yb,GRN,7),S.id==='done'?0:1);
     o+=hd(X(0),X(20),Y(40)-45,Y(40),Y(40),'20',S.i===0||S.k('stack')<1?INK:INK);
-    o+=hd(mix(X(45),X(0),k),mix(X(70),X(45),k),mix(Y(28)-45,Y(40)-95,k),mix(Y(14),Y(40),k),mix(Y(14),Y(28),k),lab('25','45',seg(k,.3,1)),c);
+    o+=hd(mix(X(45),X(0),k),mix(X(70),X(45),k),mix(Y(28)-45,Y(40)-95,k),mix(Y(28),Y(40),k),mix(Y(14),Y(28),k),lab('25','45',seg(k,.3,1)),c);
     o+=hd(X(0),X(70),Y(40)-145,Y(40),Y(14),'70');
     o+=vd(Y(14),yb,X(70)+50,X(70),X(70),'14');
     o+=vd(mix(Y(40),Y(28),k),mix(Y(28),yb,k),mix(X(33),X(70)+100,k),mix(X(20),X(45),k),mix(X(33)-15,X(70),k),lab('12','28',seg(k,.3,1)),c);
@@ -687,7 +704,7 @@ const BOLT={name:'Bolt circles',tag:'Six holes, one feature',
   pose(S){const cx=355,cy=305,q=180,R=120,k=S.k('circle'),d=S.k('dia'),e=S.k('eq'),H=[30,90,150,210,270,330].map(a=>a*D2R),P=a=>[cx+R*Math.cos(a),cy-R*Math.sin(a)],pc=S.at('circle')?GRN:INK;
     let o=rect(cx-q,cy-q,2*q,2*q)+circ(cx,cy,36);for(const a of H)o+=circ(...P(a),11);
     if(k<1)o+=grp(H.map(a=>cmark(...P(a),11)).join('')+cmark(cx,cy,36),1-k);
-    if(k>0)o+=poly(arc3(t=>[cx+R*Math.cos(t),cy-R*Math.sin(t)],60,Math.PI/2,Math.PI/2+TAU*k),{open:1,w:1.3,dash:CEN,c:pc})+grp(H.map(a=>line(cx+(R-24)*Math.cos(a),cy-(R-24)*Math.sin(a),cx+(R+24)*Math.cos(a),cy-(R+24)*Math.sin(a),pc,1.3)).join(''),k)+cmark(cx,cy,36);
+    if(k>0)o+=poly(arc3(t=>[cx+R*Math.cos(t),cy-R*Math.sin(t)],60,Math.PI/2,Math.PI/2+TAU*k),{open:1,w:1.3,dash:CEN,c:pc})+grp(H.map(a=>line(cx+(R-24)*Math.cos(a),cy-(R-24)*Math.sin(a),cx+(R+24)*Math.cos(a),cy-(R+24)*Math.sin(a),pc,1.3,'',XC)).join(''),k)+cmark(cx,cy,36);
     const h=P(H[0]),t=tip(h[0],h[1],11,595,120);o+=lead(t[0],t[1],595,120,lab('6X Ø3.4 THRU','6X Ø3.4 THRU EQSP',e),1,S.i===0?INK:S.at('eq')||S.id==='done'?S.c('eq'):INK);
     if(d<1){const z=P(H[5]),c=S.i===0?S.c('dia'):RED;o+=grp(line(cx,cy,z[0],z[1],c,1.5)+arrow(z[0],z[1],30*D2R,c)+label((cx+z[0])/2+6,(cy+z[1])/2+10,'R20',c),1-d);}
     if(d>0){const a=-14*D2R,z=P(a);o+=lead(z[0],z[1],595,400,'Ø40',1,S.c('dia'),d);}
@@ -740,14 +757,14 @@ const MORE={name:'More callouts',tag:'A size, a location and the right symbol',W
     {const q=k('blind'),l=lk('blind'),z=lc('blind'),x=110,y=120,hx=194,hy=162,c=C('blind'),t=tip(hx,hy,17.5,238,78);
       cell(0,'blind',rect(x,y,196,98)+circ(hx,hy,17.5)+cmark(hx,hy,17.5)+rect(x,290,196,98)+poly([[hx-17.5,290],[hx-17.5,353],[hx,364],[hx+17.5,353],[hx+17.5,290]],{open:1,w:1.8,dash:HID})+line(hx-17.5,353,hx+17.5,353,INK,1.8,HID)+line(hx,278,hx,374,INK,1.2,CEN)
         +grp(vd(290,353,346,x+196,hx+17.5,'9',old('blind')),1-q)+lead(t[0],t[1],238,78,q>.5?['Ø5 ','DP',' 9']:['Ø5'],1,c)
-        +hd(x,hx,78,y,hy-32,'12',z,{op:l})+vd(hy,y+98,64,hx-32,x,'8',z,{op:l,side:-1}),'Blind hole');}
+        +hd(x,hx,78,y,y,'12',z,{op:l})+vd(hy,y+98,64,hx-32,x,'8',z,{op:l,side:-1}),'Blind hole');}
     {const q=k('hex'),l=lk('hex'),z=lc('hex'),c=C('hex'),x=110,y=110,hx=208,hy=173,r=40.4,h=35,Y=300,c0=old('hex');
       const brk=[[145,Y],[150,318],[146,334],[160,344],[185,340],[210,346],[240,341],[262,345],[272,330],[267,315],[272,Y]],pk=[[hx+r,Y],[hx+r,Y+28],[hx-r,Y+28],[hx-r,Y]];
       let g=rect(x,y,196,126)+poly([0,1,2,3,4,5].map(i=>[hx+r*Math.cos(i*60*D2R),hy-r*Math.sin(i*60*D2R)]),{fill:'#fff',w:2.6})+rect(x,Y,196,56);
       if(l<1)g+=grp(poly(pk,{open:1,w:1.8,dash:HID}),1-l);
       if(l>0)g+=grp(poly([...brk,...pk],{fill:'#fff',w:0,c:'none'})+hatch([[...brk,...pk]])+poly(brk,{open:1,w:1.4})+poly(pk,{fill:'#fff',w:2.6})+line(hx-r/2,Y,hx-r/2,Y+28,INK,1.8)+line(hx+r/2,Y,hx+r/2,Y+28,INK,1.8)+vd(Y,Y+28,346,x+196,hx+r+26,'4',z),l);
       g+=grp(hd(hx-r/2,hx+r/2,72,hy-h,hy-h,'5.8',c0)+hd(hx-r,hx+r,268,hy,hy,'11.5',c0),1-q)+vd(hy-h,hy+h,352,hx+r/2,hx+r/2,'10',c,{op:q});
-      g+=(l>0?cmark(hx,hy,r,l,z):'')+hd(x,hx,72,y,hy-r-14,'14',z,{op:l})+vd(hy,y+126,64,hx-r-14,x,'9',z,{op:l,side:-1});cell(1,'hex',g,'Hex pocket');}
+      g+=(l>0?cmark(hx,hy,r,l,z):'')+hd(x,hx,72,y,y,'14',z,{op:l})+vd(hy,y+126,64,hx-r-14,x,'9',z,{op:l,side:-1});cell(1,'hex',g,'Hex pocket');}
     {const q=k('cham'),l=lk('cham'),c=C('cham'),z=S.at('cham')?S.c('cham',.48,.62):c,x=150,y=125,w=180,h=160,w0=S.at('cham')?(1-seg(S.u,.2,.28))*seg(S.u,.1,.15)*15*Math.sin(S.u*60):0,a=21+w0,V=[x+42,y],d=42*Math.tan(30*D2R);
       const P=(R,g)=>[V[0]-R*Math.cos(g*D2R),V[1]+R*Math.sin(g*D2R)],A=(g0,g1)=>poly(arc3(t=>P(100,t),12,g0,g1),{open:1,c:z,w:1.3}),p0=P(100,0),p1=P(100,30),s1=P(54,30),s2=P(112,30),m=P(100,15);
       const m1=[x+21,y+d/2];
@@ -910,7 +927,7 @@ function frame(){const F=FEATS[cur],B=F.beats[bi],n=F.beats.length;let u=cl(t/B[
     const af=F.pose(state(F,n-1,1),time);o=af;if(w>.001)o+=`<clipPath id="wp"><rect x="0" y="-60" width="${n1(X0)}" height="${FW*2/3+120}"/></clipPath><g clip-path="url(#wp)"><rect y="-60" width="${FW}" height="${FW*2/3+120}" fill="#fff"/>${F.pose(state(F,0,1),time).replace(/(id="|url\(#)(?!hx)/g,'$1b_')}</g>${line(X0,-60,X0,FW*2/3+60,PUR,FW/300)}`;
     $('wipe').value=100*w;S.w=w;}
   else{o=F.pose(S,time);if(bi===0&&!RM)intro=1-ease(seg(u,.26,.4));}
-  const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[(F.W||900)/2,(F.W||900)/3,F.W||900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+o;
+  const pad=250*intro,cam=i=>(F.cam&&F.beats[i]&&F.cam[F.beats[i][0]])||[(F.W||900)/2,(F.W||900)/3,F.W||900],ck=RM?1:ease(seg(u,0,.16)),c0=cam(bi-1),c1=cam(bi),[vx,vy,vw]=c1.map((v,i)=>mix(c0[i],v,ck));$('sv').setAttribute('viewBox',`${n1(vx-vw/2-pad*.75)} ${n1(vy-vw/3)} ${n1(vw+pad*1.5)} ${n1(vw*2/3+pad)}`);$('sv').innerHTML=DEFS+stepBack(o);
   put($('ov'),intro>0?`<div class="intro" style="opacity:${(intro*ease(seg(u,0,.06))).toFixed(2)}"><b>${F.name}</b><span>${F.tag}</span></div>`:'');
   const done=F.fixes.filter(id=>S.k(id)>.95).length,all=done===F.fixes.length;
   /* Avoid only on the first, completely wrong drawing. Then Better once a fix lands, and Preferred when all have */
