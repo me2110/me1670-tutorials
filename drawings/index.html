@@ -291,7 +291,7 @@ const FUND={name:'Fundamentals',tag:'If nobody can read it, you dimensioned noth
     o+=hd(X(-38),X(38),ty-34,ty,ty,lab('76','76 ±0.1',pr),cK,{op:st(sz,4,n)});
     o+=vd(TY(10),TY(20),84,X(-38)-4.5*s-8,X(-50),'10',c3,{op:st(sz,5,n)});
     /* the bore and the hole pattern share this centerline: one dimension locates it */
-    const cp=S.k('see',.04,.2);o+=grp(line(cx,Y(61)-14,cx,yb+14,S.at('size')?GRN:INK,1.3,CEN),st(sz,6,n)*(1-cp))+hd(X(-50),cx,yb+60,yb,mix(yb+12,yb+26,cp),'50',c3,{op:st(sz,6,n)});
+    const cp=S.k('see',.04,.2);o+=grp(line(cx,Y(61)-14,cx,yb+14,S.at('size')?GRN:INK,1.3,CEN),st(sz,6,n)*(1-cp))+hd(X(-50),cx,yb+60,yb,yb+12,'50',c3,{op:st(sz,6,n)});
     if(S.at('func')){const k=seg(S.u,.12,.28);o+=tag(86,462,'Shaft height',k,GRN)+tag(X(0),TY(10),'Bolt spacing',seg(S.u,.32,.48),GRN);}
     if(S.at('story')||S.at('size')){const k=S.at('story')?1:1-seg(S.u,0,.12),u=S.at('story')?S.u:1,Zn=(x,y,w,h,tx,tz,t,i)=>grp(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${PUR}" fill-opacity=".05" stroke="${PUR}" stroke-width="2" stroke-dasharray="7 5"/>`+tag(tx,tz,t,1,PUR),k*seg(u,.1+i*.13,.22+i*.13));
       o+=Zn(138,62,480,50,400,87,'Mounting holes',0)+Zn(392,206,130,180,457,290,'Housing',1)+Zn(8,62,112,380,64,250,'Heights',2)+Zn(138,468,326,90,301,513,'Lengths',3)+Zn(528,212,356,358,790,420,'Bore',4);}
@@ -421,7 +421,9 @@ const OVER={name:'Overall size',tag:'Measure to edges the part actually has',
   stills:{probe:.6},
   pose(S){const x=270,y=170,w=360,h=240,r=48,a=S.k('width',.1,.45),b=S.k('height'),ca=S.c('width',.1,.45),cb=S.c('height');let o=rect(x,y,w,h,{r});
     const ex=r*(1-a),ey=r*(1-b);
-    o+=hd(x+ex,x+w-ex,y-60,y,y,lab('44','60',seg(a,.3,1)),ca)+vd(y+ey,y+h-ey,x-70,x,x,lab('24','40',seg(b,.3,1)),cb);
+    /* past a round, the extension line starts where it comes within the standard 6 gap of the arc */
+    const fr=e=>r-Math.sqrt((r+6)**2-(r-e)**2)+6;
+    o+=hd(x+ex,x+w-ex,y-60,y+fr(ex),y+fr(ex),lab('44','60',seg(a,.3,1)),ca)+vd(y+ey,y+h-ey,x-70,x+fr(ey),x+fr(ey),lab('24','40',seg(b,.3,1)),cb);
     const t=[x+w-r+r*.7071,y+r-r*.7071];o+=lead(t[0],t[1],t[0]+54,t[1]-54,'4X R8');
     const ra=S.red('width'),rb=S.red('height');for(const q of [x+r,x+w-r])o+=ring(q,y,ra);for(const q of [y+r,y+h-r])o+=ring(x,q,rb);
     if(S.at('probe')||S.at('width')||S.at('height')){const pr=S.at('probe'),inn=pr?ease(seg(S.u,.05,.25)):1,wob=pr?16*Math.sin(S.u*26)*(1-seg(S.u,.92,1)):0,cl2=S.at('height')?1:pr?0:ease(seg(S.u,.45,.75)),out=S.at('width')?ease(seg(S.u,.1,.42)):S.at('height')?1:0,gone=S.at('height')?seg(S.u,0,.15):0;
@@ -800,7 +802,7 @@ const GEAR={name:'Gears',tag:'Describe the teeth, dimension the rest',
     if(r>0)o+=grp(circ(cx,cy,24*s,{fill:'none',w:1.6,c:S.at('ref')?GRN:INK,dash:CEN}),r);
     const x=408,f=92,g=46;o+=rect(x,cy-26*s,f,52*s)+rect(x+f,cy-19*s,g,38*s)+[-6,6].map(v=>line(x,cy+v*s,x+f+g,cy+v*s,INK,1.6,HID)).join('')+line(x-14,cy,x+f+g+14,cy,INK,1.2,CEN)+line(x,cy-21.5*s,x+f,cy-21.5*s,INK,1.8)+line(x,cy+21.5*s,x+f,cy+21.5*s,INK,1.8);
     const c=S.c('note',.15,.8);if(n<1)o+=grp(hd(cx-26*s,cx-21.5*s,cy+26*s+40,cy+20,cy+20,'4.5',S.i===0?c:RED),1-seg(n,0,.2));
-    o+=vd(cy-26*s,cy+26*s,46,cx,cx,lab('Ø52','(Ø52)',r),S.c('ref'));
+    const ft=cx-Math.sqrt(12*26*s+36)+6;o+=vd(cy-26*s,cy+26*s,46,ft,ft,lab('Ø52','(Ø52)',r),S.c('ref'));
     const N=['GEAR DATA','DERIVED FROM MCMASTER-CARR 2664N395','MODULE 2','PRESSURE ANGLE 20°','NUMBER OF TEETH 24'],nx=585,ny=195;N.forEach((t,i)=>{o+=grp(txt(nx,ny+i*30,t,{s:i===1?14.5:18,a:'start',w:i?500:700,c:S.at('note')?GRN:INK}),seg(n*5,i,i+1));});
     if(r>0)o+=grp(txt(nx,ny+150,'PITCH DIAMETER (48)',{s:18,a:'start',w:500,c:S.at('ref')?GRN:INK}),r);
     if(S.red('note')>0&&n<.05)o+=tag(nx+125,ny+60,'Which gear is it?',S.red('note'),RED);
