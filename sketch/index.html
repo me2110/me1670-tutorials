@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch explainer</title>
+<meta name="claude:search" content="A step-through explainer of SOLIDWORKS sketching: draw wonky first, add relations one at a time on a U bracket, trim with Keep trimmed entities as construction geometry, and linear and circular sketch patterns, each with practice in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
+--ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--goodt:#107C41;--badt:#C00000;
+--font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tabs{display:flex;justify-content:center}
+.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--fill);padding:3px;border-radius:9px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;font-size:14px;color:var(--ink2);cursor:pointer;min-height:34px}
+.seg button[aria-selected=true]{background:var(--sheet);color:var(--ink);font-weight:550;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.seg button:focus-visible,.strip button:focus-visible,.prog button:focus-visible,.keys button:focus-visible,.tasks button:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:1240px;margin:0 auto;background:#fff}
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.strip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.strip button{border:0;background:none;border-radius:8px;height:34px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink2);cursor:pointer;font-size:14px}
+.strip button:hover{background:var(--fill);color:var(--ink)}
+.strip svg{width:18px;height:18px}
+.strip .primary{background:var(--ink);color:var(--sheet);padding:0 14px;font-weight:550}
+.strip .primary:hover{background:var(--ink);color:var(--sheet);opacity:.9}
+.step{flex:1;font-size:14px;color:var(--ink2);padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step b{color:var(--ink);font-weight:600}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 6px;min-height:34px}
+.sw input{appearance:none;width:30px;height:18px;border-radius:9px;background:#C5CBD3;position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{left:14px}
+.sw input:focus-visible{outline:2px solid var(--curve);outline-offset:2px}
+.draw{display:grid;grid-template-columns:minmax(0,1fr);background:#fff;position:relative}
+.draw.prac{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.view{position:relative;height:clamp(320px,52vw,calc(100vh - 190px));display:flex;flex-direction:column}
+.draw.prac .view{height:clamp(320px,34vw,calc(100vh - 190px))}
+.cmd{flex:none;display:flex;align-items:center;gap:2px;padding:3px 6px;background:#F3F3F3;border-bottom:1px solid #C9CED4;min-height:30px;font:12px "Segoe UI",var(--font);color:#4A4F55;overflow:hidden;white-space:nowrap}
+.cmd img{width:20px;height:20px}
+.cmd .tb{display:inline-grid;place-items:center;width:26px;height:24px;border:1px solid transparent;border-radius:3px}
+.cmd .tb.on{background:#CCE8FF;border-color:#99D1FF}
+.cmd .sep{width:1px;height:20px;background:#C9CED4;margin:0 4px}
+.cmd .tag{margin-left:6px;color:#5E6773}
+.body2{flex:1;display:flex;min-height:0}
+.fm{flex:none;width:clamp(130px,24%,215px);background:#FFFFFF;border-right:1px solid #C9CED4;overflow:hidden;font:12px/1.35 "Segoe UI",var(--font);color:#1B1B1B}
+.fm .pmh{display:flex;align-items:center;gap:5px;padding:5px 6px;font-weight:600;border-bottom:1px solid #DADDE1}
+.fm .pmb{display:flex;gap:2px;padding:4px 6px;border-bottom:1px solid #DADDE1}.fm .pmb span{display:inline-grid;place-items:center;width:24px;height:22px;border-radius:3px}
+.fm .grpb{margin:6px 5px;border:1px solid #C9CED4;border-radius:3px;background:#F7F8F9}.fm .grpb>b{display:block;padding:3px 6px;font-size:11.5px;background:#EDEFF2;border-bottom:1px solid #DADDE1}
+.fm .grpb ul{list-style:none;margin:0;padding:3px 4px}.fm .grpb li{display:flex;align-items:center;gap:5px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .grpb li.on{background:#CCE8FF}.fm .grpb li.wrap{white-space:normal}.fm .grpb li.none{color:#687280;font-style:italic}
+.fm .msg{padding:6px 7px;color:#4A4F55}
+.fm img{width:16px;height:16px;flex:none}
+.gfx{position:relative;flex:1;min-width:0;background:linear-gradient(#D5DDE6,#F4F6F9 55%,#FFFFFF)}
+.gfx svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.gfx svg.live{cursor:none}
+.gfx svg:focus-visible{outline:2px solid #7B3FBF;outline-offset:-2px}
+.intro{position:absolute;left:24px;bottom:16px;pointer-events:none;max-width:72%}.intro b{display:block;font-size:clamp(28px,4.6vw,56px);font-weight:700;line-height:1.04;letter-spacing:-.01em;color:#1E2329}.intro span{display:block;margin-top:4px;font-size:clamp(14px,1.6vw,19px);color:#5E6773}
+.panel{border-left:1px solid var(--rule);padding:12px 12px 14px;font-size:13.5px;overflow:auto;max-height:calc(100vh - 190px);background:#F7F8FA}
+.panel[hidden]{display:none}
+.panel h3{margin:0 0 8px;font-size:14px;font-weight:650}
+.tasks{list-style:none;margin:0 0 10px;padding:0;counter-reset:t}
+.tasks li{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;border:1px solid transparent;color:var(--ink2)}
+.tasks li.cur{background:#fff;border-color:var(--rule);color:var(--ink)}
+.tasks li.done{color:var(--ink2)}
+.tasks .ck{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #9AA2AD;display:grid;place-items:center;font-size:12px;font-weight:700;color:#5E6773;margin-top:1px}
+.tasks li.done .ck{background:#107C41;border-color:#107C41;color:#fff}
+.fb{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid var(--rule);min-height:2.6em}
+.fb.ok{border-color:#9FD5B6;background:#EEF8F2}.fb.no{border-color:#F1B5AE;background:#FDF1EF}
+.fb b.ok{color:#107C41}.fb b.no{color:#C00000}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.keys button{min-width:44px;min-height:34px;border:1px solid #ABADB3;border-bottom-width:3px;border-radius:6px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;padding:0 10px}
+.keys button[aria-pressed=true]{background:#1E2329;color:#fff;border-color:#1E2329}
+.reset{border:1px solid var(--rule);background:#fff;border-radius:8px;min-height:32px;padding:0 12px;cursor:pointer;font-size:13px}
+.prog{display:flex;gap:3px;padding:10px 12px 0}
+.prog button{flex:1;height:24px;border:0;padding:10px 0;background:none;cursor:pointer}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--ink)}
+.hint{margin:0;padding:10px 16px 14px;color:var(--ink);font-size:15px;min-height:3.4em}
+.hint kbd,.panel kbd,.rules kbd,.ideas kbd{font:600 12.5px var(--font);border:1px solid #ABADB3;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
+.hint .o,.rules .o{color:#B35C00;font-weight:650}.hint .bl,.rules .bl{color:#1F6FD6;font-weight:650}.hint .gr,.rules .gr{color:#107C41;font-weight:650}.hint .pu,.rules .pu{color:#7B3FBF;font-weight:650}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
+.below section{padding:4px 0}
+.below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.rules,.ideas{list-style:none;margin:0;padding:0}
+.rules li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:8px;font-size:14px;color:var(--ink2)}
+.rules li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);transform:translateY(-1px)}
+.rules li.no::before{display:none}
+.nv{display:inline-block;flex:none;background:#C00000;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em;padding:1px 7px;border-radius:4px;line-height:1.5}
+.ideas li{padding:5px 0;font-size:14px;color:var(--ink2)}
+.ideas li+li{border-top:1px solid var(--rule)}
+.note{font-size:12.5px;color:#5E6773;margin:6px 0 0}
+html:fullscreen,html:-webkit-full-screen{background:#fff;overflow:auto}
+html:fullscreen .wrap{max-width:none}
+@media (max-width:900px){.draw.prac{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--rule);max-height:none}.view,.draw.prac .view{height:clamp(320px,62vw,560px)}}
+@media (max-width:640px){.view,.draw.prac .view{height:auto}.gfx{aspect-ratio:640/420;flex:none}.body2{flex-direction:column}.fm{width:auto;max-height:34%;border-right:0;border-bottom:1px solid #C9CED4}.cmd .tag{display:none}}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.wrap{padding:8px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}}
+.inf{color:#8A6A00;font-weight:650}.bl{color:#1F6FD6;font-weight:650}
+.vh{position:absolute;left:-9999px}
+.pm-live{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.pm-live>b{display:block;margin:4px 0 6px;font-size:12.5px}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px}
+.rbtns button,.keys button[data-k=undo]{display:inline-flex;align-items:center;gap:5px;min-height:34px;border:1px solid #ABADB3;border-radius:6px;background:#fff;padding:0 10px;font-size:13px;cursor:pointer}
+.rbtns button img{width:16px;height:16px}
+.rbtns button[aria-pressed=true]{background:#1E2329;color:#fff;border-color:#1E2329}
+.rbtns button:hover{background:#EEF0F3}.rbtns button[aria-pressed=true]:hover{background:#1E2329}
+.rbtns button:focus-visible,.pm-live input:focus-visible{outline:2px solid var(--curve);outline-offset:1px}
+.keys button:disabled{opacity:.45;cursor:default}
+.none{color:#687280;font-style:italic}
+.selnames{margin:0 0 6px;color:#5E6773}
+label.num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0}
+label.num input{width:84px;min-height:32px;border:1px solid #ABADB3;border-radius:5px;padding:0 6px;font:inherit}
+label.chk{display:flex;align-items:flex-start;gap:8px;margin:8px 0 2px;cursor:pointer}
+label.chk input{width:18px;height:18px;margin:1px 0 0;flex:none}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="tabs" aria-label="Topics"><div class="seg" id="tabs" role="tablist" aria-label="Topic"></div></nav>
+  <section class="stage" aria-label="Step-through explainer">
+    <div class="strip">
+      <button id="back" title="Previous step (Left arrow)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg><span class="lbl">Back</span></button>
+      <button id="play" title="Play or pause (Space)"></button>
+      <div class="step" id="stepname"></div>
+      <label class="sw"><input type="checkbox" id="auto" checked>Play through</label>
+      <button id="fs" hidden title="Full screen" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
+      <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
+    </div>
+    <div class="draw" id="draw">
+      <div class="view" id="view">
+        <div class="cmd" id="cmd" aria-hidden="true"></div>
+        <div class="body2"><div class="fm" id="fm" aria-label="PropertyManager"></div><div class="gfx" id="gfx"><svg id="sv" viewBox="0 0 640 420" role="img" aria-label="SOLIDWORKS graphics area"></svg><div id="ov"></div></div></div>
+      </div>
+      <div class="panel" id="panel" hidden aria-label="Practice"></div>
+    </div>
+    <div class="prog" id="prog"></div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </section>
+  <div class="below">
+    <section><h2>Rules</h2><ul class="rules" id="rules"></ul></section>
+    <section><h2>What to notice</h2><ul class="ideas" id="ideas"></ul></section>
+    <p class="note" style="grid-column:1/-1">Colors follow SOLIDWORKS defaults: hover highlight orange, selection blue, an under-defined sketch blue, a fully defined sketch black, construction geometry dashed. Toolbar and relation icons come from the course icon library.</p>
+  </div>
+</main>
+<script>
+{
+const ICONS={"sketch__sketch_or_exit_sketch": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADPElEQVR4Xq2Ub2jUdRzHX1+7vFuyjO0oE2p/zt+Q2TAbhYjoQdyjIiS4YOKDukcORJCS2laBQbeUnvgggkLuQbUHu5AkYYIxthxZKTq902P7tXOam9vinNe1abvf3Sc+d/eLK5wi+IbP7/vl8+X3/n7fn39GRI4Am3O53FPbD5+oP/d+eAa4DSyk02nT3Nz8F7BEBbZtr7YsS8/ngBEgboxpEJFxYNqjZC98/G3r/tBGxMnT98v4mkPHRngr9CLDY9Ncnx/FKRRApGQiRZAzIEXOH9il1wy6lyk8+rJ3Qhs5dPxnxHE4eHSYd3dsxevz0Vhfy/zCHbKLeSgqmZIqYZk4mUzWx2KxdmDMGNMCtJjnP/hKpOCghq5Oea/r0EdvTvn9fpVWLbmmIvlP4Ffge2NMTUUyRkRu9J1OrfkkPlgiUdLPOnfY254LXB4aGpoJBoM/AldcWd3d3Zui0ejvwA0gA8waY15yY6gy0m17D8vXIwnZsPugDF/8bbw1ckBEZH9nZ+cuEXlWpboGBEVk7XI+TcpC5LUgvprHkKW/2dYWuHzpyIdfAhcTicRKwKkO+v1gJiYmkm+fGNvQVF9L98vrp5LJ5PH+/v6RRCKRTaVStzOZzAMRerTOpjJnmc8t4vdvndOYBYNBrS9HM+cG28X9fCp5KV9wyC6WEqkfTcC1CoGWgmK6Suo9fUoIxWK5YB8CSoRSrHTCQ4BHe1NfqB1g23ZNLBbb1Nvb662OmXZA9V1uV9zNt8KyrAWkgBSLBALr8tFoNCsik24ydK22kqJ7+FYAN1c96slTKDA6OVMHPAMY9Ve9QJPimou7+jSG6VBb4/zR05ee/PTYKX/fvjdeBR4BLvT09DQBtUCDy9LV1dW6jM8HeLWXO67+cWvP7s+/a7+eyXpbnq7L7Xlly9yW9Q03r01e8VmWtbjMPPz/jJwFfjDhcLgjEomEllb5t38xeGHt1blbvlIJlRJVmX/F/44tdzaWz8tzEoT4ezt/0hc2A00DAwMdre2b2+KnRhtPnh97fDaT9eYdx5R/1jqV0kx056ES/EtWIoTUN70nlVD3K8Ph8OvxeHw1EADWAU/Ytl1nWdadB5H8Dwx6FzM+rInUAAAAAElFTkSuQmCC", "sketch__line": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABR0lEQVR4XqXUO07DQBAG4N+ISByAhhsEaJC3pqHjDhyA90NxCOQGYAORCK/AWbiBJTrbHIAqHSWSJxrHXjxOnHidkVbaZj/9O9odi4hQsxoAVpVSP/nzS4tgALb4vO/7yeKqAybJUmynGGjZMKHANrsfzgoApZRmLIMeCmyj++4gJhDFCG72PQCfAL6qJpTY9cABMUYCAzCsAkrsauBwKgaD2wOdjDEAf/PAAvY2xmJC4B5OYNzIWaDA1juv6TVjhO7RVGwWKLHLF92z0CvHysAJLOtZ6B2XJsuqeGWJtZ//sbuTuVgxocCa7Sf9zqL700pYHpSY09c9M8EyUGKtvr5m9HBWOVm+h/qjN1uP+p1FvXNjjMuybVsMxN/tPXz3LmphSTGYVbp3iWiXiNaIqMH/1WRNm4fJ1Mj+puF4G7/D/DxbBOMaAWb79RIT+CweAAAAAElFTkSuQmCC", "sketch__circle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADuklEQVR4XqVV3W9adRh+qNZCgYIpo9CO0nbQTDYKpdaVhjWmy4yxxWW70rvGO2925e1u9MZ4o/Ef0JhojMaPBp16sWY1rXR2x0Ls2FpKLdDxVZiHDEY313PMc3ZY2Py40Dc54cfv4/k9z/s+5z0aWZbREm0ADADsAJwAegFY1DlGDUAZQA5AGkBenZOaGE+2gHHMw16xcS90cT0zHd+tOJNF0Vyo1nWQZdiMuobLahJ9ju70zMjggrmzYwnAr+ol94mlURkSrAdAcD6envshkR1f2S5aARkEgiwBkgxlL8eyjLZv321VBkEQ2gHcJxBlklnwo5XN858LqcBNsa4/6bIVZr3OhM9hSVoM2ipPl283TPHMnjuytuVZBmyCICigY2Nj/CFGiYDMmXc+vjP32dVUIFet69847Yud8Q1E9B3tUQAZAA2esHZ16k4fd/ZPunuDU+/hwiMUAS+AKwS0i3fuhr6/lhnPiTUF7JVx18dtGs0lAFsA7gAPk041GX1HewHABZWZEmJ9P2TWazPc4GQBrmwXrZR5xj8YUcFuALgN4ABKMpWHY87dEAQhsLgcfWvy9TcLf5ycQ2T1+jSxCNgbz5adkCTMjjgTqkwyU2T+Q3Bty6B9Khp+djghSweIpW4qNlOskszfMsuSBN9hS1LNGWU2E/6IUQVB0KhL3JPxD9iTkKTpjd2SmViKkfOKzw5gMepYTd7+0KgMVrNZ0ZbgnobFpK+SYaEi6oj1wNiSBDL8zyEdANID4gSs9Ri1jZ29fSN9Rmuo3mQBWn32eFCdrlytmUjGZjZQWY2AZXePSdwpVoyxnYL7hZGhfjWPrGZrzh6PTgD9a1u7bioc7rOIxOItOZ/jUJq3RK5uemr794IAXLz9X1LANVetcTc4/1PcQ0D/kcNsFjkCpmdHXQsTQ/bS4rVt29c/Xw9LsnwKwFEARgBP8J1XH445d5R7vlyKhS/HNmwTzwyUwsGRBWJRct6s1y696D8yli7dev6dLxb9ZHt24lgXfdb66qms+8mMYG9/8p2/r9tUnzlxfPVpYyc7T57dhiytAEIfXBLOf/pjLJCrVPVTxwYLL5/wJEaHepMWk0FpDntizRRLZd3zy3HP5bUNW193V/3VU8/98tpLofcBELD0l/b1VXR97uJqYjya+M3KNiWrravZtpT/soygZ6g0M+FdPTcV+BAAlRTZvpqATQspDfb3WiP0zcr69Foq69zMFs35iqhjL7SbuxrDjkPiqMuRDk/6F1SZf9tgm/G/PwF/AtaevRHd1piGAAAAAElFTkSuQmCC", "sketch__centerpoint_arc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADCklEQVR4XnVUzUtUcRQ9o/mR6czQmApqjZrQYGr60nIxuggia2FQq1at5i941C5o0+pB0NJVi2hbURgEEWmEEQ/zqwkmS0YlP/JrRh0dx7lxHr83/BzswOM93rv3vHvOvffnERFoKARQAaAeQBOAOgCnAJxQMdsAVgDMA5gBMAcgCeDA5TimkRUBqAZgbKTSfUNT8d7x+dXa2NKGd3FzuwQiqKk4vne2ypdorw8s3GhrGPaXlXwEYANYArBPLo+qsBhACMCVN1Px20OT8dDoryU/ICARJAtkBU4sn0XQ3Vi91t8anLhpND8FQOIFkrJCyvQbhvFN1953/8na9fOnY+31lTOV5aWb/PY3mfKNx1caX4/9bB7+MReYW16/tLGdKr/b28bP7wH84V/9IhLq7OwUF3zeSe+/FJGIiHSLyDl1MejW1m768bNPU9G2e4Ny7dHznRdfoh9EZIBcJGxNpTMX8wlFhIR3ROSMiBSLCO0pFBGfiPQcZLMPmaNf5KLkydKiwpOs2TCMnOpwODwwMjJCs3cAZAAsK+Mpf6LA42HsA9tmT3K5TW6Xk7Ztc0S6APQbhhFJJBJoaWmJTE9PM56EnwGsaePzXfdcoc7tMsGxqXJJQ6FQJJPJwOv1HsqzbdspTVV1aIht2w7oc8g5oqyvDI5GowgGgxE+58nKgQSqgA71sqsgr2yd9O3s7OzgEbJ0cIM6TNP08uIzK6RUrpu+XuuqUnoX0Zulwc0r01/SQ3aYzXDLHlNk3FH+qBTArtpZZ70UmBcGcBVArdqUd6wwVzYDLcsiMTvIjrpdPQrMC5mmyTHatCyLamL5HhLlAGoApwLKygff8RtjGOuC85rUJV9WpRNcdO52TEndU1klyoZmABfy4kdpFQldc3n+DZim6VRtWZYPwKralN+KsAFwmhBQUhmXBfBKnY9Jekij6RU92QLgTnKtSvJaltVDQtM0KYskbIJzAqmcRddvfbB5Go+pprAKyv4fFlQT+ANOBXMd5K+eO4+80yceuoQumYhq/pKMI+aM1D/NX3S+a1vpAQAAAABJRU5ErkJggg==", "sketch__trim_entities": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAD+klEQVR4XpWUbUyVdRjGfw8c5BxyQFKIyNvhRQ8vJXQ2OpvCUttaWdmSPYVgtmXRl6B0gYtGWfGF4EOUG6s+uJFATCQZbG4ksinsEDtj2qFJbpzKcKIDhIzDm+ff7ocDAbK2/tuz57/73M917vu6r/vSlFL8jxMOZAEZ/m/cwABwdwnDtHTRHPq7wBvANuBX4GvlbP5yzZ+FCNhjJ07Xonz8/PGhYmDoAUDNoX8CfFhSUaGFR0QwOjKSUVdV9YXm0KOUs7l8BWggECZgSvkkHAZGbPkE+G8lH1RVab1dXZwoKeFSZycHjxzRgPc0h568lhLl84E865wlwNCgDRvov3wZ5WzWBgcGDrmcTjKzsy3Ay+sBGqD/Abgw4/WStmOHtF+onM3fDbndWJON4l7XHHq0/9v7wKQ28xcBd35D1/UDdrvdY7fblTySs1ThxR/b2kjPzGRbWlq95tDV9vR0LGYzKTZbKpAnyeXl5aHV1dWmrNH+PvPAeV9hYUHm0WNHhcO/gVLJ0UQ2mkM3A/3RsbEZKampRMfEGC3Nz80xMTbGpfMdC6FqusuqxiZ8Pt+B0tJS0+bNkZxra6O3p7d5YWGhBvjT5XLdNABXSOcp4E3gpe1paSFR0dFM3Bjm6tCwkdJ6PB+r1UrL2bO0jllmn3vo7ucmk+l0ZWXltWWM9YStOfS9QBmQk2yzmYWKc01N1OgOGhoafPd3vTI3HRhsHqopFh22ADcfELbRv+PfCp/MzQ1JttkICw9ndmbG+N3j8XDy5FcBr33/k1lk09jY+ER+fv4PK4e9isP4pKSMx+12rCkpSOXC4Z3RUVrq6xeC1XxXdvCY1+v1vjC582AASrHrnhvPsKdpamrquMvl+n3llNuyc3IyRDb9PT3UVlZyoaODWa+XwQFZVY7N9LU+U1BQ8FlZWdkpY1N8Pp7eu5d9z+97FXDb7Xbhflk2u3fu2cNAXx+3RkYcIu5frlyRO9fc7qvAGUkuKioazcvL8xiiVj7a2zsGGxsaRZsbZfclR8xBHMQ0PztrAChnc58lt+BwQlISIu7kmKjG62dqRWuxQCQQtAioZEAykDbgNhiiDxfArCBToHdyfNxiS0+Xwaj4xETiExLo6e6eH2mvE4c57Cc+CEhcNAdDbonAi8C8bJC0LkN551H9/dqxG3/w7P79mC0WQ8zdnZ08vGULm7bGGNUY7iIgxt3/RmIsx4e//ajY8MOIuHi0wED6Ll4YGZ+6F7kpdOPtR+LitoZFRhpcLQIsvVeDCuKq5VBK7V7jwB7A6o+J3608wmVU4lufvi2VDn9TUQfc8vO33LIMRXiSMw3MAsH+2CrzBMTOhLcUf/51QPbS6wed/gck8cnMxtAS8QAAAABJRU5ErkJggg==", "sketch__linear_sketch_pattern": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAB6UlEQVR4XpWUv2sUQRiGnxhFMAR/YIiQ/uCOCzF43dku5C8QDlJpFzBdCASCTbhKotjY2CnYWVvIwYHNNcaTFMqBnaAiapBc4e7shPfbuXNNit39YG+XuXfffWe+Z2bGe38FWAWawGWyOgIOgQPgN1BGY3UeuCSzW91XT3yagk/xqePgQWcL+AV8D4Y3oyjaT9OUydXv9/OaMXAsw1kl8y7h3e6dl/rK6u7zDrACzAM/gvGic45er2eadrt9WmMzkqGVd063b8DYu5iV7WfrpM7GP+xvdIGLSZJMNXputVrrSqsPDYfDTeBTzjCWWD9f3nfv7oX1vL68+VhJlJRgaJrBYDDVNBoNabT+s+cmCUnM8Ez5LJVVMDxT+fF/CbMXLwBLy/cf7dh01aRsKf6oeeFF09Tr9Z3JdHUPZLic4V8NLtp6JgmHT7deAJ9zTWnGsc3CNDIfjUZ5jZoylqEiHPkkprnxsJMls1RD4E0OmwWZ1Gq1jpoQUuU1hs2M9/4GsAbcBq6FBfoJvAVeA1+BMhorJVRj5qMouncK2o/BSP9rp1wt0PwPdgG02jHVwC6AtjrYBdBWB7sMtGU0Uw4LoK0OdgG0ako1sAugFTalwS5zGpfRWGmnaLPPhZNbh61Ke89ADUdaGY3VCc6/sGO+JL4XAAAAAElFTkSuQmCC", "sketch__circular_sketch_pattern": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACuUlEQVR4XoWVz0tUURTHP9IzTImCJCFdNIMPQsd0aCc4Q0PZHyAEA7NqKeRCkEiQNmEL+4Ut2rQraFX7MBkXs4lAm2kUNaagsIgKCsEkZ+bG93qfvZkxPDDz3txzzvd+zznfe6fJGEOdnQJGhoeHZwOfnvWfhYWFMeAZ8Dmc79WjAYeAYwKYm5t7CnwFdlxcM9CRSCTSinGxNbYfoLUQ8y1gw2V11vkabD/ACvBLgKlUKq1nNpu9qcyhoaHJoHTFgI1tYKieqUyZAg4Dq/Pz8xNAfzKZzLjyLOtcLvcEyCvGxdbki+FIkOB2VeA74BtwtFqtar1dX+79PfAS+An4wJlwvndu+vmsUZKpYqoVlm6kxUxgsk2xGhwctKW7vm4633FVEI/HZ7SuzfT0TKXM4tRlTZP41GNNr1/MBAZs53I5bdDiQLa1BlxwMVEB5fN5m9/b25v2TMX2VdLYMpUd+q89ylCtoPXC3VGBqbwfDvCEwOpZAR+AVoF7AnE623gzfUXTlL7a+8bui62YCexTaJQtIVbfXd+/AKctIOVAs7VmymUtSMgnQx69N7vhNNguw3+JnX1X703acjWk3Va0ARdhT6/apU2JPT096WAQa2tr08FGnin/UWKHvgRefDghnUkav1X6wMDArSBRUywWi3eWl5evA0eAqO/70mkkkJVnyjvERm+nd5lZVkXglRPteYEVCgU7RbFy/V4ExGRL/mg0usfWe/tgXLeGBhEI+6P7LdF2uX6p+YGwu4CzTvyrpVKpJl8nRVdQ+OhJsJdisZgVrBOzzq0F7O7uzhhjMqVSaRx4AbwO5wuw5j5zTtv4lZUVlSqNSRasr6+r+ZFIJKLSNTCJ/8D70FpIGq3SmGuJZBT2Ndh/ry8B+r5vz3B4ygddX037/AWoh3EgFhpWvamnUsOSu3X27C/wPJCz29amigAAAABJRU5ErkJggg==", "relations_and_menus__add_relations": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABn0lEQVR4Xp2Uv07DMBDGv6qwwABTHyBrKiTEE1ApytaRqQsPQCdWVthZeAFmBrZK3TpGCkiwsPACWcoAA41tdFcfujhOkDipSi3bP3/3d+CcQ8R2AewD2PN7XwA+AWxih7Xt5HneOrNYLAh2DGDsN18BPE0mkzUJsNaCvvRbrVZNYMeLpGycZdktXVoul3MAb9baBpDAobWAPgRDAAeihP4DGMpafzuB4oKOqQKy0TqERoEa1gc0xvB+r0IdYAGL/aUwGkOtrgugHwjdbrmsFYZAcVGM1trdqMI+oKgBuNBHZVlqQQZoF/wvMBZopTABMA065QPYFjyAtbzUAHbF8OTmYeaoiK2BMwagbJsaz9fnXPAtYFdcRKGrazDQ0JeANQOl4Bu9rGurS+HL1dk9gHd/MTm6vJsRNGbscp9Cn0mCPXrA1G2+WWUUWBTFoR9TWvqIMquy3DAF5Oz7Tc46DQcZUzQAxOhgEskyWbIF0v1G9jnrA+fcRZqmPKZizR8Og7Dv9bqqqjmPr1gcw0Ea6/mw98lI4amfzNrl/xi7/AM98jv2E9pdcgAAAABJRU5ErkJggg==", "relations_and_menus__smart_dimension": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACtElEQVR4XoWUTUhUYRSGHyshsiwKApOolYvSGpvEdkJSIURG4SIKgpQUk36NCNoMFSNk9KvgQItWGraphYOBkbSKCsdx3LQQbMhCsCKN0GHuifd2Z5jRsTnwMXDnfs993++83ykwM/JUIbAF8AMlwCQwAkwDiSV7BVy0Cs1so5ltNbPtZuYzs5a3n6aGKwN9ZmY9ZnbUzErN3Hez9hfkULgRqAIqgQ3AWqBsT6DvgPuuOYwEToaAMPB+sdJcQNmrr62t7XYch2QymV7zh9rAkSKHyK3TOaErvDPQOUmZYMXA7NDQUH8ikSBzjQRORUrWrwHHwXf9yVmgznOzGVxGGrjO+6Me2OvZTMMWFhbcBUwMtB/vNSeJOQ67r/YsgaYUFunMampquoEjwP6qqqoGqRMo9Qt8A96MdjSFSAqaZNflrixoCrhSDdDG6urqBr/fn4ZFo9H+8fFx1z4w5UUmPNrZEpJ1gSvO309BKwWUd7ebixXFYrF+4DXwcmJiohX4AHz2uhuO3msLSaXA5a2dgm4TUI3Yp2hk2vMUqeY80AsP9N2LiiITHnt0yYXebTysD08rNscGY5PN154NH5x/HsyKiSITj8elTDDZzSw5U3eV17KZX7/nNhUXDQt4znfj6WMUWschEjwTUTe9Bggim1IjZYtLUCVE4U8CP2R50g2pG4UkdcFeHzAPjAKvAH1gdpn7rk7pQ3HPwR8BddHDkWCj27UvMz8VhRPeMCgFVuWbHoAmjLsE1NRwD3j0TvO/KDgOFRce5LwJ+Sp1l1MHrKFQ5+ZKYDPGuq4sOwhyVSrYOou00rGHF0O6WjrT8paOdGi9Bvy3UkBVFjTW3e7aF3hn0203tMDqfJaXG7AanhqiPTsab9rAu9ig8uoN3lx70s9yzUNVZmil7Cvw0YvG0rGfUX8BqUredmBjplYAAAAASUVORK5CYII=", "relations_and_menus__display_delete_relations": "data:image/png;base64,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", "standard__ok": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAqklEQVR4XmP8//8/AzUBEzUNA4FRA4kH7stUyrCpJisM3ZepnGFgYOh0X6ayFt1Qkg2EGmYMNSiIKAPdl6k0Y/MOmmEMO6PuMBI0EOqNGqhmOCDGMBBgRM8p7stUkLPOWQYGhkYGBoZ6Bga4N7G6DAYwDAQBLIbCwgyvYVhdCANohoIBtjAjGIYwgK6ZGMPAABSG+LDbUuUzhNQgy2MNQ0oAyQmbEBiBBgIAxn1yTK6YPYsAAAAASUVORK5CYII=", "relations__horizontal": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABeElEQVR4XuWTQWrCQBiF3z9jhDYmkxBsK2LJyiO0x+mmJxB6h4JnKD1MF93YC7ipol1ah5BQo2b+MlFBhGpBd77dwMzHm/f+n5hZ4TSiEUZ5RWsQAn00kkBkIeJo0o7OEFixEdhA069UeJ7370jTNCXXdQ0rNgxm+7CFFpfABRbLZrP5I6VcFkVhcy0b2yff9y2kCsDZvk/TKQdBgIv+Z/+KlrRwHIfnmO+FVVHl2Wzm1G/r39FlZGdOrqE5MbPsPHVeeh+9BymkAbOg1Uj9KQYXpjDy7v7+tfvcfRwMBn4cx9Zxbr8slfLeGtc3npSVjMGSifcSicmYpfHCMHwHUFFKlRmWfQyHw7Ddbk/tgZlh3R1yWG6EEMiyjCaTiRdF0apbICetOUwwovF4jJqpsRCCMpHtdejWXE6SBA23YeI4LtawFdCWYnfZVh8itNZJQx9seaMAgdn8dpPhUdLQ5fraoBIkdK67DAQAysk5qK0SdkUKik+e4S90c40Va76b4wAAAABJRU5ErkJggg==", "relations__vertical": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABQklEQVR4Xu2UsU7DQAyGf+fuIoWo5Dq0bOEVGFDfiSdCiAExsXdhZ2FgQeoDMFRpu7RJk0pJmhCjA0Vi6CVUTEh8q+1fvy3bFHOsYSHdphQG4R5AGSP2CUS2XBNLkRZOV0IYhPXLbHY2fZxeCgipwWzLb7EKLqKFie0e7u+ubq5vn1+fXs+BYZFtM2uNwRpsmoZd1+U8L1WSJNhsMtPu3iHH2na3IDcMBqQQUFIxVF+zX3Tab2HmTlff+ZHgMfwL/p4/PkM2p0vE5BALIXrvuGexA0glUZalKPKcqqoSSsleUesMnSwjKSUGp4PdeDwqRlqXVVX3zpxs/1BDGzf1fD7Xy/VyNLmYvK2wqj14Lh94Y+0/tAqaoiGGn6IAqjXWngOHKCHCgZfcCsqezaMoijwiOvF9/70JmqZvU60Oj6V1+AH0+4R5q8zyLQAAAABJRU5ErkJggg==", "relations__coincident": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAEAklEQVR4Xo1UfUxbVRQ/91JoS7/eo2/dIGvHyoQqa8BpCGw4zbZscYsxTBcxfoxMMSYu0/gRGZpoTNQ/RDPjNodky4jZmO6vDRLnjEAULWMu4hgKmQ2u+HBAy32vr+WjwDvmUgc0w4Vfcv54991zzu+e3zmHMIYCCArcAgKiCCLOHywfBACm6PLvJxFS1TSAOeclky434JwzY4x4HA7+nGlVVQ1LBeWHdwIyxujExEiGpgEUFBTETrcGnnEI1t5dG/x/AMz582Sc8RySARVhISj/Lc5/ElEU9eyc7DAlAPVtV/af6rr+WV6WuWfXBv/2kZGRmMvlSnnlnRjyrLMX2y+uq3vvg7sYmPIbzjS/axVWxIu8hccAgAebZ5bKcAmEQiHq8XiizWe/rZ1U2ZZxgLHZRNpM9VOV1ZVl65o2yUPWwiS7FHFuE4VSlTIAIssasdusmJlhzVqbd/c7j27xv71xZfq1x0u8Td+3tYuFLlfGUkQWnjzfi4T8HeqhZWV+dqj18kuNh46UZ0Vubuzoj02bpWx1Vtc9f3V3R+PxuNFiscQAUkktMOTCKAL0dISwNP8+duaHS/saWzoOk5y1esUTT79pXX//78P2HPfnF7r25hYXxxVFmebBGLDUOvJJ4aYoKP54VRERMb2+9ZfXttYeSWw7eFI73TnwpIEAtA+EKrYe/EivfP/44BSiHxEzVEQnQxQQ0YaIDkQ0UURAQQC89k/fTLnfEWv4uffVE9911sVn0vBAxc7n95XnNTU2t4gP5rp/uid71TfB4fDqo+cCz3IxZFmGRQ2XBEMmyFFZMhszoD7QfaC09jA+UHN06utf/6wyUIBg8ObKoaGhFYhIL/V079heUxfbWfMJCyewFHHA9B9D+zzD4aFxQ44tZ7LuqwtvfXm+7dN0oo/v3/Pwy3uK8xo7rwcdTqcpYTabpwOBgLFkfVGbb82qVkVhQn1Ty3MAuVO9fX2ziyflligTY+qYLTszPbp3x+YXq8ryj13p73cWeF1G6qBpmqBRn8/H2wQrH3mowWggeuDyb7sTAPdu8vkmFEVZEAaTRbUgor27L1iOiCQUCmWpqDoRUVRQyeLGCz86OsqLb6k9fvZUSdUb+PqHX5xERPPVGzf4PS6oiUYioHP5I5EIFBV4u8IAVrfbPWUH+yTfKg5wcEsAgC5JEmcy+cLubR87hfRZpo1vBoDVCc9oLK7F+VoDA6XJTUEpJYoCmZIAM4smgI/V4tHSw+Fw5hpJClZXPvaKhZhlrqsXvJlUp/ogDBIyNoYOUUx1+r/lyYsfBTAmwuGEJEm8sfl6M8VisTS7245RiE4utWA5Y35+m0UgQhEACSFElmWLpmk2Sim1uW2cxBz+BSg44+yUoo1RAAAAAElFTkSuQmCC", "relations__midpoint": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADPklEQVR4Xp2UX0hTcRTHz+/eu1J/2+69OqdOb5Rl7UEwobJMyqwIih56iFKqKf2xHnqJ6DmI6CWKlCCIpClYvldEFqa1yqJYRSmuiJy7U6vtXuecLrcTv9G05h+sL/y43HvP/XDO+Z5zSRCDEvyHQnqIY5+ZRFOcXQkQMgIj44mH/yqiE04RlYgiKiNJcFL/BJRAwiF1SBBFMdzX15fX2fmwtNBSGABtOqUFAyWQQA2pBv8D/ygAZJy/cK7p0pXGro72jgpJkkaH/cOCAgrOD9QgUR43wvGqqgrhwXC0srYy4+jxo84X3S83U0o/WnItOgBw1EjRC14yL5BIhHBMY2O8y+UKFhUVLa4/eeL2M9ez3evWlrlaW1p32O32Hl3XKTXRWMKcuVwmOiEgAhnuHp5Mi6f9VDYo9PiR+luPHndsK99U8cTZ1LTX4/Fo0bQozVfy40mXgQFnO7quZyFiOiKaEXGlw1HfvmpFMToOHX6EiOzdIk3TMn+/ZzEiIqYJqSOTyAyAmEVz+NNg//KG1vsNbz/0lnx515O1vmx9903n9Wqv1zvG87zZZrNNJEbwD/3VQ2aACEAmBoKLeI4bb7vXufXzD6wyFq4h+aUloxevXT4MAN8FQTLOBmOaYcpgJCJw/Hg4Fo9nuV0v9vW4XTA5oWauLl31eYnR+KO3t5fm5ZmiqZnNGGw2tJFIRPDFfaMWu50/5jjW9vrp8/LiXNP71Yp8du/2ylMAEMnJyWFJYGqrppQ0ZEAfyHK73RQRMx11dXeXFizD6uq6p4iYx4IRMQO/anIgEBADOPMwDjMlAWQwROQRMbv2iKN96fJlWFNzsIPdM9ibN33ZLIbFMthsU6GhJvdjf7rAtsEQNUyAGXJrDtQ0dz3pqtpSueV5i7P5AABoPp/PYrPZJjXQEmWyeZuzXGZKyBfirFbr+Okzp2+8fNVdVbGxwtXibNkDAN9UVRUppTFdZ9u1MHGx/Bj7n3FWi7Vh585dd642Xt3PMvP7/QnYwjDTIqwnMsisnDDrvQc8BqpSUyqM7cF88OTqTW1KMBg0qqoaKygoMIg2nNR1PaVX5gUlOwWUZRllWeYBIK5pGgHJPG9Gc+kXxoa0a1Uvo/0AAAAASUVORK5CYII=", "relations__collinear": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADWUlEQVR4Xq2VXWgcVRTH/3c/sklLZu7U2jbZbna3a9h82GYVofoQIjb4IGpbC76ID4KkINr2Ib4U+iIlASnaF0OLtkRFkRRioUghvkT8Ii1qIkbWJoXZnSS7scnMnZnVSZt0TrmbbqlpElvxwGGYh/ub/zn/c+4wiyyO/yEYGHPgLAT+K8u13YDMlecfGCiVFKYLwZga82JqzBVC/IP5QEAC0dzVuXBztNk6/9X5x8709x9I8IQTdIOhklMKxBCj0P2WzMF9wzZCqVRqDkDiw9NnPgEhlUgmZ/d0dHxXdIvcgMHuS6GE6UIE4rzB/HPqys79L+2/oOt6KhGP9+1qacnCQGhL7ZYlKW5dhbJEDRrlbTuY4Nz2idKvvPn2Z5NGsWXviy/09RzveUsHqsIQ1QBIAtl6YyOVTU874WhUsb+/ms+8f+7bgeKsmWyPRj7o7e7q/mWiUJtqrPN9IW4yvjw2aypkNmOCEIhGlRKAzTOlhUf++vvGw+2P7zzb++rT3RMjE1Wp3Y0+AT7umuQ1gTZsNHC19NOs88SpgYv9sVr++cV3XssAsFEsBht3N8oKr1uwgnKUKubeYwoHX/IKXjiuxa3Ll8eaTpw6Nzg6aaUXlhabAOTHxsY8KxKRQnwJ0aD5HLzcv1VNcRwnUldX53q+t+OaF9ykfP2z2Zne9k3P688fHB8fj7S1tUkRElAWIyDKT4ZlkXdKll/5Y2YmnK6vn58Hmrp6v7iwga5f+fTowWcBeAAWW1tbw/KQZYFp2rKrq66e7IGu66x5+/a5bPbXR984euLLXEGkNitbpwBc+9EwFubnUSUEgkIgwCpyVgs5NrlcTpOKTdPc1flc52TyyXY61vfxaSIK/ZD/bZPr0lYhSDNNUolItSziRKTIlOdlChJanvI1yImcRkThgcHBpzr2PJNtSCbo8JHDZ4low+jo6EYJqEAkqJJrAUPulLsIFXRpZORYsVBI79u396OT753sGh4ejmQyGbkB0k3G+eo9WxnMtu2HFEVxhoaG0r9nsy8fOXToXcMwbioxpUaFWt7P9eIul8ubwkwyVViApmk3qqurPV3XN9Zsq4kQyBcQUKHedlNbwbXK75WhrtzYd3ZZ3r6lUonVR+t9eSn8m7J7Sr39C7gFMuyqOOdC4xkAAAAASUVORK5CYII=", "relations__perpendicular": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACvklEQVR4Xq1UTWsUQRB91dMzSZZkZ+KOQaLRKHiSnHKU6F/w4NGD4B/wqn9BEAQPnhU8CB7FiwdR8RdIbpqPDRiTTXZnk+zXdFdJzW5Wjdn14mOYhv543VX1XpGIlPEnqNEAHU8lCdoAegBKddStyUwgsfCJMyAQNdHsmJMLx2g2QUkCXv3avPh5dXdlM0OUI/cUE1FGwwtPYiThwUGmh9rPP366//TN23ff6juX5jDXySAy6hGKkYQ8k+lBvwM5u+U5bAdhHFnrkAESjyY9lVDD9VyWUhRyyCYP2Yh1QM85MjQ6XIWF5vM3aEHKZch+oz9JTtg4R4GXXCOaFuEYiT8lbKqjLvb3iv4FAkQcCRwcOb1YFDqelsdFLMrIHA4hnoQZnkBhEPCAcCT+ScgsEM8Icje2usf4J6EwC3vuxzpeMeNlM4RnsPcQa//PC1mExAuQOzhmUowTtlUfaSzVJhGyrNir/5pnaXVzc/fxSxL26LVa+kL6Um1Sul1UHEiLD2maDl9vJY4lwR4nSaU1UzrnWFiN3tcFO9x59KJlTS7Ly1e7UxMh2zCqs3MgQ4UJj9qdQBvHwHVENZFyBcgfPHv1cOOwvSQInDAbMGhyaqK7sfZjpbbXmF+6cuEDobMNIxEYnr3YqZDM9Wvnn9y7fet9tVqNFxYWDu1urSaVNO1tb39f2co6N4kCMGt3kn4b8IIz06Fb3926oQK3PQfyovlEKbJYOh+/toHxa+sbfWeJ1MpAJd/JsvnNvXaFwgntf+i0W0FEoB5hEs7nbRuElkw+Q6Y7HYEIER3lR1i8fGF9FlBbauhdqks98XueK5VKF4DTzBUmDwJx3qtOdeNx0nXUdS1KYUUA0aAnKHq0L/vxLGal0WgYbc+UFX3wl/PieFhBXXNx7KVWG8ylSNOCtFDAH4TjtHUC/QT/jYLwJxUwc+toG+SwAAAAAElFTkSuQmCC", "relations__parallel": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAEBklEQVR4XoVUbWxTVRh+70fXta69t2tJdMkawn4sEaegMqkhMIPLQuIPjagkxJgQYkSJP7TdJsax+kE2q5AlRAeTLCNGpzJwDgajw0UmMrBULJV2mx1ddUvK+nHu7Ra62fY157Yd21LxvTn33px7z3Oe93nf8zBxjItQIBJSgtUJuszKTyKIaQDAAksYAFhgC4HJksyUC+V3CAAwwNAflUBAjMfjdM3i3MpYBkippqPpjFkwM+5gcMtqELnb46k0EJEyyxiiGTQwdzcoFIuAMsjM6HSYNxqNqbbzrt2OXndPS8+lN9ZXlcnhwCgPksQDyzIgilSGQikroQDStFJxXSZVZkhSkqJWG5xNwsKZmyF7c9/FpsrHKuVAMEIBuXuBKRHDmICIOkRUY/TvckQsQkTmciBSW+fomtnw4TH8dHCkCRHZX7zeUkTURyIRPX0iYsmSoWCwEpGowMmWnuGGXd2XL/Z4gtspaUuFyVn/7BOvGxiOnBr43X7krNtmWbt29tr0aFHSmFQFCSlYHD4hU10AdCo1dysyu7r93MjnRSXiPCL2qnjuu0FvaL7lW2fnkaFfW+ZgXv3WNsuBqz6fUF1WQgExCoBGgLvtFYuhEMCYUMxz0H7hN1t1UxfWftCVcP4x8RIicojI/zA+/fJWe6e80XoI20792EAl8funTASJgfZxLm0lZSCElEooGV2uANVS88UFn3Wj9Shuth9P9P8ZeSUHqhkci2yvbfiMPLrHjo7ugXeopu6xsVWIaEDE+/J1gCW7iM6AS9CoeDjs9DY+WX8MtzR2ygM3ojtUPAscy8Kw+69tFuv7sQdfs+PB3pF9JZpi8IbD+cJkGVLK+UGQlDqzTNVHz7ps1XsPY421gwx4pp6jHcGxDJz3T7ywqf6gXLl7PzYf77NTZlNTqF1kuBSQvhPEUqfLRUGZDqencd2eT/Dptx3xoRs3n6FzPMfCuavB5ze/2hytq2/FviuuOjo/OTlJU1/OUOlJeXoVyrLpyq3w/bQn2/p/fnfDmx9hje3jeL/Pt5PnOOAYBk6eHn7xQMfX72WZKb2sZLaMYa7JRcxWThz2eOiu3KHvf7I9vms/PrW3lZwcuk6Z0uoX07GiydXLzIEeQQL0AuW+qaoKey/5tft21Dp2brU0zhJJ+PLEV98EQoH19IiGQiGN0WjMO4/y5AtaRi4oaM1DD/DX3NeN6x55uNXe3m2Ym4urK8wV/mg0qtHr9dQk8mahADL/ZbB5/zPMpbSAmszE7X+Sa9YYEgCgAoBiQgjDiiKXBkgZAFI5o1n4X0BWSrAAAlDJZ8ZnMkm1mjObBQYBM4pPigpDOhTHvifgyqAaywCMPuvemRSk0iYw0bRZQggriuKdfwEtzo9CJPS5cAAAAABJRU5ErkJggg==", "relations__equal": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAACK0lEQVR4Xs2UT4vaQBjG3zeTuJpsEr0USqsFjxZ6L5Q9FhYKrdQ99CP01i+w1H6N/UgtWOilsOgiurriwfwxrjGZyVtGE1e7KSyshz45ZYb5zfvM+8wgEdlwGOEQhivVdQGh7D4aiYAoIcqjSX/p/weqeZbn3ly5Gd+gcWxQNr8IFigSsf5vvGwQAW3ndnUP6Hs+1uya13jeEIgIJJfKjwAWQSCPSII0B5xS1ohdoeNQOetyCrs9//b1y2h4/Vpl6oongkkEF1xE0aqgIDtqfnzfPmue/XRd14DyBifhPvjhXoWj65GsTsxd/814PH4HirIikbAkSTAhUpa3C2SMgTNzLhhj33u9HpTLKTHVXoVSM2dG9Uo9AoAjABAAwNJ4SavFdGwG02nReaKxzHZuhdJyvVJfnrfbzeFw8EokAnnEmeCcxSImzrmqF3X1Q6t18anV+h3A0DTBTP7ZFM/zAGygyWT8udvtnnDOIYoiiCNZMEK4XMKxacJ0Mvmhadqvfr+P8Gw/J/tNAcQa2FGn03l6eXX1gohICIEAHAQHFoahgpisTt+eXlarVX/gDVTLttbxySzvAWU4mM9Uy7IWmqaFcRxjQdMovaZbRVFkeJ5XIPsui7nA9U4eYoCBgogowyzDjcHm4kv55JNu6IkFFuUBc2+KYRmyu6Cb+maT5A5YsktrizLseboHzHaV9itQkavQtR/+vB38tcm1nHXNBXd7dg+VcojXeld/AMPTImqR+VPEAAAAAElFTkSuQmCC", "relations__tangent": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAEWElEQVR4Xo1VbUxbZRQ+97alK5R779vWAsU7AalDvsIygl8hG0pCxoz+0W0uSLbMTYff+gOd/1gkZsucMTGLzAxwyhKD24SYGCPZNJBFmC4RqLMbUCiUUQrv/Sj9pBxzO0AF4vYk9/655zzvec4953kZSlEAQQIERAIEZQBdGMBgkiEen4ZFXQFlCRAAANRe/wMGAKLsmgBkAXSpipLgeQjbCsBOgERHKdXCliSQ1savw9oAZpbSOMdxkWPf/nisob3r0g05XpxvscheWU65S4VJrDsxlkgsaaXHEwnrtdnF4qNtXe1z0WiJyPPSjC+kBwCGAtXkbYh1hAU2Gzt382Zq0+6db1Xl2c9NLSwUNpz+7sIkhZItDkfI4/ebNCZKNyZdJVxpvN/vTyR4folhGOWzuur6XcXOD/+cVfPfbbvU6ZuNFeRnZd5WZZYlhGzYU03CKiilrN1uXwAA29dffvP00PCNjK1zY574lvuvdLlGd7zT0dkxKyvPW9LTBydl2ZrNCYm1upmVsVG9KiuKYrCnp+epzs7OZn9gviwUDIFOj2DmBDVkE40eHZdSbM9yf/Lyvt12kjLk8UjpOTmC1vOVnkaThCrjZUVeVCemJ0o/aDzaNUepo/KJxz+3ZVl/otHoA3/8fPVt35SUrc8tjcrGDGN2Fjfe9OaL+0uI6crQxIQlW0xfEkDQ5jSqV1WZVRQlBjwYvmhpeU9dCDr27tnzan1d/WlNjslkwnA43F33XP0PIerNKK9+7PqFwb+2vv9x+1l3ILbPaTX0TykKETiIJceG53mmqKgoAgDWoSFXjdVq7a+vq2/r7u42eb1ecrn/cobeYHBX7Hj0zIziSbUx4+dfqKo4PjY1ndt44sy5Ue9ceTbHaXNq0LZp5S+j1+81SpJkjkQiE2azOURIjlEUxZg9zQ6L8bhuSY+eoBpE1+DvaacOP9tYW17w1cTkeH5Ty9lOfyxWxPGAkiSZWETA4eFhnWgXI8RCZuLx2CPBYDCvsrKU9vb2Gvr6+oIcxyV84+NVuiWWKXyoMCyrQTh+ZO8b1eUPd9xntX1vT0m5zfoWdAIigiQhcbvdHCLqT546eWL7k9vx0CuHuhAxNy0tDRAxpbW99fXSspL4rmdq/cEgLUNEw9jYmJZvQcR0RDQhIo+ImxhE5LSpD5BAxAlOW8NrDeev/TZQaSGWwCaT6ReGZTaP3LpVbk4zLx5paDh8cP9LrW73r0JOTpk2t0gphTxLHgNC0o0iMD+fZOYkSSLLJ2U1f9T8ac3OmrmSsmLcVrENDxw8cPVi98VaRGSWKzMjUgFRIngnT6vSrKlZJUxWilRwo9uofQhj+MGB6wMVIyMjpYho0+v14HK5rIi4QpDM+ddzR7JWISH/mGdSfiCATqczqnmgtgU+n0+vgpqa6chM8MCvW7dlJA32P7usgRCChBBGluVUBRRGc/LNjs2aESziXU0bgJnHeV6z/nsxz3u5Av4GO7pZFMyz2/YAAAAASUVORK5CYII=", "relations__concentric": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAFLUlEQVR4Xm2VfWwTZRzHf8/d9W3r7q7r1nUrG3uVieBABygQ5W1hc6BEB8hAjCRgVIzyzxQ0sIH/ON8CIgrEEERUXhR0GSAZDESEoTjDHCNsK+1Yt9mt1951a7u21595us6Q4JNccs/d83zu+/ye7/M9IkkomEyAAABe8BIChIggxgCAuFwKpwCAQIaJ0WhEnuejABDzAjAmiM+hFx1LGwMAYS7R+a+NKCNsgAS4sJoUzbWJw7b4BJ6+ZwFuaRwOPZubm0v7agJI7gESIqEkmMAUV0hVeTweNJvNVIn5cpev8EZfT044HAKLPkVZMvfBjhQAOwV5PB6D2Wym6uhcCqUKRwkixj9PFbjd7ojFYjH82N67rLmlc51bHnlM5lSIqqMgcgZIQhx6KFP8alXFE1/bkqHLpShaW6IMCWiYoIQCMDLb6XZHi4qKDPt/6djc2GZ/Qw0SKM4QT6cK5CzDsCPBaLTI4XQ+6x2OFmSkZfSuWjD1zflFmWfvyrImRRBi4pjSUUBEwel0mhCRPXytY8vTHx/Bqs9ODjY65bWImGmXsOS3v4dmImIeItre++7M7sq6A/jq7qNdzsG+UkTUeb1ekXIQUc8pisLl5OQo/YHItNPX2jZyGPG9W7V4TarRIG081HTszqA8BzACwumor6Sw8MA7KxfXb//mjPbaLef6w01/vbz5+cxN0WhU9QGwIgBwkiSpPM/j8at/Vo+iJnNWQW5NiUXoXrfv5NkB/0heoTW1UWvQ9g30+xY1ddg3BaMBvra6fPtLHxya3dbVv/yuJ7A/Oy3YJssyB4IADMMwdIf07Q73dCYYiNQ8M+Pk+6f+eMEXJnmLiifW71pdsezT5WUb9rz23Jp0Q8zZ3tW1GgAMuWbTiUAMhXOtrdkA2aHEpiDjchHaiUiDQ6ZgKDgEAKGbva4nIn5FfbFy7sHa2lpouNRq4QGuPpCc/kPQF9Bd7GjL0el1Tr+iYJ+r30AIQXoA4u5OSpKof4hGq1e1Oo2e3hv1+gHkWKbT7rHV1dVFVblPpqvwqcEilQAxp2f61LDKMRwLOq2WGpxucdyPjDYtjULUbIvYrWF1ppY7nuJ5k4uaAAj55Ghjfesd//yKigrbRw2/br3e41hiSTfenpKW1tUvDcwzGpJJQUG+hIhEJIQKQ4YhhNaQfTIv40RI9uPhny/XLC/NPzfdJn6hhMLTtuw7eH5pzYe3mq/ceCtDmzT4yorytRd+v/3o7d7+FSYd27ls5pQ2N7iTkefjZ5qxZiWrDp9PXzH7kQvFNlNzZ59r4dZjp7bvqK7Ytq6sdE2mRWgwCnzLrEkTdh2v3VA2OZUne77/6UuW6PCp2VN3AsBQSNZpBLpkBxDiRa8Y8Ae4rJSsYbs3OKP+0PH9Drd30kSL5fz66vIdpWmig9oLALR7Gy6Wn2m+9LafaNMrH5+5d1PVvK12r30035Q/fp5H40AChJF7AHNyhEh3t7vk84ambW3/SGUarQpMMKBAjBllOX2qiizLRgK+BQvnHHy9cs7OgYEBt95q1YhjEUZLNwaMxwwQoshAsgXBDwDJR5pbVl652bPU1euaoAZDnJHnRwoL869XzX3428n5WVfa3aDndaDNFoAm0xjiXmD8iUxImAvrVVRVq9EqJQZSF2ioV6lHad3tXq8h1WSK52BC3f8Dx5sIIrkryyTkjkZVEyJLCFEHB1FvtbKpjMjSvI2NBex9wPsSWwV1LDQF0GQIGo0sIxqFmBqDdDCLIvoSoPFGfxvjJRNBhH8BqJtmkSoq1ukAAAAASUVORK5CYII="};
+const IC=n=>ICONS[n]?`<img src="${ICONS[n]}" alt="">`:'';
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(u,a,b)=>cl((u-a)/(b-a));
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const lerp=(a,b,k)=>a+(b-a)*k;
+const L2=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
+const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const K=k=>`<kbd>${k}</kbd>`;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL={un:'#1446B8',def:'#1E2329',hov:'#F28C28',sel:'#1F8FFF',ghost:'#9AA2AD',inf:'#D8A400'};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]),unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l];},perp=a=>[-a[1],a[0]];
+const f1=v=>(+v).toFixed(1);
+function poly(pts,stroke,w,dash){return `<polyline points="${pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} stroke-linecap="round" stroke-linejoin="round"/>`;}
+const dotSvg=(p,c,r)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${c}"/>`;
+const arcPts=(c,r,a0,a1,n=40)=>{const o=[];for(let i=0;i<=n;i++){const t=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([c[0]+r*Math.cos(t),c[1]-r*Math.sin(t)]);}return o;};
+const angOf=(c,p)=>Math.atan2(-(p[1]-c[1]),p[0]-c[0])*180/Math.PI;
+function dSeg(p,a,b){const d=sub(b,a),L=dot(d,d),k=L?cl(dot(sub(p,a),d)/L):0;return len(sub(p,add(a,mul(d,k))));}
+const dPoly=(p,pts)=>{let d=1e9;for(let i=1;i<pts.length;i++)d=Math.min(d,dSeg(p,pts[i-1],pts[i]));return d;};
+const originSvg=(x,y)=>`<g transform="translate(${x},${y})" aria-hidden="true"><path d="M0 0h30M0 0v-30" stroke="#D33A2C" stroke-width="2" fill="none"/><path d="M30 0l-7-3v6zM0 -30l-3 7h6z" fill="#D33A2C"/></g>`;
+const statusSvg=s=>`<text x="630" y="410" text-anchor="end" font-size="13" font-weight="600" fill="${s==='Fully Defined'?'#1E2329':'#1446B8'}">${s}</text>`;
+function glyph(p,icon,col){return `<g transform="translate(${f1(p[0]-9)},${f1(p[1]-9)})"><rect width="18" height="18" rx="3" fill="${col?'#FFF4C2':'#E6F4EA'}" stroke="${col||'#2F9E59'}" stroke-width="1.2"/>${ICONS[icon]?`<image href="${ICONS[icon]}" x="2" y="2" width="14" height="14"/>`:''}</g>`;}
+const RICON={Horizontal:'relations__horizontal',Vertical:'relations__vertical',Coincident:'relations__coincident',Midpoint:'relations__midpoint',Collinear:'relations__collinear',Perpendicular:'relations__perpendicular',Parallel:'relations__parallel',Equal:'relations__equal',Tangent:'relations__tangent',Concentric:'relations__concentric',Merge:'relations__coincident','Equal Curve Length':'relations__equal'};
+
+/* cursor and keyframes (same engine as the Selection explainer) */
+function cursorSvg(st){if(!st.cur)return '';const [x,y]=st.cur;let h='<g aria-hidden="true">';
+  if(st.ring!=null&&st.ring<1){const q=st.ring;h+=`<circle cx="${x+1}" cy="${y+1}" r="${5+16*q}" fill="none" stroke="#7B3FBF" stroke-width="2.5" opacity="${1-q}"/>`;}
+  h+=`<path transform="translate(${x-2} ${y-2})" d="M2 2v19l5-4.5 3.6 7.5 3.4-1.6-3.5-7.3H17z" fill="#fff" stroke="#1E2329" stroke-width="1.6" stroke-linejoin="round"/>`;
+  if(st.tool)h+=`<g transform="translate(${x+14} ${y+14})"><rect width="20" height="20" rx="3" fill="#fff" stroke="#ABADB3"/>${ICONS[st.tool]?`<image href="${ICONS[st.tool]}" x="2" y="2" width="16" height="16"/>`:''}</g>`;
+  return h+'</g>';}
+function kf(u,list,where){const st={};for(const k of list)if(u>=k[0])Object.assign(st,k[1]);
+  const pos=c=>Array.isArray(c)?c:where(c);const cs=list.filter(k=>k[1].c);
+  if(cs.length){let j=cs.findIndex(k=>k[0]>u);if(j<0)st.cur=pos(cs[cs.length-1][1].c);else if(j===0)st.cur=pos(cs[0][1].c);
+    else{const a=cs[j-1],b=cs[j],mv=Math.min(.12,(b[0]-a[0])*.6),k=ease(seg(u,b[0]-mv,b[0]));st.cur=L2(pos(a[1].c),pos(b[1].c),k);}}
+  let lc=null;for(const k of list)if(k[0]<=u&&k[1].click)lc=k[0];if(lc!=null)st.ring=(u-lc)*8;delete st.c;delete st.click;return st;}
+
+/* ================= the U bracket: points, entities, relation solver ================= */
+/* 0 origin (fixed), 1..8 corners, 9 arc center. Lines join corners; Arc1 runs from point 5 down around to point 6. */
+const PID={O:0,P0:1,P1:2,P2:3,P3:4,P4:5,P5:6,P6:7,P7:8,C:9};
+const UL={L1:[1,2],L2:[2,3],L3:[3,4],L4:[4,5],L5:[6,7],L6:[7,8],L7:[8,1]};
+const ORG=[170,330];
+const WONKY=[[170,330],[178,337],[472,322],[481,147],[398,134],[386,222],[246,224],[236,147],[166,151],[316,238]];
+const ENAME=id=>id[0]==='L'?'Line'+id[1]:id==='A1'?'Arc1':id==='O'?'Point1@Origin':'Point'+(PID[id]+1);
+const etype=id=>id[0]==='L'?'line':id==='A1'?'arc':'pt';
+function arcGeom(P){const C=P[9],A=P[5],B=P[6],r=(len(sub(A,C))+len(sub(B,C)))/2;let a0=angOf(C,A),a1=angOf(C,B);while(a1>a0)a1-=360;if(a0-a1<5)a1-=360;return {c:C,r,a0,a1,pts:arcPts(C,r,a0,a1)};}
+function rotLine(P,l,d){const [i,j]=l,m=L2(P[i],P[j],.5),c=Math.cos(d),s=Math.sin(d);for(const k of [i,j]){const v=sub(P[k],m);P[k]=[m[0]+v[0]*c-v[1]*s,m[1]+v[0]*s+v[1]*c];}}
+const thL=(P,l)=>Math.atan2(P[l[1]][1]-P[l[0]][1],P[l[1]][0]-P[l[0]][0]);
+const wrapPi=d=>d-Math.PI*Math.round(d/Math.PI);
+function scaleLine(P,l,L){const [i,j]=l,m=L2(P[i],P[j],.5),d=unit(sub(P[j],P[i]));P[i]=add(m,mul(d,-L/2));P[j]=add(m,mul(d,L/2));}
+function movePt(P,i,v){if(i!==0)P[i]=add(P[i],v);}
+function applyRel(P,r){const [a,b]=r.e,ta=etype(a),tb=b?etype(b):null,la=UL[a],lb=UL[b];
+  switch(r.k){
+  case 'Horizontal': if(ta==='line'){rotLine(P,la,-wrapPi(thL(P,la)));if(lb)rotLine(P,lb,-wrapPi(thL(P,lb)));}else{const i=PID[a],j=PID[b],y=i===0?P[0][1]:j===0?P[0][1]:(P[i][1]+P[j][1])/2;if(i)P[i][1]=y;if(j)P[j][1]=y;}break;
+  case 'Vertical': if(ta==='line'){rotLine(P,la,-wrapPi(thL(P,la)-Math.PI/2));if(lb)rotLine(P,lb,-wrapPi(thL(P,lb)-Math.PI/2));}else{const i=PID[a],j=PID[b],x=i===0?P[0][0]:j===0?P[0][0]:(P[i][0]+P[j][0])/2;if(i)P[i][0]=x;if(j)P[j][0]=x;}break;
+  case 'Parallel': case 'Perpendicular': case 'Collinear':{const tgt=r.k==='Perpendicular'?Math.PI/2:0,d=wrapPi(thL(P,lb)-thL(P,la)-tgt);rotLine(P,la,d/2);rotLine(P,lb,-d/2);
+    if(r.k==='Collinear'){const n=perp(unit(sub(P[la[1]],P[la[0]]))),off=dot(sub(P[lb[0]],P[la[0]]),n);for(const k of la)movePt(P,k,mul(n,off/2));for(const k of lb)movePt(P,k,mul(n,-off/2));}break;}
+  case 'Equal':{const L=(len(sub(P[la[1]],P[la[0]]))+len(sub(P[lb[1]],P[lb[0]])))/2;scaleLine(P,la,L);scaleLine(P,lb,L);break;}
+  case 'Tangent': case 'Equal Curve Length':{const ln=ta==='line'?la:lb;
+    if(r.k==='Equal Curve Length'){const g=arcGeom(P);scaleLine(P,ln,g.r*(g.a0-g.a1)*Math.PI/180);break;}
+    const s=[5,6].find(k=>ln.includes(k)),d=unit(sub(P[ln[1]],P[ln[0]]));
+    if(s!=null){const e=dot(sub(P[9],P[s]),d);P[9]=add(P[9],mul(d,-e/2));movePt(P,s,mul(d,e/2));}
+    else{const n=perp(d),g=arcGeom(P),dist=dot(sub(P[9],P[ln[0]]),n),want=Math.sign(dist||1)*g.r;P[9]=add(P[9],mul(n,want-dist));}break;}
+  case 'Coincident': case 'Merge':{
+    if(ta==='pt'&&tb==='pt'){const i=PID[a],j=PID[b];if(i===0)P[j]=P[0].slice();else if(j===0)P[i]=P[0].slice();else{const m=L2(P[i],P[j],.5);P[i]=m;P[j]=m.slice();}}
+    else{const pid=PID[ta==='pt'?a:b],other=ta==='pt'?b:a;
+      if(etype(other)==='line'){const l=UL[other],d=unit(sub(P[l[1]],P[l[0]])),q=add(P[l[0]],mul(d,dot(sub(P[pid],P[l[0]]),d)));movePt(P,pid,sub(q,P[pid]));}
+      else{const g=arcGeom(P),v=sub(P[pid],P[9]);movePt(P,pid,sub(add(P[9],mul(unit(v),g.r)),P[pid]));}}break;}
+  case 'Midpoint':{const pid=PID[ta==='pt'?a:b],l=UL[ta==='pt'?b:a],m=L2(P[l[0]],P[l[1]],.5),v=sub(P[pid],m);movePt(P,pid,mul(v,-.5));for(const k of l)movePt(P,k,mul(v,.5));break;}
+  case 'Concentric':{const pid=PID[ta==='pt'?a:b];if(pid===0)P[9]=P[0].slice();else{const m=L2(P[pid],P[9],.5);P[pid]=m;P[9]=m.slice();}break;}
+  }}
+function solveU(rels,start=WONKY,it=500){const P=start.map(p=>p.slice());
+  for(let n=0;n<it;n++){for(const r of rels)applyRel(P,r);const A=P[5],B=P[6],m=L2(A,B,.5),u=unit(sub(B,A));P[9]=sub(P[9],mul(u,dot(sub(P[9],m),u)));P[0]=ORG.slice();}
+  return P;}
+function relsFor(ids){const ty=ids.map(etype).sort().join('+');
+  return {'line':['Horizontal','Vertical'],'arc':[],'pt':[],'line+line':['Horizontal','Vertical','Collinear','Perpendicular','Parallel','Equal'],'arc+line':['Tangent','Equal Curve Length'],
+    'line+pt':['Midpoint','Coincident'],'pt+pt':['Horizontal','Vertical','Coincident','Merge'],'arc+pt':['Concentric','Coincident'],'line+line+line':['Horizontal','Vertical','Collinear','Parallel','Equal']}[ty]||null;}
+function uAnchor(P,id){if(UL[id]){const l=UL[id];return L2(P[l[0]],P[l[1]],.42);}if(id==='A1'){const g=arcGeom(P);return g.pts[Math.round(g.pts.length*.62)];}return P[PID[id]];}
+function uHit(P,p){let best=null,bd=9;for(const [id,i] of Object.entries(PID)){const d=len(sub(p,P[i]));if(d<bd){bd=d;best=id;}}if(best)return best;
+  bd=7;for(const [id,l] of Object.entries(UL)){const d=dSeg(p,P[l[0]],P[l[1]]);if(d<bd){bd=d;best=id;}}if(best)return best;
+  return dPoly(p,arcGeom(P).pts)<7?'A1':null;}
+function drawU(P,o={}){const sel=new Set(o.sel||[]),hv=o.hover,base=o.color||COL.un;const col=id=>sel.has(id)?COL.sel:id===hv?COL.hov:base,w=id=>sel.has(id)||id===hv?3.2:2;
+  const order=['L1','L2','L3','L4','A1','L5','L6','L7'];const n=o.reveal==null?8:o.reveal;let h='<g aria-hidden="true">'+originSvg(ORG[0],ORG[1]);
+  order.slice(0,n).forEach(id=>{h+=id==='A1'?poly(arcGeom(P).pts,col(id),w(id)):poly([P[UL[id][0]],P[UL[id][1]]],col(id),w(id));});
+  if(o.rubber)h+=poly(o.rubber,base,2);
+  const shownPts=n>=8?[1,2,3,4,5,6,7,8]:[...new Set(order.slice(0,n).flatMap(id=>id==='A1'?[5,6]:UL[id]))];
+  for(const i of shownPts){const id=Object.keys(PID).find(k=>PID[k]===i),on=sel.has(id)||id===hv;h+=dotSvg(P[i],on?col(id):base,on?5.5:2.8);}
+  if(n>=5){const id='C',on=sel.has(id)||id===hv,c=P[9];h+=`<path d="M${f1(c[0]-5)} ${f1(c[1])}h10M${f1(c[0])} ${f1(c[1]-5)}v10" stroke="${on?col(id):base}" stroke-width="${on?2.4:1.3}"/>`;}
+  if(sel.has('O')||hv==='O')h+=dotSvg(ORG,col('O'),5.5);
+  if(o.glyphs){const by={};for(const r of o.glyphs)for(const id of r.e){if(id!=='O')(by[id]=by[id]||[]).push(r.k);}
+    const cen=[0,0];for(let i=1;i<=8;i++){cen[0]+=P[i][0]/8;cen[1]+=P[i][1]/8;}
+    for(const [id,ks] of Object.entries(by)){const n=ks.length;ks.forEach((k,j)=>{let a;
+      if(UL[id]){const l=UL[id],m=L2(P[l[0]],P[l[1]],.5),d=unit(sub(P[l[1]],P[l[0]]));let nr=perp(d);if(dot(nr,sub(m,cen))<0)nr=mul(nr,-1);a=add(add(m,mul(nr,15)),mul(d,(j-(n-1)/2)*21));}
+      else if(id==='A1')a=add(P[9],[(j-(n-1)/2)*21,-26]);else a=add(P[PID[id]],[j*21+15,15]);h+=glyph(a,RICON[k]);});}}
+  if(o.infer)h+=glyph(o.infer.at,RICON[o.infer.k],COL.inf);
+  return h+'</g>';}
+function pmRel(ids,rels,hl,on){const R=relsFor(ids||[]);
+  if(!ids||!ids.length)return `<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Select sketch entities, then pick a relation under Add Relations.</p>`;
+  return `<div class="pmh">${IC('relations_and_menus__add_relations')}Properties</div><div class="grpb"><b>Selected Entities</b><ul>${ids.map(i=>`<li>${ENAME(i)}</li>`).join('')}</ul></div>`+
+    `<div class="grpb"><b>Add Relations</b><ul>${R===null?'<li class="none">Select two entities</li>':R.length?R.map(r=>`<li class="${hl===r&&on?'on':''}">${IC(RICON[r])}${r}</li>`).join(''):'<li class="none">None for this selection</li>'}</ul></div>`;}
+const cmdSketch=()=>['sketch__sketch_or_exit_sketch','relations_and_menus__smart_dimension','sketch__line','sketch__circle','sketch__centerpoint_arc','sketch__trim_entities','sketch__linear_sketch_pattern','relations_and_menus__add_relations','relations_and_menus__display_delete_relations'].map(n=>`<span class="tb">${IC(n)}</span>`).join('');
+
+/* ================= trim engine: pieces between intersections ================= */
+function segX(a,b,c,d){const r=sub(b,a),s=sub(d,c),den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;const q=sub(c,a),t=(q[0]*s[1]-q[1]*s[0])/den,u=(q[0]*r[1]-q[1]*r[0])/den;return t>=-1e-9&&t<=1+1e-9&&u>=-1e-9&&u<=1+1e-9?[t,u]:null;}
+function lineCircle(a,b,c,r){const d=sub(b,a),f=sub(a,c),A=dot(d,d),B=2*dot(f,d),C=dot(f,f)-r*r,D=B*B-4*A*C;if(D<0)return [];const s=Math.sqrt(D);return [(-B-s)/(2*A),(-B+s)/(2*A)].filter(t=>t>1e-6&&t<1-1e-6);}
+function pieces(ents){const out=[];
+  for(const e of ents){if(e.t==='line'){const ts=[0,1];for(const o of ents){if(o===e)continue;if(o.t==='line'){const x=segX(e.a,e.b,o.a,o.b);if(x&&x[0]>1e-6&&x[0]<1-1e-6)ts.push(x[0]);}else lineCircle(e.a,e.b,o.c,o.r).forEach(t=>ts.push(t));}
+      ts.sort((x,y)=>x-y);for(let i=1;i<ts.length;i++)if(ts[i]-ts[i-1]>1e-4){const p0=L2(e.a,e.b,ts[i-1]),p1=L2(e.a,e.b,ts[i]);out.push({ent:e.id,pts:[p0,p1],mid:L2(p0,p1,.5)});}}
+    else{const as=[];for(const o of ents)if(o.t==='line')lineCircle(o.a,o.b,e.c,e.r).forEach(t=>as.push((angOf(e.c,L2(o.a,o.b,t))+360)%360));
+      as.sort((x,y)=>x-y);if(!as.length){const pts=arcPts(e.c,e.r,0,360,72);out.push({ent:e.id,pts,mid:pts[18]});continue;}
+      for(let i=0;i<as.length;i++){const a0=as[i],a1=i<as.length-1?as[i+1]:as[0]+360,pts=arcPts(e.c,e.r,a0,a1,48);out.push({ent:e.id,pts,mid:pts[24]});}}}
+  out.forEach((p,i)=>p.id='q'+i);return out;}
+const pieceAt=(Q,p)=>{let b=null,bd=8;for(const q of Q){const d=dPoly(p,q.pts);if(d<bd){bd=d;b=q;}}return b;};
+const nearPiece=(Q,p)=>Q.reduce((b,q)=>len(sub(q.mid,p))<len(sub(b.mid,p))?q:b,Q[0]);
+function drawPieces(Q,state,o={}){let h='<g aria-hidden="true">';const base=o.color||COL.un;
+  for(const q of Q){const s=state[q.id]||'solid';if(s==='gone')continue;const c=q.id===o.hover?COL.hov:base;h+=poly(q.pts,c,q.id===o.hover?3.2:2,s==='cons'?'8 5':null);}
+  if(o.ends)for(const q of Q){if((state[q.id]||'solid')==='gone')continue;}
+  return h+'</g>';}
+
+/* ================= tabs ================= */
+const TABS=[['wonky','Draw wonky'],['relations','Relations'],['trim','Trim'],['linear','Linear pattern'],['circular','Circular pattern']];
+const T={};
+const S0=solveU([]);
+const BRACKET_RELS=[{k:'Coincident',e:['P0','O'],cap:'Select the bottom-left corner and the origin, then <b>Coincident</b>. The sketch is now anchored to the origin.'},
+  {k:'Horizontal',e:['L1'],cap:'Select the bottom line, then <b>Horizontal</b>. One line, one relation.'},
+  {k:'Vertical',e:['L7'],cap:'Select the left side, then <b>Vertical</b>.'},
+  {k:'Parallel',e:['L2','L7'],cap:'Select both outer sides, then <b>Parallel</b>. The right side now follows the left one.'},
+  {k:'Perpendicular',e:['L6','L7'],cap:'Select the top-left line and the left side, then <b>Perpendicular</b>.'},
+  {k:'Collinear',e:['L3','L6'],cap:'Select the two top lines, then <b>Collinear</b>. They now lie on one line. Two lines are never Coincident: Collinear is the relation for that.'},
+  {k:'Equal',e:['L3','L6'],cap:'Select the same two lines, then <b>Equal</b>. Both top lands are now the same length, with no dimension needed.'},
+  {k:'Vertical',e:['L5'],cap:'Select the inner left line, then <b>Vertical</b>.'},
+  {k:'Parallel',e:['L4','L5'],cap:'Select both inner lines, then <b>Parallel</b>.'},
+  {k:'Tangent',e:['L4','A1'],cap:'Select the arc and an inner line, then <b>Tangent</b>. Do it again for the other side. A point can never be tangent: Tangent needs a line or curve and an arc or circle.'}];
+const RSTATES=[S0];BRACKET_RELS.forEach((r,i)=>RSTATES.push(solveU(BRACKET_RELS.slice(0,i+1).concat(i===BRACKET_RELS.length-1?[{k:'Tangent',e:['L5','A1']}]:[]))));
+const allRels=n=>BRACKET_RELS.slice(0,n).concat(n>=BRACKET_RELS.length?[{k:'Tangent',e:['L5','A1']}]:[]);
+
+T.wonky={name:'Draw wonky',tag:'Rough first, then relations, then dimensions',
+  beats:[['intro','Draw wonky',3,'Good sketches start rough. Draw the shape quickly, a little crooked on purpose, then let relations and dimensions make it exact.'],
+   ['draw','Draw it rough',8,'Draw the outline with the Line tool, one click per corner. Keep every line a few degrees off horizontal and vertical, and every size only roughly right.'],
+   ['auto','Watch for automatic relations',6,'Draw close to horizontal or vertical and a <span class="inf">yellow relation icon</span> appears by the cursor. Click there and SOLIDWORKS adds that relation for you, whether you meant it or not.'],
+   ['drag','Blue means under defined',6,'The sketch is <span class="bl">blue</span>: under defined. Drag any corner and it moves, because nothing holds it yet. Fully defined geometry turns black.'],
+   ['order','Then relations, then dimensions',5,'The order is the Sketch Simplification Strategy: draw wonky, add relations for shape, then add dimensions for size. The Relations tab picks up from here.'],
+   ['try','Practice',0,'']],
+  rules:[{ok:1,t:'Draw the shape roughly, a few degrees off, at roughly the right size.'},{ok:1,t:'<span class="bl">Blue</span> is under defined. Black is fully defined.'},{ok:1,t:'Order: draw wonky, add relations, then add dimensions.'},{t:'Fight the mouse for exact sizes and angles while you draw.'}],
+  ideas:['A yellow relation icon beside the cursor while you draw means SOLIDWORKS will add that relation when you click.','Crooked lines make it obvious which relations are still missing. A line that is almost horizontal hides that it is not.'],
+  scene(st){let h=drawU(st.P||S0,st);if(st.steps)h+=stepsSvg(st.steps);if(st.lines)h+=st.lines;return h+statusSvg('Under Defined');},
+  pm(st){return st.pm||`<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Editing Sketch1 on Front Plane.</p>`;},
+  cmd:cmdSketch,
+  pose(id,u){const chain=[1,2,3,4,5,6,7,8,1],lineIC='sketch__line';switch(id){
+    case 'intro':return {P:S0};
+    case 'draw':{const s=u*8.2,k=Math.min(8,Math.floor(s)),f=Math.min(1,s-k);const cur=k<8?L2(S0[chain[k]],S0[chain[k+1]],ease(f)):S0[1];
+      const g=arcGeom(S0),ap=k===4?g.pts.slice(0,Math.max(2,Math.round(g.pts.length*ease(f)))):null;return {P:S0,reveal:k,rubber:k<8?(ap||[S0[chain[k]],cur]):null,cur:ap?ap[ap.length-1]:cur,tool:lineIC,pm:`<div class="pmh">${IC(lineIC)}Insert Line</div><div class="grpb"><b>Orientation</b><ul><li class="on">As sketched</li><li>Horizontal</li><li>Vertical</li><li>Angle</li></ul></div>`};}
+    case 'auto':{const P=S0.map(p=>p.slice());const k=ease(seg(u,.1,.5));P[2]=[lerp(S0[2][0],S0[2][0],k),lerp(S0[2][1],S0[1][1],k)];
+      return {P,reveal:1,cur:P[2],tool:lineIC,infer:u>.45?{at:add(P[2],[16,22]),k:'Horizontal'}:null};}
+    case 'drag':{const P=S0.map(p=>p.slice()),k=ease(seg(u,.2,.75));P[3]=add(S0[3],[k*30,-k*45]);return {P,cur:P[3],ring:u>.2&&u<.35?(u-.2)*8:null};}
+    case 'order':return {P:S0,steps:1};}},
+  tasks:[{t:'Draw a closed outline with at least five lines. Click to place each corner, then click the first point to close it.',ok:P=>P.closed&&P.pts.length>=5},
+    {t:'Keep every line more than 3 degrees off horizontal and vertical, so SOLIDWORKS adds no relation you did not choose.',ok:P=>P.closed&&!P.autos.length},
+    {t:'Drag a corner. An under-defined sketch moves wherever you drag it.',ok:P=>P.dragged}],
+  practice(after){const P={pts:[],closed:false,autos:[],dragged:false,cur:null,drag:null,done:[],ti:0,fb:'',fbk:''};
+    const near=(a,b)=>{const d=Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI)%90;return Math.min(d,90-d)<3;};
+    P.state=()=>{let h='<g aria-hidden="true">'+originSvg(ORG[0],ORG[1]);const pts=P.pts;
+      for(let i=1;i<pts.length;i++)h+=poly([pts[i-1],pts[i]],COL.un,2);if(P.closed&&pts.length>2)h+=poly([pts[pts.length-1],pts[0]],COL.un,2);
+      if(!P.closed&&pts.length&&P.cur){h+=poly([pts[pts.length-1],P.cur],COL.un,2);if(near(pts[pts.length-1],P.cur)){const d=Math.abs(P.cur[0]-pts[pts.length-1][0])>Math.abs(P.cur[1]-pts[pts.length-1][1]);h+=glyph(add(P.cur,[18,24]),d?RICON.Horizontal:RICON.Vertical,COL.inf);}}
+      pts.forEach((p,i)=>h+=dotSvg(p,P.drag===i?COL.sel:COL.un,i===0&&!P.closed&&pts.length>2?5:3));
+      if(P.closed)P.autos.forEach(([a,b])=>{h+=glyph(add(L2(a,b,.5),[0,-16]),Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])?RICON.Horizontal:RICON.Vertical,COL.inf);});
+      return {raw:h+'</g>',cur:P.cur,tool:P.closed?null:'sketch__line'};};
+    P.hint=()=>P.closed?'Drag a corner to see the sketch move.':P.pts.length?`Click the next corner. ${K('Esc')} starts over.`:'Click anywhere to place the first corner.';
+    P.down=p=>{if(P.closed){const i=P.pts.findIndex(q=>len(sub(q,p))<10);if(i>=0)P.drag=i;return;}
+      if(P.pts.length>=3&&len(sub(p,P.pts[0]))<12){P.closed=true;P.autos=[];const n=P.pts.length;for(let i=0;i<n;i++){const a=P.pts[i],b=P.pts[(i+1)%n];if(near(a,b))P.autos.push([a,b]);}
+        if(n<5){P.fb='Close, but that outline has only '+n+' lines. Start over and add more corners.';P.fbk='no';P.err=true;}
+        else if(P.autos.length){P.fb=P.autos.length+(P.autos.length>1?' lines are':' line is')+' within 3 degrees of horizontal or vertical, so SOLIDWORKS would add the relation shown in yellow. Start over and draw them more crooked.';P.fbk='no';P.err=true;}
+        after();return;}
+      P.pts.push(p);after();};
+    P.move=p=>{P.cur=p;if(P.drag!=null){P.pts[P.drag]=p;if(!P.dragged){P.dragged=true;after();}}};
+    P.up=()=>{P.drag=null;};
+    P.key=k=>{if(k==='Escape'){Object.assign(P,{pts:[],closed:false,autos:[]});after();return true;}return false;};
+    P.controls=el=>{el.innerHTML=`<div class="keys"><button data-k="Escape">Esc</button></div>`;el.querySelector('button').onclick=()=>P.key('Escape');};
+    return P;}};
+function stepsSvg(){const S=['1  Draw wonky','2  Add relations','3  Add dimensions'];return '<g aria-hidden="true">'+S.map((s,i)=>`<g transform="translate(${70+i*175},30)"><rect width="160" height="38" rx="8" fill="${i?'#fff':'#1E2329'}" stroke="#1E2329" stroke-width="1.5"/><text x="80" y="24" text-anchor="middle" font-size="14" font-weight="600" fill="${i?'#1E2329':'#fff'}">${s}</text></g>`).join('')+'</g>';}
+
+T.relations={name:'Relations',tag:'Relations set the shape, dimensions set the size',
+  beats:[['intro','Relations',3,'A relation is a rule between sketch entities: horizontal, parallel, tangent, equal. Watch the wonky bracket straighten one relation at a time.']]
+    .concat(BRACKET_RELS.map((r,i)=>['r'+i,r.k+(r.e.length>1||r.e[0]==='P0'?'':'')+': '+r.e.map(ENAME).join(' and ').replace('Point1@Origin','origin'),6,r.cap]))
+    .concat([['done','Shape done, size next',5,'Every line now has the right direction and the arc flows into both sides. The sketch is still <span class="bl">blue</span>: the sizes are free. Dimensions come next, and only a few are needed now.'],['try','Practice',0,'']]),
+  rules:[{ok:1,t:'Select the entities, then pick the relation under Add Relations. It only lists relations that make sense for that selection.'},{ok:1,t:'Relations set the shape. Dimensions set the size.'},{ok:1,t:'Green icons on the sketch show each relation. Select one and press '+K('Delete')+' to remove it.'},{t:'Use Fix to hold geometry in place.'},{t:'Use two equal dimensions where Equal says what you mean.'}],
+  ideas:['Each relation removes a way the sketch can move. If it still moves, ask which decision is missing.','If Add Relations does not list the relation you want, check the selection before anything else.','Two lines on one line are Collinear, never Coincident. A point and a line are never Tangent.'],
+  scene(st){return drawU(st.P,st)+statusSvg('Under Defined');},
+  pm(st){return pmRel(st.sel,null,st.hl,st.hlOn);},cmd:cmdSketch,
+  pose(id,u){if(id==='intro')return {P:S0};if(id==='done')return {P:RSTATES[RSTATES.length-1],glyphs:allRels(99)};
+    const i=+id.slice(1),r=BRACKET_RELS[i],Pa=RSTATES[i],Pb=RSTATES[i+1],k=ease(seg(u,.62,.92)),P=Pa.map((p,j)=>L2(p,Pb[j],k));
+    const W=e=>uAnchor(Pa,e),pmPos=[110,330];
+    const frames=[[0,{c:[600,390],sel:[]}],[.12,{c:r.e[0],hover:r.e[0]}],[.22,{click:1,sel:[r.e[0]],hover:null}]];
+    if(r.e[1])frames.push([.32,{c:r.e[1],hover:r.e[1]}],[.42,{click:1,sel:r.e.slice(),hover:null}]);
+    frames.push([.5,{hl:r.k,hlOn:1}],[.6,{sel:[],hl:null}]);
+    const st=kf(u,frames,W);st.P=P;st.glyphs=allRels(u>=.62?i+1:i);return st;},
+  tasks:[{t:'Anchor the bottom-left corner to the origin.',ok:P=>len(sub(P.P[1],ORG))<1},
+    {t:'Make the bottom line horizontal.',ok:P=>Math.abs(P.P[1][1]-P.P[2][1])<1},
+    {t:'Make both outer sides vertical.',ok:P=>Math.abs(P.P[1][0]-P.P[8][0])<1&&Math.abs(P.P[2][0]-P.P[3][0])<1},
+    {t:'Put the two top lines on one line.',ok:P=>{const a=P.P[3],b=P.P[4],c=P.P[7],d=P.P[8],n=perp(unit(sub(b,a)));return Math.abs(dot(sub(c,a),n))<1&&Math.abs(dot(sub(d,a),n))<1;}},
+    {t:'Make the arc tangent to both inner lines.',ok:P=>{const t=(s,o)=>Math.abs(dot(unit(sub(P.P[9],P.P[s])),unit(sub(P.P[o],P.P[s]))))<.02;return t(5,4)&&t(6,7);}}],
+  practice(after){const P={P:S0.map(p=>p.slice()),rels:[],sel:[],hover:null,cur:null,done:[],ti:0,fb:'',fbk:'',ctrl:false,anim:null};
+    P.state=()=>({P:P.P,sel:P.sel,hover:P.hover,glyphs:P.rels,cur:P.cur});
+    P.hint=()=>P.sel.length?'Add Relations offers: '+((relsFor(P.sel)||[]).join(', ')||'nothing for this selection'):`Click an entity. Hold ${K('Ctrl')} or ${K('Shift')} to add another.`;
+    P.apply=k=>{const r={k,e:P.sel.slice()};P.rels.push(r);const from=P.P.map(p=>p.slice()),to=solveU(P.rels,P.P,400);P.anim={from,to,t0:performance.now()};P.sel=[];P.fb='';P.fbk='';P.controls($('pctl'));after();};
+    P.tick=now=>{if(!P.anim)return false;const k=RM?1:ease(cl((now-P.anim.t0)/450));P.P=P.anim.from.map((p,j)=>L2(p,P.anim.to[j],k));if(k>=1){P.anim=null;after();}return true;};
+    P.down=(p,e)=>{const id=uHit(P.P,p),addm=e.ctrlKey||e.shiftKey||e.metaKey||P.ctrl;if(!id)P.sel=[];else if(addm)P.sel=P.sel.includes(id)?P.sel.filter(x=>x!==id):[...P.sel,id];else P.sel=[id];P.controls($('pctl'));after();};
+    P.move=p=>{P.cur=p;P.hover=uHit(P.P,p);};P.up=()=>{};
+    P.key=k=>{if(k==='Escape'){P.sel=[];P.controls($('pctl'));after();return true;}return false;};
+    P.controls=el=>{const R=relsFor(P.sel);el.innerHTML=`<div class="pm-live"><b>Add Relations</b>${P.sel.length?`<p class="selnames">${P.sel.map(ENAME).join(', ')}</p>`:''}<div class="rbtns">${R&&R.length?R.map(r=>`<button data-r="${r}">${IC(RICON[r])}${r}</button>`).join(''):`<span class="none">${P.sel.length?(R?'None for this selection':'Select two entities'):'Select entities first'}</span>`}</div></div>
+      <div class="keys"><button data-k="Ctrl" aria-pressed="${P.ctrl}">Ctrl</button><button data-k="Escape">Esc</button><button data-k="undo"${P.rels.length?'':' disabled'}>Undo last relation</button></div>`;
+      el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>P.apply(b.dataset.r));
+      el.querySelector('[data-k=Ctrl]').onclick=e=>{P.ctrl=!P.ctrl;e.currentTarget.setAttribute('aria-pressed',P.ctrl);};
+      el.querySelector('[data-k=Escape]').onclick=()=>P.key('Escape');
+      el.querySelector('[data-k=undo]').onclick=()=>{P.rels.pop();P.P=solveU(P.rels,S0,500);P.controls(el);after();};};
+    return P;}};
+
+/* Trim: a fully defined rectangle with a circle on its top edge */
+const TR={ents:[{id:'T1',t:'line',a:[220,190],b:[420,190]},{id:'T2',t:'line',a:[420,190],b:[420,310]},{id:'T3',t:'line',a:[420,310],b:[220,310]},{id:'T4',t:'line',a:[220,310],b:[220,190]},{id:'C1',t:'circle',c:[320,190],r:50}]};
+TR.Q=pieces(TR.ents);TR.top=nearPiece(TR.Q,[320,190]).id;TR.low=nearPiece(TR.Q,[320,240]).id;TR.Lp=nearPiece(TR.Q,[245,190]).id;
+function trimDims(defined,mid){const c=defined?'#1E2329':'#1446B8';let h=`<g aria-hidden="true" font-size="13" fill="${c}">`;
+  h+=`<path d="M220 330v14M420 330v14M222 340h196" stroke="${c}" stroke-width="1" fill="none"/><text x="320" y="356" text-anchor="middle">200</text>`;
+  h+=`<path d="M440 190h14M440 310h14M450 192v116" stroke="${c}" stroke-width="1" fill="none"/><text x="462" y="254">120</text>`;
+  h+=`<text x="360" y="128">⌀100</text><path d="M356 132l-17 20" stroke="${c}" stroke-width="1"/>`;
+  if(mid)h+=glyph([320,206],RICON.Midpoint);return h+'</g>'+originSvg(220,310);}
+const pmTrim=(mode,keep,on)=>`<div class="pmh">${IC('sketch__trim_entities')}Trim</div><div class="grpb"><b>Options</b><ul>${['Power trim','Corner','Trim away inside','Trim away outside','Trim to closest'].map(m=>`<li class="${m===mode?'on':''}">${m}</li>`).join('')}</ul></div><div class="grpb"><b>&nbsp;</b><ul><li class="wrap ${on?'on':''}">${keep?'☑':'☐'} Keep trimmed entities as construction geometry</li><li class="wrap">☐ Ignore trimming of construction geometry</li></ul></div>`;
+T.trim={name:'Trim',tag:'Fully define first, keep trimmed geometry as construction',
+  beats:[['intro','Trim',3,'Trim removes the pieces of a sketch between intersections. Used in the right order, it keeps every relation and dimension you already set.'],
+   ['defined','Fully define first',5,'Start from a fully defined sketch: black, with every relation and dimension in place. Here the circle center has a Midpoint relation to the top line.'],
+   ['tool','Open Trim, Trim to closest',5,'Click <b>Trim Entities</b>. In the PropertyManager pick <b>Trim to closest</b>: click a piece and it is trimmed back to the nearest intersections.'],
+   ['keep','Keep trimmed entities as construction',5,'Turn on <b>Keep trimmed entities as construction geometry</b> if it is off. This is the step that keeps your sketch intact.'],
+   ['cut1','Trim the top edge',5,'Click the top edge inside the circle. It turns into a dashed construction line instead of disappearing.'],
+   ['cut2','Trim the lower arc',5,'Click the lower half of the circle. The sketch keeps its Midpoint relation and dimensions, and stays <b>Fully Defined</b>.'],
+   ['without','Without the option',7,'Here is the same trim with the option off. The top edge splits into two lines, the Midpoint relation on it is deleted, and the sketch turns <span class="bl">blue</span>. You would have to define it again, and it may not move the way you expect.'],
+   ['power','Power trim',6,'<b>Power trim</b> works by dragging: every piece the cursor crosses is trimmed. Fast for several pieces at once.'],
+   ['try','Practice',0,'']],
+  rules:[{ok:1,t:'Fully define the sketch before you trim.'},{ok:1,t:'Turn on <b>Keep trimmed entities as construction geometry</b>.'},{ok:1,t:'Trim to closest: click the piece to remove. Power trim: drag across the pieces.'},{t:'Trim first and then try to define what is left.'}],
+  ideas:['A trimmed piece kept as construction still carries its relations and dimensions, so the sketch moves the way you designed it.','Without the option, relations and dimensions on the trimmed piece are deleted with it.'],
+  scene(st){const st2=st.state||{};let h=(st.noDims?'':trimDims(st.defined!==false,st.mid!==false))+drawPieces(st.Q||TR.Q,st2,{color:st.defined===false?COL.un:COL.def,hover:st.hover});
+    if(st.trail)h+=poly(st.trail,'#7B3FBF',1.5,'3 3');if(st.raw)h+=st.raw;return h+statusSvg(st.defined===false?'Under Defined':'Fully Defined');},
+  pm(st){return st.trimPM?pmTrim(st.mode||'Trim to closest',st.keep,st.keepOn):`<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Sketch1 is fully defined.</p>`;},
+  cmd:cmdSketch,
+  pose(id,u){const W=k=>k==='top'?[320,190]:k==='low'?[300,239]:k;const ti='sketch__trim_entities';switch(id){
+    case 'intro':case 'defined':return {};
+    case 'tool':return kf(u,[[0,{c:[560,380]}],[.3,{c:[560,380],trimPM:1,keep:false,click:1}],[.6,{mode:'Trim to closest'}]],W);
+    case 'keep':return Object.assign(kf(u,[[0,{c:[560,380],trimPM:1,keep:false}],[.4,{keepOn:1}],[.55,{keep:true}]],W),{});
+    case 'cut1':{const st=kf(u,[[0,{c:[560,380],trimPM:1,keep:true}],[.4,{c:'top',hover:TR.top}],[.6,{click:1,hover:null,state:{[TR.top]:'cons'}}]],W);st.tool=ti;return st;}
+    case 'cut2':return kf(u,[[0,{c:'top',trimPM:1,tool:ti,keep:true,state:{[TR.top]:'cons'}}],[.4,{c:'low',hover:TR.low}],[.6,{click:1,hover:null,state:{[TR.top]:'cons',[TR.low]:'cons'}}]],W);
+    case 'without':return kf(u,[[0,{c:[560,380],trimPM:1,tool:ti,keep:false}],[.35,{c:'top',hover:TR.top}],[.55,{click:1,hover:null,state:{[TR.top]:'gone'},mid:false,defined:false}]],W);
+    case 'power':{const a=[300,150],b=[340,250],k=ease(seg(u,.2,.7)),p=L2(a,b,k);const st={trimPM:1,tool:ti,keep:true,mode:'Power trim',cur:u<.2?a:p};
+      const trail=u>=.2?[a,p]:null;const state={};if(u>.35)state[TR.top]='cons';if(u>.62)state[TR.low]='cons';return Object.assign(st,{trail,state});}}},
+  tasks:[{t:'Turn on <b>Keep trimmed entities as construction geometry</b> before you trim.',ok:P=>P.keep&&!P.badTrim},
+    {t:'Trim the sketch down to the D shape shown in gray: the chord on top and the lower arc.',ok:P=>P.target.every(id=>(P.st[id]||'solid')==='solid')&&P.Q.every(q=>q.ent==='X'||P.target.includes(q.id)||(P.st[q.id]||'solid')!=='solid')},
+    {t:'Switch to <b>Power trim</b> and drag across a piece of the extra circle on the right.',ok:P=>P.powerUsed}],
+  practice(after){const ents=[{id:'L',t:'line',a:[150,170],b:[490,170]},{id:'C',t:'circle',c:[320,220],r:90},{id:'X',t:'circle',c:[530,320],r:40}],Q=pieces(ents);
+    const target=[nearPiece(Q,[320,171]).id,nearPiece(Q,[320,310]).id];
+    const P={Q,target,st:{},keep:false,mode:'Trim to closest',hover:null,cur:null,trail:null,done:[],ti:0,fb:'',fbk:'',badTrim:false,powerUsed:false};
+    const trim=q=>{if(!q||(P.st[q.id]||'solid')!=='solid')return;P.st[q.id]=P.keep?'cons':'gone';
+      if(!P.keep&&!P.badTrim){P.badTrim=true;P.fb='That piece is gone, and anything related to it went with it. Start the practice over, turn on Keep trimmed entities as construction geometry, then trim.';P.fbk='no';P.err=true;}
+      if(P.target.includes(q.id)){P.fb='That piece is part of the D shape. Start over, or keep going and compare with the gray outline.';P.fbk='no';P.err=true;}};
+    P.state=()=>{const ghost=P.target.map(id=>poly(Q.find(q=>q.id===id).pts,'#C9CED4',9)).join('');return {Q,state:P.st,hover:P.hover,cur:P.cur,trail:P.trail,trimPM:1,tool:'sketch__trim_entities',keep:P.keep,mode:P.mode,defined:false,mid:false,noDims:1,pre:ghost};};
+    P.hint=()=>P.mode==='Power trim'?'Drag across the pieces to trim.':'Click a piece to trim it back to the nearest intersections.';
+    P.down=p=>{if(P.mode==='Power trim'){P.trail=[p];return;}trim(pieceAt(Q,p));after();};
+    P.move=p=>{P.cur=p;if(P.trail){const a=P.trail[P.trail.length-1];P.trail.push(p);for(const q of Q){if((P.st[q.id]||'solid')!=='solid')continue;for(let i=1;i<q.pts.length;i++)if(segX(a,p,q.pts[i-1],q.pts[i])){trim(q);if(q.ent==='X')P.powerUsed=true;after();break;}}P.hover=null;}else P.hover=P.mode==='Trim to closest'?(pieceAt(Q,p)||{}).id:null;};
+    P.up=()=>{P.trail=null;};P.key=()=>false;
+    P.controls=el=>{el.innerHTML=`<div class="pm-live"><b>Trim options</b><div class="rbtns">${['Power trim','Trim to closest'].map(m=>`<button data-m="${m}" aria-pressed="${P.mode===m}">${m}</button>`).join('')}</div>
+      <label class="chk"><input type="checkbox" id="pkeep"${P.keep?' checked':''}> Keep trimmed entities as construction geometry</label></div>`;
+      el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.m;P.controls(el);after();});
+      el.querySelector('#pkeep').onchange=e=>{P.keep=e.target.checked;after();};};
+    return P;}};
+
+function dimH(x1,x2,y,ty,txt,c){return `<g aria-hidden="true" stroke="${c}" fill="none" stroke-width="1"><path d="M${f1(x1)} ${f1(ty)}V${f1(y+5)}M${f1(x2)} ${f1(ty)}V${f1(y+5)}M${f1(x1)} ${f1(y)}H${f1(x2)}"/><path d="M${f1(x1)} ${f1(y)}l7 -3v6zM${f1(x2)} ${f1(y)}l-7 -3v6z" fill="${c}"/></g><text x="${f1((x1+x2)/2)}" y="${f1(y-5)}" text-anchor="middle" font-size="13" fill="${c}">${txt}</text>`;}
+function dimV(y1,y2,x,tx,txt,c){return `<g aria-hidden="true" stroke="${c}" fill="none" stroke-width="1"><path d="M${f1(tx)} ${f1(y1)}H${f1(x-5)}M${f1(tx)} ${f1(y2)}H${f1(x-5)}M${f1(x)} ${f1(y1)}V${f1(y2)}"/><path d="M${f1(x)} ${f1(y1)}l-3 ${y2>y1?7:-7}h6zM${f1(x)} ${f1(y2)}l-3 ${y2>y1?-7:7}h6z" fill="${c}"/></g><text x="${f1(x-6)}" y="${f1((y1+y2)/2+4)}" text-anchor="end" font-size="13" fill="${c}">${txt}</text>`;}
+const leader=(p,q,txt,c)=>`<path d="M${f1(p[0])} ${f1(p[1])}L${f1(q[0])} ${f1(q[1])}" stroke="${c}" stroke-width="1" aria-hidden="true"/><text x="${f1(q[0]+3)}" y="${f1(q[1]-3)}" font-size="13" fill="${c}">${txt}</text>`;
+function dofSvg(n,tot){let h=`<g aria-hidden="true"><rect x="12" y="12" width="${104+tot*16}" height="30" rx="7" fill="#fff" stroke="#C9CED4"/><text x="22" y="32" font-size="13" font-weight="600" fill="#1E2329">DOF left: ${n}</text>`;
+  for(let i=0;i<tot;i++)h+=`<circle cx="${110+i*16}" cy="27" r="5.5" fill="${i<n?'#1446B8':'#fff'}" stroke="${i<n?'#1446B8':'#9AA2AD'}"/>`;return h+'</g>';}
+/* Linear sketch pattern on a plate. 1 mm = 2.5 px, origin at the plate's lower left. */
+const LP={o:[120,345],k:2.5,w:160,h:90,seed:[20,20],r:5};
+const lpx=p=>[LP.o[0]+p[0]*LP.k,LP.o[1]-p[1]*LP.k];
+function lpInst(s){const out=[],a1=s.a1*Math.PI/180,a2=a1+Math.PI/2;for(let j=0;j<s.n2;j++)for(let i=0;i<s.n1;i++){const c=[LP.seed[0]+i*s.s1*Math.cos(a1)+j*s.s2*Math.cos(a2),LP.seed[1]+i*s.s1*Math.sin(a1)+j*s.s2*Math.sin(a2)];out.push({i,j,c,key:i+','+j});}return out;}
+function drawLP(s,o={}){const k=LP.k;let h='<g aria-hidden="true">'+originSvg(LP.o[0],LP.o[1]);const r=(o.r||LP.r)*k;
+  h+=poly([lpx([0,0]),lpx([LP.w,0]),lpx([LP.w,LP.h]),lpx([0,LP.h]),lpx([0,0])],o.def!=null?COL.def:COL.un,2);
+  if(o.ghost)for(const g of lpInst(o.ghost))if(!(o.ghost.skip||[]).includes(g.key))h+=`<circle cx="${f1(lpx(g.c)[0])}" cy="${f1(lpx(g.c)[1])}" r="${f1(r+5)}" fill="none" stroke="#C9CED4" stroke-width="6"/>`;
+  if(s){const I=lpInst(s);const e1=I.filter(q=>q.j===0).pop(),e2=I.filter(q=>q.i===0).pop();if(e1&&s.n1>1)h+=poly([lpx(LP.seed),lpx(e1.c)],'#9AA2AD',1,'4 4');if(e2&&s.n2>1)h+=poly([lpx(LP.seed),lpx(e2.c)],'#9AA2AD',1,'4 4');
+    for(const q of I){const p=lpx(q.c),sk=(s.skip||[]).includes(q.key);if(sk){h+=dotSvg(p,'#D6336C',4);continue;}const seed=q.i===0&&q.j===0,dk=o.def&&((seed&&o.def>=1)||(q.j===0&&o.def>=2)||o.def>=3);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${seed&&o.seedSel?COL.sel:q.key===o.hover?COL.hov:dk?COL.def:COL.un}" stroke-width="${seed&&o.seedSel?3:2}"/>`;}}
+  else{const p=lpx(LP.seed);h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${o.seedSel?COL.sel:COL.un}" stroke-width="${o.seedSel?3:2}"/>`;}
+  return h+'</g>';}
+const pmLin=s=>`<div class="pmh">${IC('sketch__linear_sketch_pattern')}Linear Pattern</div><div class="grpb"><b>Direction 1</b><ul><li>X-axis</li><li>${s.s1.toFixed(2)}mm spacing</li><li class="${s.hl==='n1'?'on':''}">${s.n1} instances</li><li>${s.a1.toFixed(2)}deg</li></ul></div><div class="grpb"><b>Direction 2</b><ul><li>Y-axis</li><li class="${s.hl==='s2'?'on':''}">${s.s2.toFixed(2)}mm spacing</li><li class="${s.hl==='n2'?'on':''}">${s.n2} instances</li></ul></div><div class="grpb"><b>Entities to Pattern</b><ul>${s.sel?'<li>Arc1</li>':'<li class="none">Select the seed</li>'}</ul></div><div class="grpb"><b>Instances to Skip</b><ul>${(s.skip||[]).length?s.skip.map(k=>`<li>(${k.split(',').map(v=>+v+1).join(', ')})</li>`).join(''):'<li class="none">None</li>'}</ul></div>`;
+T.linear={name:'Linear sketch pattern',tag:'Rows and columns of sketch geometry',
+  beats:[['intro','Linear sketch pattern',3,'A linear sketch pattern copies sketch entities in rows and columns. Here the seed is one hole circle on a plate.'],
+   ['seed','Select the seed',5,'Click <b>Linear Sketch Pattern</b>, then select the circle. It appears under <b>Entities to Pattern</b>.'],
+   ['d1','Direction 1',6,'Direction 1 runs along X. Set the spacing to 35 mm and the number of instances to 4. The preview updates as you type.'],
+   ['d2','Direction 2',6,'Direction 2 runs along Y. Set 2 instances, 45 mm apart. Now it is a grid of 8.'],
+   ['skip','Instances to skip',6,'Open <b>Instances to Skip</b> and click an instance to leave it out. It shows as a pink dot.'],
+   ['linked','Instances follow the seed',5,'Every instance stays linked to the seed. Change the seed circle and all of them follow.'],
+   ['dseed','Define the seed',6,'Fully define a pattern in layers, starting with the seed. Dimension its position from the origin and its diameter. The seed turns black: 3 of the 7 degrees of freedom are gone. The plate is already fully defined.'],
+   ['ddir1','Define one instance in Direction 1',6,'Next, define one patterned instance. A 35 mm dimension from the seed to the next hole sets the spacing, and a Horizontal relation between their centers sets the direction. 2 more are gone, and the whole row turns black.'],
+   ['ddir2','Define one instance in Direction 2',6,'Do the same in Direction 2: a 45 mm dimension and a Vertical relation to the hole above the seed. Nothing can move. The sketch is <b>Fully Defined</b>.'],
+   ['try','Practice',0,'']],
+  rules:[{ok:1,t:'Select the seed under Entities to Pattern first.'},{ok:1,t:'Each direction takes a spacing and a number of instances. The count includes the seed.'},{ok:1,t:'Click an instance under Instances to Skip to leave it out.'},{ok:1,t:'Fully define a pattern in layers: define the seed, then define one patterned instance in each direction.'},{ok:1,t:'Use a sketch pattern for simple repeats, like a pattern of holes that will not need more operations such as fillets or chamfers. Anything more complex: pattern the feature.'}],
+  ideas:['Every instance is tied to the seed, so one change to the seed updates the whole pattern.','Spacing is center to center, the same as a dimension between hole centers.'],
+  scene(st){return drawLP(st.s,st)+(st.raw||'')+(st.dof!=null?dofSvg(st.dof,7):'')+statusSvg(st.status||'Under Defined');},
+  pm(st){if(st.def)return `<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">${st.status==='Fully Defined'?'Sketch1 is fully defined.':'Add dimensions and relations until nothing can move.'}</p>`;return st.s||st.seedSel?pmLin(Object.assign({s1:10,n1:2,a1:0,s2:10,n2:1},st.s||{},{sel:st.seedSel,hl:st.hl})):`<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Editing Sketch1.</p>`;},
+  cmd:cmdSketch,
+  pose(id,u){const seedP=add(lpx(LP.seed),[LP.r*LP.k,0]);const base={n1:4,s1:35,a1:0,n2:1,s2:10,skip:[]};switch(id){
+    case 'intro':return {};
+    case 'seed':return kf(u,[[0,{c:[560,390]}],[.4,{c:seedP}],[.55,{click:1,seedSel:1,s:{n1:2,s1:10,a1:0,n2:1,s2:10}}]],null);
+    case 'd1':{const k=seg(u,.15,.8);return {seedSel:1,s:{n1:Math.max(2,Math.round(lerp(2,4,k))),s1:lerp(10,35,ease(k)),a1:0,n2:1,s2:10},hl:'n1'};}
+    case 'd2':{const k=seg(u,.15,.8);return {seedSel:1,s:{...base,n2:k>.3?2:1,s2:lerp(10,45,ease(k))},hl:k<.4?'n2':'s2'};}
+    case 'skip':{const s={...base,n2:2,s2:45,skip:[]};const tgt=lpx([LP.seed[0]+2*35,LP.seed[1]+45]);const st=kf(u,[[0,{c:[560,390]}],[.4,{c:tgt}],[.55,{click:1}]],null);st.seedSel=1;st.s=u>=.55?{...s,skip:['2,1']}:s;return st;}
+    case 'linked':{const k=ease(seg(u,.2,.7));return {s:{...base,n2:2,s2:45,skip:['2,1']},r:LP.r+3*k};}
+    case 'dseed':case 'ddir1':case 'ddir2':{const lv={dseed:1,ddir1:2,ddir2:3}[id],on=u>.35,L=on?lv:lv-1,S={...base,n2:2,s2:45,skip:['2,1']};
+      const c=lpx(LP.seed),c2=lpx([LP.seed[0]+35,LP.seed[1]]),c3=lpx([LP.seed[0],LP.seed[1]+45]),K=COL.def;let raw='';
+      if(L>=1)raw+=dimH(LP.o[0],c[0],372,c[1]+15,'20',K)+dimV(LP.o[1],c[1],95,c[0]-15,'20',K)+leader(add(c,[9,-9]),add(c,[34,-34]),'⌀10',K);
+      if(L>=2)raw+=dimH(c[0],c2[0],c[1]+30,c[1]+15,'35',K)+glyph(add(c2,[0,-22]),RICON.Horizontal);
+      if(L>=3)raw+=dimV(c[1],c3[1],c[0]-28,c[0]-15,'45',K)+glyph(add(c3,[22,0]),RICON.Vertical);
+      return {s:S,def:L||0.5,raw,dof:[7,4,2,0][L],status:L>=3?'Fully Defined':'Under Defined'};}}},
+  tasks:[{t:'Make a row of 4 holes, 40 mm apart, along X.',g:{n1:4,s1:40,a1:0,n2:1,s2:10,skip:[]},ok:P=>P.s.n1===4&&P.s.s1===40&&P.s.a1===0&&P.s.n2===1},
+    {t:'Add a second row 50 mm above the first with Direction 2.',g:{n1:4,s1:40,a1:0,n2:2,s2:50,skip:[]},ok:P=>P.s.n1===4&&P.s.s1===40&&P.s.a1===0&&P.s.n2===2&&P.s.s2===50},
+    {t:'Skip the hole at the top right: click it in the view.',g:{n1:4,s1:40,a1:0,n2:2,s2:50,skip:['3,1']},ok:P=>P.s.n1===4&&P.s.s1===40&&P.s.n2===2&&P.s.s2===50&&P.s.skip.length===1&&P.s.skip[0]==='3,1'}],
+  practice(after){const P={s:{n1:2,s1:10,a1:0,n2:1,s2:10,skip:[]},hover:null,cur:null,done:[],ti:0,fb:'',fbk:''};
+    P.state=()=>({s:P.s,hover:P.hover,cur:P.cur,seedSel:1,ghost:(T.linear.tasks[P.ti]||T.linear.tasks[2]).g});
+    P.hint=()=>'Match the gray target. Spacing is center to center.';
+    const hit=p=>{for(const q of lpInst(P.s)){if(q.i===0&&q.j===0)continue;if(len(sub(lpx(q.c),p))<LP.r*LP.k+6)return q.key;}return null;};
+    P.down=p=>{const k=hit(p);if(k){P.s.skip=P.s.skip.includes(k)?P.s.skip.filter(x=>x!==k):[...P.s.skip,k];after();}};
+    P.move=p=>{P.cur=p;P.hover=hit(p);};P.up=()=>{};P.key=()=>false;
+    P.controls=el=>{const f=(id,lab,v,min,max,st)=>`<label class="num">${lab}<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" step="${st}"></label>`;
+      el.innerHTML=`<div class="pm-live"><b>Direction 1</b>${f('n1','Instances',P.s.n1,1,8,1)}${f('s1','Spacing (mm)',P.s.s1,5,120,5)}${f('a1','Angle (deg)',P.s.a1,0,359,5)}<b>Direction 2</b>${f('n2','Instances',P.s.n2,1,4,1)}${f('s2','Spacing (mm)',P.s.s2,5,120,5)}<p class="selnames">Instances to Skip: click a hole in the view.</p></div>`;
+      el.querySelectorAll('input').forEach(i=>i.oninput=()=>{const v=+i.value;if(!isNaN(v)){P.s[i.id]=v;P.s.skip=P.s.skip.filter(k=>{const [a,b]=k.split(',').map(Number);return a<P.s.n1&&b<P.s.n2;});after();}});};
+    return P;}};
+
+/* Circular sketch pattern on a flange. 1 mm = 2.2 px, center at the origin. */
+const CP={o:[320,215],k:2.2,R:75,br:50,r:7,a0:90};
+const cpx=p=>[CP.o[0]+p[0]*CP.k,CP.o[1]-p[1]*CP.k];
+function cpInst(s){const n=s.n,step=s.eq?(s.ang>=360?360/n:s.ang/Math.max(1,n-1)):s.ang;return Array.from({length:n},(_,i)=>{const a=(CP.a0+i*step)*Math.PI/180;return [CP.br*Math.cos(a),CP.br*Math.sin(a)];});}
+function drawCP(s,o={}){let h='<g aria-hidden="true">'+originSvg(CP.o[0],CP.o[1]);h+=`<circle cx="${CP.o[0]}" cy="${CP.o[1]}" r="${CP.R*CP.k}" fill="none" stroke="${o.def!=null?COL.def:COL.un}" stroke-width="2"/>`;
+  if(o.ghost)for(const c of cpInst(o.ghost)){const p=cpx(c);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(CP.r*CP.k+5)}" fill="none" stroke="#C9CED4" stroke-width="6"/>`;}
+  if(o.bolt)h+=`<circle cx="${CP.o[0]}" cy="${CP.o[1]}" r="${CP.br*CP.k}" fill="none" stroke="#9AA2AD" stroke-width="1" stroke-dasharray="5 4"/>`;
+  const I=s?cpInst(s):[[0,CP.br]];I.forEach((c,i)=>{const p=cpx(c);if(i&&s)h+=poly([CP.o,p],'#9AA2AD',1,'4 4');const dk=o.def&&((!i&&o.def>=1)||o.def>=2);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${CP.r*CP.k}" fill="none" stroke="${!i&&o.seedSel?COL.sel:dk?COL.def:COL.un}" stroke-width="${!i&&o.seedSel?3:2}"/>`;});
+  return h+'</g>';}
+const pmCirc=s=>`<div class="pmh">${IC('sketch__circular_sketch_pattern')}Circular Pattern</div><div class="grpb"><b>Parameters</b><ul><li>Center: ${s.center?'Point1@Origin':'<i>select</i>'}</li><li>${CP.br.toFixed(2)}mm radius</li><li class="${s.hl==='ang'?'on':''}">${s.ang.toFixed(0)}deg</li><li class="${s.hl==='eq'?'on':''}">${s.eq?'☑':'☐'} Equal spacing</li><li class="${s.hl==='n'?'on':''}">${s.n} instances</li></ul></div><div class="grpb"><b>Entities to Pattern</b><ul>${s.sel?'<li>Arc1</li>':'<li class="none">Select the seed</li>'}</ul></div>`;
+T.circular={name:'Circular sketch pattern',tag:'Copies around a center point',
+  beats:[['intro','Circular sketch pattern',3,'A circular sketch pattern copies sketch entities around a center point, like bolt holes on a flange.'],
+   ['seed','Select the seed and the center',6,'Click <b>Circular Sketch Pattern</b> and select the hole circle. The center defaults to the origin. The radius is the distance from the center to the seed.'],
+   ['eq','Equal spacing over 360 degrees',6,'With <b>Equal spacing</b> on, the angle is the total sweep. Set 360 degrees and 6 instances: six holes, 60 degrees apart.'],
+   ['step','Equal spacing off',6,'Turn <b>Equal spacing</b> off and the angle becomes the step between instances. 4 instances at 30 degrees fill only part of the circle.'],
+   ['dseed','Define the seed',6,'Back to six holes, now fully defined in layers. Start with the seed: a Vertical relation to the origin, a 50 mm dimension from the origin and its diameter. The seed turns black: 3 of the 4 degrees of freedom are gone. The flange is already fully defined.'],
+   ['dinst','Define one instance',6,'Then define one patterned instance: a 60 degree angle from the seed to the next hole. The last degree of freedom is gone and the sketch is <b>Fully Defined</b>.'],
+   ['try','Practice',0,'']],
+  rules:[{ok:1,t:'Check the center point first: the origin or a circle center.'},{ok:1,t:'<b>Equal spacing</b> on: the angle is the total sweep. Off: the angle is the step between instances.'},{ok:1,t:'The instance count includes the seed.'},{ok:1,t:'Fully define a pattern in layers: define the seed, then define one patterned instance.'},{ok:1,t:'Use a sketch pattern for simple repeats, like a pattern of holes that will not need more operations such as fillets or chamfers. Anything more complex: pattern the feature.'}],
+  ideas:['Put the seed on the circle the holes share, then let the pattern place the rest.','Six holes over 360 degrees are 60 degrees apart, because the last one would land on the seed.'],
+  scene(st){return drawCP(st.s,st)+(st.raw||'')+(st.dof!=null?dofSvg(st.dof,4):'')+statusSvg(st.status||'Under Defined');},
+  pm(st){if(st.def)return `<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">${st.status==='Fully Defined'?'Sketch1 is fully defined.':'Add dimensions and relations until nothing can move.'}</p>`;return st.s||st.seedSel?pmCirc(Object.assign({n:4,ang:360,eq:true},st.s||{},{sel:st.seedSel,center:st.seedSel,hl:st.hl})):`<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Editing Sketch1.</p>`;},
+  cmd:cmdSketch,
+  pose(id,u){const seedP=add(cpx([0,CP.br]),[CP.r*CP.k,0]);switch(id){
+    case 'intro':return {};
+    case 'seed':{const st=kf(u,[[0,{c:[560,390]}],[.35,{c:seedP}],[.5,{click:1,seedSel:1}]],null);if(st.seedSel){st.bolt=1;st.s={n:4,ang:360,eq:true};}return st;}
+    case 'eq':{const k=seg(u,.15,.7);return {seedSel:1,bolt:1,s:{n:Math.round(lerp(4,6,k)),ang:360,eq:true},hl:'n'};}
+    case 'dseed':case 'dinst':{const lv=id==='dseed'?1:2,L=u>.35?lv:lv-1,c=cpx([0,CP.br]),K=COL.def,a2=(CP.a0+60)*Math.PI/180,c2=cpx([CP.br*Math.cos(a2),CP.br*Math.sin(a2)]);let raw='';
+      if(L>=1)raw+=dimV(CP.o[1],c[1],CP.o[0]+40,CP.o[0]+8,'50',K)+glyph(add(c,[-26,0]),RICON.Vertical)+leader(add(c,[11,-11]),add(c,[40,-30]),'⌀14',K);
+      if(L>=2){const R2=62,pts=arcPts(CP.o,R2,90,150,20);raw+=poly(pts,K,1)+`<text x="${f1(CP.o[0]-48)}" y="${f1(CP.o[1]-58)}" font-size="13" fill="${K}">60°</text>`+poly([CP.o,c2],K,1);}
+      return {s:{n:6,ang:360,eq:true},def:L||0.5,raw,dof:[4,1,0][L],status:L>=2?'Fully Defined':'Under Defined'};}
+    case 'step':{const k=seg(u,.3,.8);return {seedSel:1,bolt:1,s:u<.2?{n:6,ang:360,eq:true}:{n:k<.5?6:4,ang:u<.3?360:Math.round(lerp(360,30,ease(k))),eq:false},hl:u<.3?'eq':'ang'};}}},
+  tasks:[{t:'Pattern the hole 6 times, evenly around the full circle.',g:{n:6,ang:360,eq:true},ok:P=>P.s.n===6&&P.s.eq&&P.s.ang===360},
+    {t:'Change it to 8 holes, evenly around.',g:{n:8,ang:360,eq:true},ok:P=>P.s.n===8&&P.s.eq&&P.s.ang===360},
+    {t:'Make 3 holes 45 degrees apart: turn Equal spacing off.',g:{n:3,ang:45,eq:false},ok:P=>P.s.n===3&&!P.s.eq&&P.s.ang===45}],
+  practice(after){const P={s:{n:4,ang:360,eq:true},cur:null,done:[],ti:0,fb:'',fbk:''};
+    P.state=()=>({s:P.s,cur:P.cur,seedSel:1,bolt:1,ghost:(T.circular.tasks[P.ti]||T.circular.tasks[2]).g});
+    P.hint=()=>'Match the gray target.';P.down=()=>{};P.move=p=>{P.cur=p;};P.up=()=>{};P.key=()=>false;
+    P.controls=el=>{el.innerHTML=`<div class="pm-live"><b>Parameters</b><label class="num">Instances<input type="number" id="n" value="${P.s.n}" min="1" max="12" step="1"></label><label class="num">Angle (deg)<input type="number" id="ang" value="${P.s.ang}" min="5" max="360" step="5"></label><label class="chk"><input type="checkbox" id="eq"${P.s.eq?' checked':''}> Equal spacing</label></div>`;
+      el.querySelectorAll('input[type=number]').forEach(i=>i.oninput=()=>{const v=+i.value;if(!isNaN(v)&&v>0){P.s[i.id]=v;after();}});el.querySelector('#eq').onchange=e=>{P.s.eq=e.target.checked;after();};};
+    return P;}};
+
+/* ================= framework ================= */
+let cur='wonky',bi=0,t=0,playing=true,auto=true,dirty=true,lastBi=-1,P=null,lastFm='',lastCmd='';
+const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
+  pause:'<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
+  replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
+const isTry=()=>T[cur].beats[bi][0]==='try';
+function draw(){const F=T[cur],B=F.beats[bi],u=RM||!B[2]?1:cl(t/B[2]);let st;
+  if(isTry()){st=P.state();if(st.raw&&cur==='wonky'){$('sv').innerHTML=st.raw+statusSvg('Under Defined')+cursorSvg(st);}else $('sv').innerHTML=(st.pre||'')+F.scene(st)+cursorSvg(st);}
+  else{st=F.pose(B[0],u)||{};$('sv').innerHTML=F.scene(st)+cursorSvg(st);}
+  const fm=F.pm(st);if(fm!==lastFm){$('fm').innerHTML=fm;lastFm=fm;}const cm=F.cmd(st);if(cm!==lastCmd){$('cmd').innerHTML=cm;lastCmd=cm;}
+  const ov=$('ov');if(bi===0){const k=RM?0:ease(seg(u,.75,1));ov.innerHTML=`<div class="intro" style="opacity:${(RM?1:ease(seg(u,0,.2)))*(1-k)}"><b>${F.name}</b><span>${F.tag}</span></div>`;}else if(ov.innerHTML)ov.innerHTML='';
+  syncUI();}
+function syncUI(){const F=T[cur],B=F.beats[bi];
+  if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=isTry()?'Your turn. Work in the view and the Practice panel.':B[3];
+    const tr=isTry();$('draw').classList.toggle('prac',tr);$('panel').hidden=!tr;$('sv').classList.toggle('live',tr);$('sv').tabIndex=tr?0:-1;
+    $('sv').setAttribute('aria-label',tr?'Practice area. Use the mouse to click and drag. Keys work when this area has focus.':'SOLIDWORKS graphics area');}
+  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:B[2]?100*cl(t/B[2]):100)+'%');
+  const atEnd=bi===F.beats.length-1;$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;$('play').setAttribute('aria-label',playing?'Pause':atEnd?'Replay':'Play');}
+function after(){const F=T[cur];if(!P)return;let tk=F.tasks[P.ti],moved=false;
+  while(tk&&tk.ok(P)){P.done.push(P.ti);P.ti++;moved=true;tk=F.tasks[P.ti];}
+  if(moved&&!P.err){P.fb=P.ti<F.tasks.length?'Next task.':'All tasks done.';P.fbk='ok';}P.err=false;refreshTasks();dirty=true;}
+function refreshTasks(){const F=T[cur];if(!$('ptasks'))return;
+  $('ptasks').innerHTML=F.tasks.map((tk,i)=>`<li class="${P.done.includes(i)?'done':i===P.ti?'cur':''}"><span class="ck" aria-hidden="true">${P.done.includes(i)?'✓':i+1}</span><span>${tk.t}${P.done.includes(i)?'<span class="vh"> (done)</span>':''}</span></li>`).join('');
+  const fb=$('pfb');fb.className='fb '+(P.fbk||'');fb.innerHTML=P.fb?`<b class="${P.fbk}">${P.fbk==='ok'?'Correct.':'Not yet.'}</b> ${P.fb}`:P.hint();}
+function startPractice(){const F=T[cur];P=F.practice(after);
+  $('panel').innerHTML=`<h3>Practice</h3><ol class="tasks" id="ptasks"></ol><div class="fb" id="pfb" role="status" aria-live="polite"></div><div id="pctl"></div><button class="reset" id="preset">Start the practice over</button>`;
+  P.controls($('pctl'));$('preset').onclick=()=>{startPractice();};refreshTasks();dirty=true;}
+const sv=$('sv');
+const svgPt=e=>{const r=sv.getBoundingClientRect(),s=Math.min(r.width/640,r.height/420),ox=(r.width-640*s)/2,oy=(r.height-420*s)/2;return [(e.clientX-r.left-ox)/s,(e.clientY-r.top-oy)/s];};
+let ringT=0;
+sv.addEventListener('pointermove',e=>{if(!isTry())return;P.move(svgPt(e),e);dirty=true;});
+sv.addEventListener('pointerleave',()=>{if(!isTry())return;P.cur=null;P.hover=null;dirty=true;});
+sv.addEventListener('pointerdown',e=>{if(!isTry())return;sv.focus({preventScroll:true});try{sv.setPointerCapture(e.pointerId);}catch(x){}const p=svgPt(e);P.cur=p;P.down(p,e);ringT=performance.now();dirty=true;});
+sv.addEventListener('pointerup',e=>{if(!isTry())return;P.up(svgPt(e),e);dirty=true;});
+sv.addEventListener('keydown',e=>{if(!isTry())return;if(P.key(e.key)){e.preventDefault();e.stopPropagation();refreshTasks();dirty=true;}});
+function buildTab(){const F=T[cur];$('tabs').innerHTML=TABS.map(([k,nm])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${nm}</button>`).join('');
+  $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${E(b[1])}" aria-label="Step ${i+1}, ${E(b[1])}"><i><b></b></i></button>`).join('');
+  $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');lastBi=-1;lastFm='';lastCmd='';}
+function go(i){const n=T[cur].beats.length;bi=cl(i,0,n-1);t=0;dirty=true;if(isTry()){playing=false;startPractice();}else{playing=!RM;P=null;}lastBi=-1;}
+let last=performance.now();
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=T[cur],B=F.beats[bi];
+  if(playing&&!isTry()){t+=dt;if(t>=B[2]){if(auto&&bi<F.beats.length-1)go(bi+1);else{t=B[2];playing=false;}}dirty=true;}
+  if(isTry()&&P){const q=(now-ringT)/450,r=q<1?q:null;if(r!==P.ring){P.ring=r;dirty=true;}if(P.tick&&P.tick(now))dirty=true;}
+  if(dirty){dirty=false;try{draw();}catch(e){console.error(e);}}requestAnimationFrame(tick);}
+function setTab(k){if(!T[k])return;cur=k;buildTab();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.k);});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const ks=TABS.map(x=>x[0]);const i=(ks.indexOf(cur)+(e.key==='ArrowRight'?1:ks.length-1))%ks.length;setTab(ks[i]);$('tabs').querySelector(`[data-k="${ks[i]}"]`).focus();e.preventDefault();e.stopPropagation();});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i);});
+$('next').onclick=()=>go(bi+1);$('back').onclick=()=>go(bi-1);
+$('play').onclick=()=>{const F=T[cur],B=F.beats[bi];if(playing)playing=false;else if(bi===F.beats.length-1)go(0);else{if(t>=B[2])go(bi+1);else playing=true;}dirty=true;};
+$('auto').onchange=e=>{auto=e.target.checked;dirty=true;};
+addEventListener('keydown',e=>{if(e.target.closest('input,[role=tab],#sv,#panel'))return;if(e.key==='ArrowRight'){go(bi+1);e.preventDefault();}else if(e.key==='ArrowLeft'){go(bi-1);e.preventDefault();}else if(e.key===' '){$('play').click();e.preventDefault();}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(T[k]&&k!==cur)setTab(k);});
+const root=document.documentElement,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=false;
+  $('fs').addEventListener('click',()=>{try{if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(root.requestFullscreen||root.webkitRequestFullscreen).call(root);}catch(e){}});
+  const fsSync=()=>{const on=!!fsEl();$('fsl').textContent=on?'Exit full screen':'Full screen';$('fs').setAttribute('aria-label',on?'Exit full screen':'Full screen');dirty=true;};
+  document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);}
+window.__kx={go,setTab,get state(){return {cur,bi,n:T[cur].beats.length}},pause(){playing=false;auto=false;$('auto').checked=false;},seek(u){t=T[cur].beats[bi][2]*u;dirty=true;},get P(){return P},solveU,RSTATES,S0,TR};
+const h0=location.hash.slice(1);cur=T[h0]?h0:'wonky';buildTab();go(0);requestAnimationFrame(tick);
+}
+
+</script>
+</body>
+</html>
