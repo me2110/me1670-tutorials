@@ -223,11 +223,11 @@ function drawVB(st){const sel=new Set(st.sel||[]),hv=st.hover;let h='<g aria-hid
   return h+'</g>';}
 
 /* ================= what a selection allows in a sketch ================= */
-const RICON={Horizontal:'relations__horizontal',Vertical:'relations__vertical',Coincident:'relations__coincident',Midpoint:'relations__midpoint',Collinear:'relations__collinear',Perpendicular:'relations__perpendicular',Parallel:'relations__parallel',Equal:'relations__equal',Tangent:'relations__tangent',Concentric:'relations__concentric',Merge:'relations__coincident'};
+const RICON={Horizontal:'relations__horizontal',Vertical:'relations__vertical',Coincident:'relations__coincident',Midpoint:'relations__midpoint',Collinear:'relations__collinear',Perpendicular:'relations__perpendicular',Parallel:'relations__parallel',Equal:'relations__equal',Tangent:'relations__tangent',Concentric:'relations__concentric',Merge:'relations__coincident','Equal Curve Length':'relations__equal'};
 function relations(ids){const ty=ids.map(i=>SK[i].t==='quad'?'mid':SK[i].t).sort().join('+');
   return {'line':['Horizontal','Vertical'],'pt':[],'arc':[],
-    'line+pt':['Coincident','Midpoint'],'arc+pt':['Coincident','Concentric'],'pt+pt':['Horizontal','Vertical','Merge'],'mid':[],'line+mid':['Coincident'],'mid+pt':['Horizontal','Vertical'],'mid+mid':['Horizontal','Vertical'],'arc+mid':['Coincident'],'circle':[],'circle+line':['Tangent'],'circle+pt':['Coincident','Concentric'],'arc+circle':['Tangent','Equal','Concentric'],'circle+mid':['Coincident'],
-    'line+line':['Horizontal','Vertical','Collinear','Perpendicular','Parallel','Equal'],'arc+line':['Tangent'],'arc+arc':['Tangent','Equal','Concentric'],
+    'line+pt':['Midpoint','Coincident'],'arc+pt':['Concentric','Coincident'],'pt+pt':['Horizontal','Vertical','Coincident','Merge'],'mid':[],'line+mid':['Coincident'],'mid+pt':['Horizontal','Vertical','Coincident'],'mid+mid':['Horizontal','Vertical','Coincident'],'arc+mid':['Coincident'],'circle':[],'circle+line':['Tangent','Equal Curve Length'],'circle+pt':['Concentric','Coincident'],'arc+circle':['Tangent','Equal','Concentric'],'circle+mid':['Coincident'],
+    'line+line':['Horizontal','Vertical','Collinear','Perpendicular','Parallel','Equal'],'arc+line':['Tangent','Equal Curve Length'],'arc+arc':['Tangent','Equal','Concentric'],
     'line+line+line':['Horizontal','Vertical','Collinear','Parallel','Equal']}[ty]||null;}
 function pmSketch(sel){const ids=sel||[];
   if(!ids.length)return `<div class="pmh">${IC('sketch__sketch_or_exit_sketch')}Sketch1</div><p class="msg">Editing Sketch1. Select sketch entities to see their properties.</p>`;
@@ -326,8 +326,8 @@ T.pairs={name:'What a selection allows',tag:'The relations depend on what you pi
   beats:[['intro','What a selection allows',3,'Add Relations only offers relations that make sense for what you selected. Pick the wrong pair and the relation you want is not there.'],
    ['ptline','A point and a line',6,'A point and a line offer Coincident and Midpoint. <b>A point can never be tangent to a line.</b>'],
    ['lines','Two lines',6,'Two lines offer Horizontal, Vertical, Collinear, Perpendicular, Parallel and Equal. <b>A line can never be coincident to another line.</b> To put two lines on one line, use Collinear.'],
-   ['linearc','A line and an arc',5.5,'A line and an arc offer Tangent. Tangent needs a curve.'],
-   ['pts','Two points',5.5,'Two points offer Horizontal, Vertical and Merge.'],
+   ['linearc','A line and an arc',5.5,'A line and an arc offer Tangent and Equal Curve Length. Tangent needs a curve.'],
+   ['pts','Two points',5.5,'Two points offer Horizontal, Vertical, Coincident and Merge.'],
    ['try','Practice',0,'']],
   rules:[{ok:1,t:'Select the entities first, then read the Add Relations list. It only lists what is possible.'},{t:'A point is tangent to a line. Tangent needs a line and an arc or circle.'},{t:'Two lines are coincident. Use Collinear for two lines on one line.'},{ok:1,t:'Watch the orange highlight: picking an endpoint instead of its line changes the whole list.'}],
   ideas:['If the relation you want is missing, check what is selected before anything else.','The same two lines offer Horizontal and Vertical too. Those make both lines horizontal or vertical.'],
