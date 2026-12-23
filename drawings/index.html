@@ -342,10 +342,11 @@ const VIEWS={name:'Views',tag:'Put every view where the reader expects it',
   beats:[['wrong','Scattered views',6,'Views dropped anywhere. The reader has to guess which side each one shows.'],
     ['place','Third-angle placement',5,'Top view goes above the front view. Right view goes to its right.'],
     ['align','Align and match scale',5,'Same scale, lined up. Every edge now carries straight across from view to view.'],
+    ['look','One straight look each',10,'Turn the part until you look square at one side. That flat look is the front view. Look straight down for the top view, and straight from the right for the right view.'],
     ['box','Why it works',9,'Fold the sheet into a glass box around the part. Each view is what you see through that pane. Unfold it and the layout is third angle.'],
     ['iso','Add the isometric',4.5,'One isometric shows the overall shape before anyone reads the details. Keep dimensions off it.']],
   rules:['Top view above, right view to the right.','Projected views line up and share one scale.','One isometric on every part sheet, with no dimensions on it. Show the most informative side, with its edges visible.','A rear view goes to the right of the right view.'],
-  stills:{box:.5},
+  stills:{box:.5,look:.3},
   pose(S){const p=S.k('place'),a=S.k('align'),cp=S.c('place'),ca=S.c('align');
     const fx=mix(330,90,p),fy=mix(95,300,p),bow=Math.sin(Math.PI*p),tx=mix(mix(385,128,p)+230*bow,90,a),ty=mix(mix(365,85,p),85,a),rs=mix(3.3,5,a),rx=mix(mix(90,480,p),455,a),ry=mix(mix(130,270,p)-70*bow,300,a);
     let f=0;if(S.at('box'))f=ease(seg(S.u,.04,.32))*(1-ease(seg(S.u,.7,.95)));
@@ -369,17 +370,41 @@ const VIEWS={name:'Views',tag:'Put every view where the reader expects it',
       o+=pane(MT,60,30)+thin(VB.t,MT)+pane(MR,30,40)+thin(VB.r,MR)+pane(MF,60,40)+thin(VB.f,MF);
       const q=(M,a,b,t)=>{const z=M(a,b);return tag(z[0],z[1],t,seg(f,.8,1));};o+=q(MT,30,40,'Top')+q(MR,42,20,'Right')+q(MF,30,-9,'Front');
     }
+    if(S.at('look')){ /* the part turns to face each view in turn, and the matching view on the sheet lights up */
+      const u=S.u,m=(a,b)=>ease(seg(u,a,b)),A=m(.08,.2),B=m(.36,.48),C=m(.64,.78),yaw=mix(38,0,A)+90*C,pit=mix(28,0,A)+90*B-90*C,op=seg(u,0,.05)*(1-seg(u,.95,1)),P=prj(yaw,pit,[30,20,15],[735,400],3.4);
+      const on=(a,b,c,d)=>seg(u,a,b)*(1-seg(u,c,d)),V=[['Front',85,295,310,210,on(.19,.23,.35,.38)],['Top',85,80,310,160,on(.47,.51,.63,.66)],['Right',450,295,160,210,on(.77,.81,.95,1)]];
+      o+=grp(bracket3(P),op);for(const [t,x,y,w,h,k] of V)if(k>0)o+=grp(`<rect x="${x-5}" y="${y-5}" width="${w+10}" height="${h+7}" rx="10" fill="${PUR}" fill-opacity=".07" stroke="${PUR}" stroke-width="3"/>`+tag(735,530,t+', seen square on',1,PUR),k);}
     const is=S.k('iso',.1,.5);if(is>0)o+=grp(bracket3(prj(45,35.264,[30,20,15],[735,185],mix(3.2,4.1,is))),is)+vl(735,362,'Isometric',is,S.at('iso')?GRN:GREY);
     return o;}};
 
 /* ================= 2. SECTIONS ================= */
+/* pocketed block, 60 x 30 x 36, cut at z = 18. go: front half comes away. hx: hatching. pane: the cutting plane. */
+function pocket3(P,{go=0,hx=0,pane=0,far=24}){const f=(Q,fill,w=2.4)=>poly(Q.map(q=>P(...q)),{fill,w});
+  let g=f([[0,30,0],[60,30,0],[60,30,18],[0,30,18]],'#F3F5F7')+f([[60,0,0],[60,30,0],[60,30,18],[60,0,18]],'#CBD3DC')
+    +f([[10,10,6],[50,10,6],[50,30,6],[10,30,6]],'#DCE1E7')+f([[10,10,6],[10,30,6],[10,30,18],[10,10,18]],'#C2CAD4')+f([[10,10,6],[50,10,6],[50,10,18],[10,10,18]],'#EEF0F3')
+    +poly(arc3(t=>P(30+5*Math.cos(t),10,18-5*Math.sin(t)),18,0,Math.PI),{fill:'#AEB7C2',w:2})+f([[25,0,18],[35,0,18],[35,10,18],[25,10,18]],'#AEB7C2',0)
+    +f([[50,30,6],[60,30,6],[60,30,18],[50,30,18]],'#F3F5F7',0)+f([[60,0,0],[60,30,0],[60,30,18],[60,0,18]],'#CBD3DC')+[[[50,30,6],[50,30,18]],[[60,30,0],[60,30,18]]].map(q=>{const A=P(...q[0]),B=P(...q[1]);return line(A[0],A[1],B[0],B[1],INK,2.4);}).join('');
+  const H=[[[0,0],[25,0],[25,10],[10,10],[10,30],[0,30]],[[60,0],[35,0],[35,10],[50,10],[50,30],[60,30]]].map(Q=>Q.map(q=>P(q[0],q[1],18)));
+  if(go>0)g+=H.map(q=>poly(q,{fill:'#fff',w:2.8})).join('')+hatch(H,hx)+H.map(q=>poly(q,{w:2.8})).join('');
+  if(pane>0)g+=grp(poly([[-6,-5,18],[66,-5,18],[66,35,18],[-6,35,18]].map(q=>P(...q)),{fill:PUR,fo:.16,c:PUR,w:2}),pane);
+  if(go<1){const z=far*go,F=(Q,fill,w)=>f(Q.map(q=>[q[0],q[1],q[2]+z]),fill,w),e=(a,b)=>{const A=P(a[0],a[1],a[2]+z),B=P(b[0],b[1],b[2]+z);return line(A[0],A[1],B[0],B[1],INK,2.4);},cut=go>0;
+    /* until it moves, the seam between the halves stays hidden, because the part is still one solid */
+    g+=grp(F([[10,10,18],[50,10,18],[50,10,30],[10,10,30]],'#EEF0F3',0)+F([[10,10,18],[10,30,18],[10,30,30],[10,10,30]],'#C2CAD4',0)+poly(arc3(t=>P(30+5*Math.cos(t),10,18+z+5*Math.sin(t)),18,0,Math.PI),{fill:'#AEB7C2',w:0})+poly(arc3(t=>P(30+5*Math.cos(t),10,18+z+5*Math.sin(t)),18,0,Math.PI),{open:1,w:2})
+      +(cut?'':f([[25.2,10,17.4],[34.8,10,17.4],[34.8,10,18.6],[25.2,10,18.6]],'#AEB7C2',0)+f([[11,10,17],[25,10,17],[25,10,19],[11,10,19]],'#EEF0F3',0)+f([[35,10,17],[49.5,10,17],[49.5,10,19],[35,10,19]],'#EEF0F3',0)+f([[10,11,17],[10,29.5,17],[10,29.5,19],[10,11,19]],'#C2CAD4',0))
+      +e([10,10,18],[10,10,30])+e([10,10,30],[50,10,30])+e([50,10,30],[50,10,18])+e([10,10,30],[10,30,30])
+      +F([[60,0,18],[60,30,18],[60,30,36],[60,0,36]],'#CBD3DC',0)+F([[0,30,18],[10,30,18],[10,30,30],[50,30,30],[50,30,18],[60,30,18],[60,30,36],[0,30,36]],'#F3F5F7',0)
+      +(cut?'':f([[60,.8,17],[60,29.4,17],[60,29.4,19],[60,.8,19]],'#CBD3DC',0)+f([[.8,30,17],[9.4,30,17],[9.4,30,19],[.8,30,19]],'#F3F5F7',0)+f([[50.6,30,17],[59.4,30,17],[59.4,30,19],[50.6,30,19]],'#F3F5F7',0))
+      +[[[60,0,18],[60,0,36]],[[60,30,18],[60,30,36]],[[0,30,18],[0,30,36]],[[10,30,18],[10,30,30]],[[10,30,30],[50,30,30]],[[50,30,30],[50,30,18]],...(cut?[[[0,30,18],[10,30,18]],[[50,30,18],[60,30,18]],[[60,0,18],[60,30,18]]]:[])].map(q=>e(...q)).join('')
+      +F([[0,0,36],[60,0,36],[60,30,36],[0,30,36]],'#E3E7EC'),1-seg(go,.55,1));}
+  return g;}
 const SECT={name:'Sections',tag:'Show inside features as solid edges',
   beats:[['wrong','Dimensions on dashed lines',6,'The pocket depth and the hole are dimensioned to hidden lines. Dashed edges are hard to read and easy to confuse.'],
-    ['cut','Cut the part',6,'Draw a cutting plane line through the pocket. The arrows show which way you look.'],
-    ['sec','Open it up',5,'The front view becomes Section A-A. Hidden edges turn solid, and hatching marks the material that was cut.'],
+    ['cut','Cut the part',6,'Draw a cutting plane line through the pocket. It is a flat plane seen on edge. The arrows show which way you will look.'],
+    ['sec','Open it up',12,'The plane cuts the part and the front half comes away. Look the way the arrows point, and you see Section A-A. Hidden edges turn solid, and hatching marks the material that was cut.'],
     ['dim','Dimension visible edges',5.5,'The depth now lands on a solid edge. The hole moves to the view where it is a circle.']],
   rules:['Dimension to visible edges, never to hidden lines.','Every section has a cutting plane line and a matching label.','Place the section on the side opposite the arrows, at the same scale when you can.'],
-  pose(S){const s=5,x=130,ty=85,fy=350,cu=S.k('cut',.05,.35),se=S.k('sec',.15,.75),di=S.k('dim'),cd=S.c('dim'),cx=x+150,my=ty+90;let o='';
+  stills:{sec:.56},
+  pose(S){const s=5,x=130,ty=85,fy=350,cu=S.k('cut',.05,.35),fly=S.at('sec'),se=fly?(S.u>.86?1:0):S.k('sec'),di=S.k('dim'),cd=S.c('dim'),cx=x+150,my=ty+90;let o='';
     /* top view 60 x 36, pocket 40 x 24, hole dia 10 */
     o+=rect(x,ty,300,180)+rect(x+50,ty+30,200,120,{fill:'#fff',w:2.6})+circ(cx,my,25)+cmark(cx,my,25);
     if(cu>0){const X=mix(x-30,x+330,cu),c=S.at('cut')?PUR:INK;o+=line(x-30,my,X,my,c,2.8,'26 7 7 7 7 7');
@@ -398,17 +423,15 @@ const SECT={name:'Sections',tag:'Show inside features as solid edges',
     /* hole size: from hidden lines below to a leader on the circle */
     o+=hd(cx-25,cx+25,fy+200,fy+150,fy+150,'Ø10',RED,{op:1-seg(di,0,.5),side:1});if(S.i===0&&S.u<.6)o+=hd(cx-25,cx+25,fy+200,fy+150,fy+150,'Ø10',INK,{op:1-seg(S.u,.45,.6)});
     const t=tip(cx,my,25,x+350,ty-12);o+=lead(t[0],t[1],x+350,ty-12,'Ø10',1,cd,seg(di,.5,1));
-    if(S.i<=1&&se===0)o+=vl(x+24,fy+182,'Front',1-cu);o+=grp(txt(mix(x+52,cx,di),fy+188,'SECTION A-A',{s:20}),se>.5?(S.at('sec')?seg(se,.6,1):1):0);
-    /* pictorial */
-    const iso=S.k('cut',0,.25);if(iso>0){const go=S.k('cut',.45,.9),P=prj(32,30,[30,15,18],[725,390],4),f=(Q,fill,w=2.4)=>poly(Q.map(q=>P(...q)),{fill,w});
-      let g=f([[0,30,0],[60,30,0],[60,30,18],[0,30,18]],'#F3F5F7')+f([[60,0,0],[60,30,0],[60,30,18],[60,0,18]],'#CBD3DC')
-        +f([[10,10,6],[50,10,6],[50,30,6],[10,30,6]],'#DCE1E7')+f([[10,10,6],[10,30,6],[10,30,18],[10,10,18]],'#C2CAD4')+f([[10,10,6],[50,10,6],[50,10,18],[10,10,18]],'#EEF0F3')
-        +poly(arc3(t=>P(30+5*Math.cos(t),10,18-5*Math.sin(t)),18,0,Math.PI),{fill:'#AEB7C2',w:2})+f([[25,0,18],[35,0,18],[35,10,18],[25,10,18]],'#AEB7C2',0);
-      const H=[[[0,0],[25,0],[25,10],[10,10],[10,30],[0,30]],[[60,0],[35,0],[35,10],[50,10],[50,30],[60,30]]].map(Q=>Q.map(q=>P(q[0],q[1],18)));
-      g+=H.map(q=>poly(q,{fill:'#fff',w:2.8})).join('')+hatch(H,seg(go,.2,.8))+H.map(q=>poly(q,{w:2.8})).join('');
-      if(go<1){const z=24*go,F=(Q,fill)=>f(Q.map(q=>[q[0],q[1],q[2]+z]),fill);
-        g+=grp(F([[10,10,18],[50,10,18],[50,10,30],[10,10,30]],'#EEF0F3')+F([[10,10,18],[10,30,18],[10,30,30],[10,10,30]],'#C2CAD4')+F([[60,0,18],[60,30,18],[60,30,36],[60,0,36]],'#CBD3DC')+F([[0,30,18],[10,30,18],[10,30,30],[50,30,30],[50,30,18],[60,30,18],[60,30,36],[0,30,36]],'#F3F5F7')+F([[0,0,36],[60,0,36],[60,30,36],[0,30,36]],'#E3E7EC'),1-seg(go,.45,1));}
-      o+=grp(g,iso);}
+    if(S.i<=1&&se===0)o+=vl(x+24,fy+182,'Front',1-cu);o+=grp(txt(mix(x+52,cx,di),fy+188,'SECTION A-A',{s:20}),se>.5?1:0);
+    /* pictorial: whole with the plane through it, then open once the part has been cut */
+    const iso=S.k('cut',0,.25);if(iso>0){const open=se>0,P=prj(32,30,[30,15,18],[725,390],4);o+=grp(pocket3(P,{go:open?1:0,hx:open?1:0,pane:open?0:S.k('cut',.3,.5)}),iso);}
+    if(fly){const u=S.u,m=(a,b)=>ease(seg(u,a,b)),T=m(.06,.27),D=m(.64,.84),sheet=mix(1,.1,seg(u,0,.08))+.9*seg(u,.87,.95);
+      const P=prj(32*T-32*D,90-60*T-30*D,[30,15,18],[mix(mix(cx,450,T),cx,D),mix(mix(my,310,T),fy+75,D)],mix(mix(5,7,T),5,D));
+      const ar=1-seg(u,.72,.8),A=X=>{const a=P(X,30,18.3),b=P(X,30,11),t=P(X,30,8.4),q=P(X,30,24.4),L=Math.hypot(t[0]-a[0],t[1]-a[1]);return line(a[0],a[1],b[0],b[1],PUR,2.8)+arrow(t[0],t[1],Math.atan2(t[1]-a[1],t[0]-a[0]),PUR,Math.min(22,L*.6),8)+txt(q[0],q[1]+9*T,'A',{c:PUR,w:600});};
+      let g=pocket3(P,{go:m(.42,.6),hx:seg(u,.5,.6),pane:seg(u,.28,.36)*(1-seg(u,.62,.7)),far:34});
+      const l=P(-6,30,18),h=P(66,30,18);if(ar>0)g+=grp(line(l[0],l[1],h[0],h[1],PUR,2.8,'26 7 7 7 7 7')+A(-6)+A(66),ar);
+      o=grp(o,sheet)+grp(g,seg(u,0,.05)*(1-seg(u,.93,1)));}
     return o;}};
 
 /* ================= 3. OVERALL SIZE ================= */
@@ -606,10 +629,18 @@ function adim(cx,cy,r,a0,a1,l,c=INK,op=1){const P=a=>[cx+r*Math.cos(a),cy-r*Math
   return grp(poly(arc3(P,24,a0,a1),{open:1,c,w:1.3})+arrow(p[0],p[1],-a0+Math.PI/2,c)+arrow(q[0],q[1],-a1-Math.PI/2,c)+label(m[0],m[1]+9,l,c),op);}
 
 /* ================= OTHER VIEWS ================= */
+/* The slanted block turning out of the front view about its slanted edge. k = 0 is the front view and k = 1 looks square at
+   the slanted face. M maps (along the slant, out from it) to the sheet; the depth d swings into view as it turns. */
+function rollOut(M,k,n0){const th=k*Math.PI/2,c=Math.cos(th),s=Math.sin(th),u=.7071,F=[[30,235],[190,235],[190,190],[100,100],[30,100]].map(([x,y])=>[((x-145)+(y-145))*u,((x-145)-(y-145))*u]);
+  const P=(a,n,d)=>M(a,n0*k+n*c+d*s),face=(i,j,fill)=>poly([P(...F[i],0),P(...F[j],0),P(...F[j],60),P(...F[i],60)],{fill,w:2.6});let o='';
+  for(const a of [-63.6,63.6]){const p=M(a,6),q=M(a,Math.max(6,n0*k));o+=line(p[0],p[1],q[0],q[1],BLU,1.6,'5 4');}
+  o+=face(1,2,'#CBD3DC')+face(3,4,'#DCE1E7')+face(2,3,'#F3F5F7')+poly(arc3(t=>P(18*Math.cos(t),0,30+18*Math.sin(t))),{fill:'#fff',w:2.4});
+  return o+(c>.02?poly(F.map(q=>P(...q,0)),{fill:'#E3E7EC',w:2.8}):'');}
+
 const OTHER={name:'Special views',tag:'Pick the view that answers the question',
   beats:[['wrong','Four questions, no answers',6,'Each drawing leaves the reader asking something that the right view would show.'],
     ['place','Section on the correct side',7,'The arrows show where you are looking. They point left, so the section goes on the right.'],
-    ['aux','Auxiliary view',7,'A hole on a slanted face looks oval in a standard view. Look square at the face and it shows its true shape.'],
+    ['aux','Auxiliary view',10,'A hole on a slanted face looks oval in a standard view. Roll the part out along the blue lines until you look square at the face. Now it shows its true shape, and the hole is round.'],
     ['alt','Alternate position view',7,'Show both ends of the travel and the reader sees how far the part moves.'],
     ['explode','Exploded view',7,'Pull the assembly apart along its axis to show how it goes together.']],
   rules:['Section views sit on the side opposite the arrows, and never crowd another standard view.','Auxiliary views show slanted faces in true shape.','Alternate position views show the range of motion.','Exploded views show how the parts go together.'],
@@ -619,10 +650,11 @@ const OTHER={name:'Special views',tag:'Pick the view that answers the question',
       g+=line(220,64,220,226,INK,2.8,'26 7 7 7 7 7')+[64,226].map(v=>arrow(186,v,Math.PI,INK,18,7)+line(202,v,220,v,INK,2.8)+txt(170,v+9,'A',{w:600})).join('');
       const F=[[[x,y],[x+50,y],[x+50,y+25],[x,y+25]],[[x,y+85],[x+50,y+85],[x+50,y+110],[x,y+110]]];
       g+=rect(x,y,50,110,{fill:'#fff',c})+hatch(F)+F.map(p=>poly(p,{w:2.8,c})).join('')+vl(x+25,y+138,'SECTION A-A',1,c);o+=at(0,50,g,cellOp(S,'place'));}
-    { const k=S.k('aux',...K2),c=S.c('aux',...K2),u=.7071;let g=poly([[30,235],[190,235],[190,190],[100,100],[30,100]],{fill:FILL})+rect(292,100,60,135)+line(292,190,352,190,INK,2.6);
+    { const KA=[.74,.88],k=S.k('aux',...KA),c=S.c('aux',...KA),u=.7071;let g=poly([[30,235],[190,235],[190,190],[100,100],[30,100]],{fill:FILL})+rect(292,100,60,135)+line(292,190,352,190,INK,2.6);
       g+=`<ellipse cx="322" cy="145" rx="18" ry="12.7" fill="#fff" stroke="${k<1?c:INK}" stroke-width="2.6"/>`;
-      const M=(a,n)=>[145+a*u+n*u,145+a*u-n*u],n0=62,n1x=122,f=S.k('aux',.25,.5);
-      if(f>0){const s=f;g+=grp([-63.6,63.6].map(a=>{const p=M(a,6),q=M(a,n0*s);return line(p[0],p[1],q[0],q[1],BLU,1.6,'5 4');}).join('')+poly([M(-63.6,n0*s),M(63.6,n0*s),M(63.6,n0*s+60),M(-63.6,n0*s+60)],{fill:FILL})+circ(...M(0,n0*s+30),18),f);}
+      const M=(a,n)=>[145+a*u+n*u,145+a*u-n*u],n0=62,n1x=122,f=S.k('aux',.66,.74);
+      if(S.at('aux')&&f<1)g+=grp(rollOut(M,ease(seg(S.u,.2,.64)),n0),seg(S.u,.14,.2)*(1-f));
+      if(f>0){const s=1;g+=grp([-63.6,63.6].map(a=>{const p=M(a,6),q=M(a,n0*s);return line(p[0],p[1],q[0],q[1],BLU,1.6,'5 4');}).join('')+poly([M(-63.6,n0*s),M(63.6,n0*s),M(63.6,n0*s+60),M(-63.6,n0*s+60)],{fill:FILL})+circ(...M(0,n0*s+30),18),f);}
       const e=[mix(322,M(0,92)[0],k),mix(145,M(0,92)[1],k)],ex=mix(366,290,k),ey=mix(112,46,k),t=tip(e[0],e[1],mix(15,18,k),ex,ey);g+=lead(t[0],t[1],ex,ey,'Ø10',1,c);
       o+=at(445,50,g,cellOp(S,'aux'));}
     { const k=S.k('alt',...K2),c=S.c('alt',...K2),px=150,py=205,L=135,r=15,arm=(a,o2)=>{const d=[Math.cos(a),-Math.sin(a)],n=[-d[1],d[0]],q=[px+L*d[0],py+L*d[1]];return poly([...arc3(t=>[q[0]+r*(Math.cos(t)*n[0]+Math.sin(t)*d[0]),q[1]+r*(Math.cos(t)*n[1]+Math.sin(t)*d[1])],14,0,Math.PI),...arc3(t=>[px+r*(-Math.cos(t)*n[0]-Math.sin(t)*d[0]),py+r*(-Math.cos(t)*n[1]-Math.sin(t)*d[1])],14,0,Math.PI)],o2);};
@@ -906,7 +938,7 @@ const GROUPS=[['Fundamentals',{fundamentals:FUND}],['Views',{views:VIEWS,section
   ['Features',{holes:HOLES,bolts:BOLT,callouts:MORE,diameters:DIA,splines:SPL,gears:GEAR}],
   ['Values and notes',{values:VAL,inch:INCH,fits:FITS,notes:NOTES,cleanup:CLEAN}]];
 const FEATS=Object.assign({},...GROUPS.map(g=>g[1])),groupOf=k=>GROUPS.findIndex(g=>g[1][k]);
-for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={ways:1,drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
+for(const F of Object.values(FEATS)){F.beats.push(['done','Before and after',5,'Drag the slider to compare the two drawings.']);const N={ways:1,look:1,drift:1,probe:1,clash:1,hold:1,box:1,cut:1,vary:1,read:1,wrong:1,done:1};F.fixes=F.beats.map(b=>b[0]).filter(b=>!N[b]);}
 
 /* ---------- app ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
