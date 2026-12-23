@@ -113,7 +113,7 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
       <button id="fs" hidden title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg><span class="lbl" id="fsl">Full screen</span></button>
       <button id="next" class="primary" title="Next step (Right arrow)">Next step</button>
     </div>
-    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section view of the yoke on the V-block, with the five fits colored green for clearance and red for interference" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="ov"></div><div class="dwgov" id="dwgov" hidden><img src="Yoke_RevA_Multiview.svg" alt="Engineering drawing of the revised yoke, an arch, ANSI B, scale 1 to 1, third angle projection. Front view: 48.4 between the foot tips; each foot 2X 7 from its tip to the leg inner face; overall width 80. Feet 2X 11.6 tall. From the foot bottom, 36 to the arch center; overall height 80. The inner arch, reference R31.2, runs straight into the legs, and the outer arch, reference R40, runs into the outer faces. 2X R4 fillets where the boss meets the arch. Top view: boss 24 wide, depth 20, midplane 10 from the front face, M10 X 1.25 - 6H tapped hole through with an 11 by 90 degree countersink. Notes: interpret per ASME Y14.5-2018; part symmetric about the vertical centerline and its midplane; origin at the center of the arches on the midplane; break all external edges 0.5 X 45 degrees. Title block: Yoke, Rev A, millimeters, linear tolerance plus or minus 0.1, angular plus or minus 0.5 degrees, drawn M. Jacobson, December 2026."><a href="Yoke_RevA_Multiview.pdf" download>Download the drawing (PDF)</a></div><div class="treebox" id="treebox"><h2 id="treeh">Fits, clearance in mm</h2><ol class="tree" id="tree"></ol></div></div>
+    <div class="draw" id="draw"><svg id="sv" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Section view of the yoke on the V-block, with the five fits colored green for clearance and red for interference" style="position:absolute;inset:0;width:100%;height:100%"></svg><div id="ov"></div><div class="dwgov" id="dwgov" hidden><img src="Yoke_RevA_Multiview.svg" alt="Engineering drawing of the revised yoke, an arch, ANSI B, scale 1 to 1, third angle projection. Front view: 48.4 between the foot tips; each foot 2X 7 from its tip to the leg inner face; overall width 80. Feet 2X 11.6 tall. From the foot bottom, 36 to the arch center; overall height 80. The inner arch, reference R31.2, runs straight into the legs, and the outer arch, reference R40, runs into the outer faces. 2X R4 fillets where the boss meets the arch. Top view: boss 24 wide, depth 20, midplane 10 from the front face, M10 X 1.25 - 6H tapped hole through with an 11 by 90 degree countersink. Notes: interpret per ASME Y14.5-2018; part symmetric about the vertical centerline and its midplane; origin at the center of the arches on the midplane; break all external edges 0.5 X 45 degrees; internal corners R0.4 maximum unless otherwise shown. Title block: Yoke, Rev A, millimeters, linear tolerance plus or minus 0.1, angular plus or minus 0.5 degrees, drawn M. Jacobson, December 2026."><a href="Yoke_RevA_Multiview.pdf" download>Download the drawing (PDF)</a></div><div class="treebox" id="treebox"><h2 id="treeh">Fits, clearance in mm</h2><ol class="tree" id="tree"></ol></div></div>
     <div class="prog" id="prog"></div>
     <p class="hint" id="hint" aria-live="polite"></p>
   </section>
@@ -289,8 +289,15 @@ function ghostSvg(gs,ex){return gs.map(({v,ps,a})=>{const g=geo(v,ex,ps),q=g.q;
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf,GK=d.gk||[0,1,2,3,4],gr=[];g.ykB=d.ykB;
   s.push(`<polygon points="${P(blockPts(g))}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8" stroke-linejoin="round"/>`);
   if(d.ghosts)s.push(ghostSvg(d.ghosts,d.ex??30));
+  /* a 25.4 rod seated on both flanks of the V: center 4.08 below the top face, top 8.62 above it. The screw rides with the
+     yoke, and its tip sits 44.22 above the foot bottoms, on the rod when the feet are up against the slot tops. */
+  if(d.rod)s.push(`<circle cx="${X(0)}" cy="${Y(-4.08)}" r="${(12.7*S).toFixed(1)}" fill="#C9A66B" stroke="#7A5C22" stroke-width="1.8"/><text x="${X(0)}" y="${Y(-4.08)+5}" text-anchor="middle" font-size="14" font-weight="600" fill="#3B2C0E">rod</text>`);
   const G=q.G,gg=q.g,f=q.f,Sh=q.S,xl=-q.c,xr=-q.c+q.G;
   const ykP=yokeProfile(G,gg,f,Sh,q.c,d.ch||0,q.arch??null).map(p=>Tf(p[0],p[1]));s.push(`<polygon points="${P(ykP)}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
+  if(d.rod){const yt=y=>[Tf(-5,y),Tf(5,y)],py=68.62-(d.rodY??24),a=yt(py),b=yt(83.5);
+    s.push(`<polygon points="${P([a[0],a[1],b[1],b[0]])}" fill="#AEB6BF" stroke="#4A525C" stroke-width="1.6"/>`);
+    if(d.load){const ar=(x,y0,y1,c)=>{const k=y1>y0?1:-1;return `<line x1="${X(x)}" y1="${Y(y0)}" x2="${X(x)}" y2="${Y(y1-k*1.6)}" stroke="${c}" stroke-width="4"/><polygon points="${X(x)},${Y(y1)} ${X(x)-8},${Y(y1-k*2.6)} ${X(x)+8},${Y(y1-k*2.6)}" fill="${c}"/>`;};
+      s.push(ar(-10,6,-3,C.org)+ar(-35.5+d.ps.e,-26,-15,C.org)+ar(35.5+d.ps.e,-26,-15,C.org));}}
   if(d.gaps){const gp=(x0,y0,x1,y1,val,k)=>{const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),e=Math.max(y0,y1);if(b-a<.05||e-c<.05)return;
       const hl=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);gr.push([a,b,c,e,val<-1e-9?C.red:C.grn]);s.push(`<rect x="${X(a).toFixed(1)}" y="${Y(e).toFixed(1)}" width="${((b-a)*S).toFixed(1)}" height="${((e-c)*S).toFixed(1)}" fill="${val<-1e-9?C.red:C.grn}" opacity="${hl?.85:.25}"/>`);};
     for(const sd of [-1,1]){const xF=sd<0?g.xL:g.xR,fl=sd<0?g.flL:g.flR,sb=sd<0?g.sbL:g.sbR,st=sd<0?g.stL:g.stR,lx=sd<0?xl:xr;
@@ -454,25 +461,26 @@ reflect:{name:'Reflect',tag:'One question for the revised design. Does it still 
     ['count','The Job',5,'The yoke has one job. It must stay engaged in the slots. Holding it there took five fits, twenty dimensions and four revised nominals.'],
     ['side','Lateral Location',6.5,'Observe the yoke as it shifts. Which faces limit its motion to the left and right? Which fits control its lateral position?'],
     ['updown','Vertical Location',6.5,'Which faces support the yoke, and which only need to remain clear? Which fits control its vertical position?'],
-    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. More room to move means less grip on the slots.'],
-    ['verdict','Does It Still Do Its Job?',6,'It assembles, but the feet are short. With the added clearance the yoke can slide toward one side until a foot barely grabs its slot. Assembling is not the same as working. The Redesign tab walks through the fix.']],
+    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. More room to move means less overlap in the slots.'],
+    ['verdict','Does It Still Do Its Job?',6,'It assembles, but none of the five fits checks how far each foot reaches into its slot. If a foot slips out of its slot, the screw tips the yoke and lets go of the rod. That is a safety hazard. How much overlap is left when the yoke slides fully to one side?']],
   rules:[{t:'Does the yoke still do its job? Explain why or why not, and support your answer with numbers.',ok:1}],
   ideas:['Assembling and functioning are two separate checks.','Note which faces make contact as the yoke moves.','Every clearance added is room for the part to move.','The Redesign tab answers the question with a revised drawing.']},
 redesign:{name:'Redesign',tag:'Closing the design for manufacturing loop: locate the yoke with the features that do its job.',
   beats:[['intro','Redesign for Function',2.6,'The revised nominals assemble, but the yoke still touches the block in five places, and every one of those contacts is a fit that must be held. Start again from the original drawings and redesign the yoke around its function. The V-block keeps its drawing.'],
-    ['contacts','Functional Fits',6,'The yoke has one job: stay engaged in the slots. The foot tips and the feet in the slots do that job. The legs only need to stay clear of the block, and the shoulders do nothing at all.'],
+    ['contacts','Functional Fits',8,'Tightening the screw pushes the rod down into the V and pulls the yoke up, so the tops of the feet bear on the tops of the slots. The feet have one job: stay engaged there. The legs only need to stay clear of the block, and the shoulders do nothing at all.'],
     ['legs','Relieve the Legs',5,'Lengthen each foot from 6 to 7 mm. Each leg moves 1 mm away from the block and never touches it. At worst case the gap is still 0.8 mm, so the legs no longer form a fit.'],
-    ['shoulders','Remove the Shoulders',6,'A horizontal shoulder inside and a ledge outside are extra faces to cut, inspect and pay for, and neither one holds the yoke. Replace them with one arch: R31.2 inside runs straight into the legs, and R40 outside runs into the outer faces. The feet now carry the yoke on the slot bottoms.'],
+    ['shoulders','Remove the Shoulders',6,'A horizontal shoulder inside and a ledge outside are extra faces to cut, inspect and pay for, and neither one holds the yoke. Replace them with one arch: R31.2 inside runs straight into the legs, and R40 outside runs into the outer faces. The feet carry the whole clamping load on the tops of the slots.'],
     ['datum','Dimension the Function',5,'With the legs relieved, the foot tips locate the yoke. Dimension the tip spacing g directly, centered on the yoke, and each foot length from its own tip. No leg stacks up through the tip spacing.'],
     ['tips','Size the Foot Tips',5.4,'Clearance = g + dL + dR − W. Four dimensions, range ±0.4 mm. Increasing the tip spacing from 48 to 48.4 brings the worst case to zero. Each foot keeps its 7 mm length, so the legs move out with the tips.'],
-    ['feet','Size the Feet',5,'Clearance = h − f + locR − locL. Range ±0.4 mm, as before. The foot height drops from 12 to 11.6 so the rigid yoke engages two slots located at different heights.'],
-    ['engage','Check Engagement',6.5,'Assembly is not the only requirement. Push the yoke fully to the right until the left tip stops on its slot floor. The right foot still engages W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case, above the 5 mm required. Pushed left, the same holds for the left foot.'],
-    ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. All 1000 simulated assemblies go together and keep at least 5 mm of engagement.'],
-    ['chamfer','Break the Edges',6,'Add a 0.5 × 45° chamfer to every external edge of the yoke. Chamfers keep sharp corners from denting or chipping, make the part safer to handle, and remove the burr the cutter leaves. Internal corners keep the radius of the cutter.'],
+    ['feet','Size the Feet',5,'Clearance = h − f + locR − locL. Range ±0.4 mm, as before. The foot height drops from 12 to 11.6 so the rigid yoke engages two slots located at different heights. Both foot bottoms are cut in one setup, so the stack-up treats them as one plane.'],
+    ['slip','Too Much Clearance',11,'Clearance has an upper limit too. Spread the tips to 56 mm and both assembly fits still pass, with more room than before. Now slide the yoke to the right. The right foot leaves its slot, the screw tips the yoke, and the clamp lets go of the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
+    ['engage','Check Engagement',8,'The Rev A tip spacing is 48.4. Push the yoke fully to the right until the left tip stops on its slot floor. The right foot still overlaps the slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case, above the 5 mm required. The edge chamfer takes up to 0.6 mm of that, so at least 4.7 mm bears flat. Pushed left, the same holds for the left foot.'],
+    ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. All 1000 simulated assemblies go together and keep at least 5 mm of overlap in the slots.'],
+    ['chamfer','Break the Edges',8,'Add a 0.5 × 45° chamfer to every external edge of the yoke. Chamfers keep sharp corners from denting or chipping, make the part safer to handle, and remove the burr the cutter leaves. Internal corners keep the radius of the cutter, so the drawing limits it to 0.4 mm. A larger radius would ride up on the edge of the block, because the leg gap can be as small as 0.8 mm.'],
     ['done','Summary of Changes',6,'The V-block keeps its original drawing. The changes to the yoke leave two fits, each ±0.4 mm, plus an engagement check. The New Nominals design needed five fits and changes to both parts.'],
-    ['drawing','Revised Yoke Drawing',9,'This is the drawing for the revised yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are reference dimensions. A general note breaks the edges. Model the revised yoke from this drawing.']],
-  rules:[{t:'Locate a part with only the features that do its job.',ok:1},{t:'Give every other contact a clearance larger than its worst case range.',ok:1},{t:'Dimension the functional feature directly.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Keep a feature that adds cost and does no job.'},{t:'Hold a tight tolerance on a contact that only needs to stay clear.'}],
-  ideas:['Fewer fits mean fewer stack-ups and fewer tight dimensions.','Every face costs machine time. A feature that does no job is the cheapest one to remove.','Changing one part leaves the other drawing untouched.','Check function as well as assembly. Here the feet must engage at least 5 mm.','The redesign is drawn to scale, so every gap is its true size.']}};
+    ['drawing','Revised Yoke Drawing',9,'This is the drawing for the revised yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are reference dimensions. General notes break the external edges and limit the internal corner radius. Model the revised yoke from this drawing.']],
+  rules:[{t:'Locate a part with only the features that do its job.',ok:1},{t:'Give every other contact a clearance larger than its worst case range.',ok:1},{t:'Dimension the functional feature directly.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Limit how far a clamp can move, so it cannot release the part.',ok:1},{t:'Keep a feature that adds cost and does no job.'},{t:'Hold a tight tolerance on a contact that only needs to stay clear.'}],
+  ideas:['Fewer fits mean fewer stack-ups and fewer tight dimensions.','Every face costs machine time. A feature that does no job is the cheapest one to remove.','Changing one part leaves the other drawing untouched.','Check function as well as assembly. Here each foot must overlap its slot by at least 5 mm.','Clearance needs a minimum so the parts assemble and a maximum so they work.','The redesign is drawn to scale, so every gap is its true size.']}};
 
 function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
@@ -520,20 +528,20 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='verify'||id==='done')d.sheet={...sumSheet(cur,'Summary, revised nominals'),nom:cur};
     if(id==='done'){d.table=1;d.vals={W:cur.W,g:cur.g,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
-  if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:170,t,k:'eq q'});
+  if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:190,t,k:'eq q'});
     if(id==='count'){d.hl=u<.15?null:Math.min(4,Math.floor((u-.15)/.15));Q('Five fits. Twenty dimensions. Four revised nominals.<br><b>How many fits does the yoke actually need?</b>');}
     if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1,2];Q('<b>Which faces limit lateral motion?</b><br>Observe the legs and foot tips as the yoke shifts.');}
     if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces support the yoke?</b><br>Which only need to remain clear?');}
     if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'g',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Correction, or compensation?</b><br>Four nominals changed to create clearance.');}
-    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still do its job?</b><br>It assembles. Does it still grab the slots?');}
+    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still do its job?</b><br>It assembles. Is it safe to clamp?');}
     d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6]];
-    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','engage','verify','chamfer','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
+    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
     const v={...R0,lL:at(2,6,7),lR:at(2,6,7),arch:at(3,0,1),g:at(5,48,48.4),f:at(6,12,11.6)};
-    d.ch=at(9,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
+    d.ch=at(10,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
     const IN={x:595,y:250,w:270,h:240},E=t=>d.labels.push({sx:575,sy:170,t,k:'eq'});
-    if(id==='contacts'){d.focus=u<.5?[0,1]:[3];E(u<.5?'<b>Functional:</b> foot tips and feet in the slots':'<b>Only need to stay clear:</b> the legs.<br>The shoulders do no job.');}
+    if(id==='contacts'){d.rod=1;d.load=u<.5;d.focus=u<.5?[0,1]:[3];E(u<.5?'<b>Functional:</b> foot tips and feet in the slots':'<b>Only need to stay clear:</b> the legs.<br>The shoulders do no job.');}
     if(id==='legs'){d.focus=[3];d.dims=[{id:'lL',c:C.op},{id:'lR',c:C.op}];d.inset={...IN,c:[-29,-23],z:4,t:'Left leg and foot'};
       E(`Foot length ${fmt(v.lL,2)}. Leg gap at worst case <b style="color:${C.grn}">${sgn(Math.min(v.lL,v.lR)-6-.2)}</b>`);}
     if(id==='shoulders'){d.focus=[3];d.inset={...IN,c:[-33,2],z:4,t:'Left shoulder and ledge'};
@@ -542,14 +550,23 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='tips'||id==='feet'){const j=id==='tips'?0:1;d.hl=j;d.dims=[{id:id==='tips'?'g':'f',c:C.op}];
       const c0=fitv(v,j),b=band(j);E(`${RFITS[j].n}: nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`);
       d.sheet={...fitSheet(j,v,99,id==='tips'?'g':'f'),nom:v};}
-    if(id==='engage'){const p=placeYoke(v),w=ease(seg(u,.1,.45));d.ps={e:lerp((p.elo+p.ehi)/2,p.ehi,w),y:p.ylo,th:p.th,p};d.hl=2;
+    /* Too Much Clearance (Marty, Dec 22: show the yoke slipping off). Tips at 56, legs relieved. The yoke is held up against the slot
+       tops, slides right until the left tip stops on its floor (e = 4), then pivots on the left foot top. th = 0.12 rad is
+       inside what the true rotation allows (56 cos th - 11.6 sin th >= 54, th <= 0.13). */
+    if(id==='slip'){v.g=lerp(48.4,56,ease(seg(u,.06,.24)));d.nom={...v};d.v={...v};d.rod=1;d.rodY=24.4;const eM=v.g/2-24,e=eM*ease(seg(u,.34,.52)),th=.12*ease(seg(u,.62,.76));
+      d.ps={e,y:24.4+th*v.g/2,th,p:placeYoke(v)};const q=yk(v),ov=30-(e+q.g/2),b0=band(0);d.load=u>.26&&u<.62;d.dy=26*ease(seg(u,.62,.76));if(u>.62){d.gaps=0;d.marks=0;}
+      const c0=fitv(v,0),c1=fitv(v,1);d.focus=u<.34?[0,1]:[2];d.dims=u<.34?[{id:'g',c:C.op}]:[];
+      E(u<.34?`Tip spacing ${fmt(v.g,1)}. Worst case clearance ${sgn(c0-b0)}<br><b style="color:${C.grn}">Every pair assembles</b>`
+        :u<.62?`Right foot overlap <b style="color:${ov<0?C.red:C.grn}">${fmt(Math.max(0,ov),1)}</b> mm${ov<0?'<br><b style="color:'+C.red+'">The foot is out of its slot</b>':''}`
+        :`<b style="color:${C.red}">The yoke tips and the rod is loose</b><br>Unsafe, even though it assembles`);}
+    if(id==='engage'){const p=placeYoke(v),w=ease(seg(u,.1,.45));d.ps={e:lerp((p.elo+p.ehi)/2,p.ehi,w),y:p.yhi,th:p.th,p};d.hl=2;
       const q=yk(v),tip=d.ps.e+q.g/2,y=-60+d.ps.y+q.f/2;d.dims=[{id:'eng',c:C.op,t:`${fmt(-30+v.W-tip,2)}`}];
-      d.inset={...IN,c:[27.5,-30],z:3,t:'Right foot, yoke pushed right',dim:[tip,-30+v.W,y]};
-      E(`Engagement ${fmt(-30+v.W-tip,2)} at nominal<br>Worst case <b style="color:${C.grn}">${fmt(fitv(v,2)-band(2)+5,2)}</b>, 5.00 required`);
+      d.inset={...IN,c:[27.5,-30],z:3,t:'Right foot, clamped and pushed right',dim:[tip,-30+v.W,y]};
+      E(`Overlap ${fmt(-30+v.W-tip,2)} at nominal<br>Worst case <b style="color:${C.grn}">${fmt(fitv(v,2)-band(2)+5,2)}</b>, 5.00 required`);
       d.sheet={...fitSheet(2,v,99,null),nom:v};}
     if(id==='verify'){const data=runs('red',RNEW),n=Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));d.svgx=hists(d,data,n);
       if(u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}
-      let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least engagement so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
+      let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least overlap so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
     if(id==='chamfer'){d.inset={...IN,c:[-26.5,-33.5],z:7,t:'Left foot tip, 0.5 × 45° chamfers'};E('Break every external edge: 0.5 × 45°');}
     if(id==='done'){d.table=1;d.tableCap='Redesigned yoke, all dimensions ±0.1 mm';
       d.tableRows=[['Yoke','Foot length, tip to leg (2X)','6','7'],['Yoke','Between the foot tips (g)','48','48.4'],['Yoke','Foot height (f)','12','11.6'],['Yoke','Inner arch','R24 and shoulders','R31.2 into the legs'],['Yoke','Outer arch','R36 and ledges','R40 into the sides'],['Yoke','External edges','sharp','0.5 × 45°'],['V-block','No change','','']];}
@@ -578,7 +595,7 @@ function render(d){
   NARROW=$('draw').clientWidth<560;
   const Wd=$('draw').clientWidth,Ht=$('draw').clientHeight,k=Math.min(Wd/900,Ht/600),ox=(Wd-900*k)/2,oy=(Ht-600*k)/2;
   const sh=d.intro?1-(d.introK||0):0;
-  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(115*sh).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
+  sv.innerHTML=`<g transform="translate(${(250*sh).toFixed(1)},${(115*sh+(d.dy||0)).toFixed(1)}) scale(${(1-.25*sh).toFixed(3)})">${scene({},d)}</g>`+(d.svgx||'');
   let html='';
   for(const lb of d.labels){if(lb.show===false)continue;const x=ox+lb.sx*k,y=oy+lb.sy*k;
     const st=lb.col?`color:${lb.col}`:'';html+=`<div class="lb ${lb.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${st}">${lb.t}</div>`;}
