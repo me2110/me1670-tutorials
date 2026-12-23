@@ -186,7 +186,7 @@ const OFITS=[{n:'Legs around the block',c:{G:1,W:-1}},
   {n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1}},
   {n:'Shoulders over the top face',c:{S:1,f:-1,H:-1,locR:1,h:1}}];
 /* what a real pair has: fit 4 takes the worse slot arrangement, fit 5 the lower slot */
-OFITS[3].p=v=>v.h-v.f-Math.abs(v.loc-v.locR);OFITS[4].p=v=>v.S-v.f-v.H+Math.min(v.loc,v.locR)+v.h;
+OFITS[3].lev=.2;OFITS[3].p=v=>v.h-v.f-Math.abs(v.loc-v.locR);OFITS[4].p=v=>v.S-v.f-v.H+Math.min(v.loc,v.locR)+v.h;
 /* Redesign (Marty, Dec 14): the yoke is located by the slots alone. The legs and shoulders are relieved so they never
    touch (Marty, Dec 15: the shoulders and ledges go, one arch runs straight into the legs), yoke datum B moves to the left foot tip, and the V-block keeps its original drawing. Yoke variables: g (datum B
    to the right foot tip), lL and lR (each foot length, from its own tip to the leg inner face), f, S. Marty, Dec 14: detail for the
@@ -197,7 +197,7 @@ const yk=v=>v.lL!=null?{...v,c:v.lL+v.g/2,G:v.lL+v.g+v.lR}:v;
 const R0={W:60,d:6,dR:6,h:12,loc:24,locR:24,H:60,g:48,lL:6,lR:6,f:12,S:36,E:5,arch:0};
 const RNEW={...R0,g:48.4,lL:7,lR:7,f:11.6,arch:1};
 const RFITS=[{n:'Foot tips to slot floors',c:{g:1,d:1,dR:1,W:-1}},
-  {n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1},p:v=>v.h-v.f-Math.abs(v.loc-v.locR)},
+  {n:'Feet in both slots',c:{h:1,f:-1,locR:1,loc:-1},lev:.2,p:v=>v.h-v.f-Math.abs(v.loc-v.locR)},
   {n:'Engagement beyond 5 mm',c:{W:1,d:-1,g:-1,E:-1},p:v=>Math.min(v.W-v.dR-v.g,v.W-v.d-v.g)-v.E},
   {n:'Legs clear the block',c:{lR:1,dR:-1},p:v=>Math.min(v.lL-v.d,v.lR-v.dR)}];
 let FITS=OFITS;
@@ -384,18 +384,18 @@ function fitSheet(k,nom,shown,hi){const rows=Object.entries(FITS[k].c).map(([id,
   rows.forEach((r,i)=>{const rr=i+2,vis=i<shown;nomSum+=vis?r.c*r.n:0;band+=vis?Math.abs(r.c)*TOL(r.id):0;
     R.push({r:rr,cells:vis?[i+1,`${SYM[r.id]}: ${DESC[r.id]}`,PART(r.id),n3(r.n),fmt(TOL(r.id),2),(r.c>0?'+':'−')+Math.abs(r.c),n3(r.c*r.n),fmt(Math.abs(r.c)*TOL(r.id),2)]:['','','','','','','',''],
       hl:vis&&r.id===hi?3:-1,f:vis?[`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]:null});});
-  const all=shown>N,t=last+2,mn=nomSum-band,mx=nomSum+band;
+  const lev=FITS[k].lev||0,all=shown>N,t=last+2,mn=nomSum-band,mx=nomSum+band-lev;   // lev: a slot height difference only closes the gap, so the loosest pair has level slots
   if(all){R.push({r:last+1,cells:['','','','','','','',''],blank:1});
     R.push({r:t,cells:['','Nominal clearance','','','','',n3(nomSum),''],tot:1,f:[`=SUM(G2:G${last})`]});
     R.push({r:t+1,cells:['','Worst case range, ±','','','','','',fmt(band,2)],tot:1,f:[`=SUM(H2:H${last})`]});
     R.push({r:t+2,cells:['','Minimum clearance, worst case MMC','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
-    R.push({r:t+3,cells:['','Maximum clearance, worst case LMC','','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}`]});
+    R.push({r:t+3,cells:['',`Maximum clearance, worst case LMC${lev?', slots level':''}`,'','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}${lev?'-'+lev:''}`]});
     R.push({r:t+4,cells:['','All in-spec pairs assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
   const active=all?R[R.length-3]:R[Math.min(shown,N)-1];
   return {title:`Fit ${k+1}: ${FITS[k].n}`,head:['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|'],R,
     cell:active?(all?`G${active.r}`:`G${active.r}`):'',formula:active&&active.f?active.f[0]:''};}
 function sumSheet(nom,title){const R=FITS.map((F,k)=>{const nm=fitv(nom,k),b=band(k),mn=nm-b,r=k+2;
-    return {r,cells:[k+1,F.n,Object.entries(F.c).map(([id,c],i)=>`${c<0?'− ':i?'+ ':''}${term(id,c)}`).join(' '),n3(nm),fmt(b,2),`<b class="${cls(mn)}">${n3(mn)}</b>`,n3(nm+b),`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`],f:[`=D${r}-E${r}`]};});
+    return {r,cells:[k+1,F.n,Object.entries(F.c).map(([id,c],i)=>`${c<0?'− ':i?'+ ':''}${term(id,c)}`).join(' '),n3(nm),fmt(b,2),`<b class="${cls(mn)}">${n3(mn)}</b>`,n3(nm+b-(F.lev||0)),`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`],f:[`=D${r}-E${r}`]};});
   return {title,head:['Fit','Name','Chain','Nominal','Range ±','Minimum','Maximum','Assembles?'],R,cell:'F2',formula:'=D2-E2'};}
 function sheetHTML(sh){const L='ABCDEFGH';
   return `<div class="xlbar"><span class="xlt">${sh.title}</span><span class="nm">${sh.cell}</span><span class="fx">fx</span><span class="fm">${sh.formula}</span><button type="button" id="xldl">Download for Excel</button></div>
@@ -409,7 +409,7 @@ function sheetCSV(nom){const q=s=>`"${String(s).replace(/"/g,'""')}"`,L=[];let r
   for(let k=0;k<FITS.length;k++){row([`Fit ${k+1}: ${FITS[k].n}`]);const h=r+1;row(['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|']);
     const first=r+1;Object.entries(FITS[k].c).forEach(([id,c],i)=>{const rr=r+1;row([i+1,`${SYM[id]}: ${DESC[id]}`,PART(id),nom[id],TOL(id),c,`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]);});
     const lastR=r,t=r+1;row(['','Nominal clearance','','','','',`=SUM(G${first}:G${lastR})`,'']);row(['','Worst case range ±','','','','','',`=SUM(H${first}:H${lastR})`]);
-    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['','Maximum clearance, worst case LMC','','','','',`=G${t}+H${t+1}`,'']);
+    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['',`Maximum clearance, worst case LMC${FITS[k].lev?', slots level':''}`,'','','','',`=G${t}+H${t+1}${FITS[k].lev?'-'+FITS[k].lev:''}`,'']);
     row(['','All in-spec pairs assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
   return L.join('\r\n');}
 
