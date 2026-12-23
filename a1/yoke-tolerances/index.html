@@ -147,7 +147,7 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .try input{width:100%;accent-color:#7B3FBF;height:28px}
 .note{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 @media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}.lb.eq{left:8px!important;top:auto!important;bottom:8px;white-space:normal;max-width:calc(100% - 16px);font-size:12.5px;padding:4px 8px}.lb.eq.q{width:auto}.lb.inl{font-size:11px;white-space:normal;width:30vw;line-height:1.2}}
-@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}}
+@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.prog{flex-wrap:wrap}.prog button{flex:1 0 30px}.lb.inl .sub{display:none}.lb.inl:has(.sub){margin-top:-9px}.strip{gap:2px}.strip button{padding:0 7px}.step{padding:0 2px}}
 </style>
   <div class="below">
     <section><h2 id="rulesh">Design rules</h2><ul class="rules" id="rules"></ul></section>
@@ -286,6 +286,30 @@ function datums(g){const q=g.q,Tf=g.Tf,s=[];
   return s.join('');}
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
 function blockPts(g){const VF=20-20/Math.tan(50*Math.PI/180);return [[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]];}
+/* Machining the left foot and leg corner, seen along the end mill. Local mm, origin at the theoretical sharp corner: the leg is
+   x < 0 (8.8 thick), the foot is y < 0 (7 long, 0.5 chamfer). The end mill is 20 / 3 mm in diameter (thickness / 3xD).
+   roll: finish pass down the leg and out along the foot. diag: relief through the corner. leg: relief shifted into the leg.
+   blk fades in the V-block at nominal, foot seated: 1.2 leg gap, 0.2 at the slot floor. */
+function millSvg(d,at){const m=d.mill,B={x:560,y:262,w:320,h:270},k=14.5,ox=B.x+9.6*k,oy=B.y+B.h-4.6*k,R=10/3,x=v=>(ox+v*k).toFixed(1),y=v=>(oy-v*k).toFixed(1),pt=a=>a.map(p=>x(p[0])+','+y(p[1])).join(' ');
+  const far=30,yoke=[[-8.8,far],[0,far],[0,0],[6.5,0],[7,-.5],[7,-far],[-8.8,-far]],fil=[[0,0],...Array.from({length:17},(_,i)=>{const t=(270-90*i/16)*Math.PI/180;return [R+R*Math.cos(t),R+R*Math.sin(t)];})];
+  const Q=[[R,17],[R,R],[13,R]],L1=17-R,L2=13-R,t=m.cut*(L1+L2),to=m.mode==='diag'?R/Math.SQRT2:0,c=m.mode==='roll'?(t<L1?[R,17-t]:[R+t-L1,R]):[R+(to-R)*m.cut,m.mode==='diag'?R+(to-R)*m.cut:R];
+  const s=[`<rect x="${(X(at[0])-9)}" y="${(Y(at[1])-13)}" width="22" height="20" fill="none" stroke="${C.op}" stroke-width="1.4" stroke-dasharray="4 3"/>`,
+    `<clipPath id="millc"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8"/></clipPath><clipPath id="millk"><polygon points="${pt([...yoke])}"/></clipPath><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8" fill="#fff"/><g clip-path="url(#millc)">`];
+  const way=(pts,w,col)=>`<polyline points="${pt(pts)}" fill="none" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(m.mode==='roll'){const o=6;s.push(`<polygon points="${pt([[0,far],[1.2,far],[1.2,o],...Array.from({length:13},(_,i)=>{const a=(180+90*i/12)*Math.PI/180;return [o+(o-1.2)*Math.cos(a),o+(o-1.2)*Math.sin(a)];}),[7,1.2],[7,0],[0,0]])}" fill="#E9D8B4"/>`);
+    s.push(way(t<L1?[Q[0],c]:[Q[0],Q[1],c],2*R*k,'#fff'));}
+  s.push(`<polygon points="${pt(yoke)}" fill="${C.yk}" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
+  if(m.mode!=='roll'&&m.cut<1)s.push(`<polygon points="${pt(fil)}" fill="${C.yk}" stroke="${C.yk}" stroke-width="2.4"/><polyline points="${pt(fil.slice(1))}" fill="none" stroke="${C.ykS}" stroke-width="2"/>`);
+  if(m.mode!=='roll'){const g=[[R,R],c];s.push(`<g clip-path="url(#millk)">${way(g,2*R*k+4,C.ykS)}</g>`+way(g,2*R*k,'#fff'));}
+  if(m.blk>0)s.push(`<g opacity="${m.blk.toFixed(2)}"><polygon points="${pt([[1.2,far],[far,far],[far,-far],[7.2,-far],[7.2,0],[1.2,0]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8"/><text x="${x(6.6)}" y="${y(8)}" text-anchor="middle" font-size="14" font-weight="600" fill="#3A424C">V-block</text></g>`);
+  if(m.mode==='roll'&&t>L1){s.push(`<polygon points="${pt(fil)}" fill="${C.red}" fill-opacity=".85"/>`);}
+  if(m.mode!=='roll'&&m.blk>0){const a=m.mode==='diag'?R*Math.SQRT2:1.2,col=m.mode==='diag'?C.red:C.grn;s.push(`<line x1="${x(a)}" y1="${y(0)}" x2="${x(6.5)}" y2="${y(0)}" stroke="${col}" stroke-width="6" opacity="${m.blk.toFixed(2)}"/>`);}
+  s.push(`<text x="${x(-4.4)}" y="${y(7.6)}" text-anchor="middle" font-size="14" font-weight="600" fill="${C.ykS}">leg</text><text x="${x(2)}" y="${y(-2.6)}" text-anchor="middle" font-size="14" font-weight="600" fill="${C.ykS}">foot</text>`);
+  if(m.blk<1){const [a,b]=[+x(c[0]),+y(c[1])],r=R*k,w=m.cut*14;let f='';for(let i=0;i<4;i++){const q=w+i*Math.PI/2;f+=`<path d="M${a} ${b}Q${(a+r*.6*Math.cos(q+.5)).toFixed(1)} ${(b+r*.6*Math.sin(q+.5)).toFixed(1)} ${(a+r*Math.cos(q)).toFixed(1)} ${(b+r*Math.sin(q)).toFixed(1)}" fill="none" stroke="#4A525C" stroke-width="2"/>`;}
+    s.push(`<g opacity="${(1-m.blk).toFixed(2)}"><circle cx="${a}" cy="${b}" r="${r.toFixed(1)}" fill="#AEB6BF" fill-opacity=".8" stroke="#4A525C" stroke-width="1.8"/>${f}</g>`);}
+  s.push(`</g><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8" fill="none" stroke="${C.op}" stroke-width="1.6"/>`);
+  d.labels.push({sx:B.x+2,sy:B.y-20,t:'Left foot and leg <span class="sub" style="color:#5E6773;font-weight:400">viewed along the end mill</span>',k:'inl'});
+  return s.join('');}
 function ghostSvg(gs,ex){return gs.map(({v,ps,a})=>{const g=geo(v,ex,ps),q=g.q;
   return `<polygon points="${P(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.2" opacity="${(a*.55).toFixed(3)}"/><polygon points="${P(yokeProfile(q.G,q.g,q.f,q.S,q.c,0,q.arch??null).map(p=>g.Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity="${(a*.35).toFixed(3)}" stroke="${C.ykS}" stroke-width="1.4" opacity="${a.toFixed(3)}"/>`;}).join('');}
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf,GK=d.gk||[0,1,2,3,4],gr=[];g.ykB=d.ykB;
@@ -316,6 +340,7 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
   if(d.marks){const at=d.at||[[35,-6],[-19,-30],[19,-30],[28,-44],[32,5]];
     at.forEach(([x,y],k)=>{const on=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
   for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
+  if(d.mill)s.push(millSvg(d,Tf(-q.c,f)));
   /* magnified view: the same geometry scaled up about a model point, for features too small to see at full view */
   if(d.inset){const I=d.inset,z=I.z,cx=X(I.c[0]),cy=Y(I.c[1]),mx=I.x+I.w/2,my=I.y+I.h/2;
     const Z=p=>[mx+(X(p[0])-cx)*z,my+(Y(p[1])-cy)*z],PZ=pts=>pts.map(p=>Z(p).map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -327,8 +352,6 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
     s.push(`<polygon points="${PZ(ykP)}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
     if(I.dim){const [a,b,y]=I.dim,p0=Z([a,y]),p1=Z([b,y]);s.push(`<line x1="${p0[0].toFixed(1)}" y1="${p0[1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}" stroke="${C.op}" stroke-width="2"/><circle cx="${p0[0].toFixed(1)}" cy="${p0[1].toFixed(1)}" r="3" fill="${C.op}"/><circle cx="${p1[0].toFixed(1)}" cy="${p1[1].toFixed(1)}" r="3" fill="${C.op}"/>`);}
     s.push(`<polygon points="${PZ(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.4" stroke-dasharray="5 4"/>`);
-    if(d.fil){const R=d.fil,o=[-q.c,q.f],a=[o,...Array.from({length:13},(_,i)=>{const t=(270-90*i/12)*Math.PI/180;return [o[0]+R+R*Math.cos(t),o[1]+R+R*Math.sin(t)];})].map(p=>Tf(p[0],p[1])),bad=R>g.xL-Tf(...o)[0];
-      s.push(`<polygon points="${PZ(a)}" fill="${bad?C.red:C.op}" fill-opacity=".85" stroke="${bad?C.red:C.op}" stroke-width="1.5" stroke-linejoin="round"/>`);}
     s.push('</g>');
     d.labels.push({sx:I.x+2,sy:I.y-22,t:`${I.t} <span style="color:#5E6773;font-weight:400">${z*1}× view</span>`,k:'inl'});}
   return s.join('');}
@@ -487,7 +510,8 @@ redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with on
     ['engage','Check Engagement',8,'The design requirement is at least 5 mm of engagement. Shift the yoke fully to the right, until the left tip stops on its slot floor. The right foot still engages its slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case. The edge chamfers remove up to 0.6 mm of that, so at least 4.7 mm of flat bearing face remains. Shifted left, the same is true of the left foot.'],
     ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. The stack-up guarantees that every conforming pair assembles and keeps at least 5 mm of engagement. All 1000 simulated assemblies agree.'],
     ['chamfer','Break the Edges',8,'To <b>break</b> an edge is to remove its sharp corner. Chamfer every external edge 0.5 × 45°. This removes the burr left by machining, prevents dents and makes the part safe to handle.'],
-    ['corners','Internal Corners',10,'An end mill leaves its own radius in every internal corner it cuts. A standard end mill cuts about three diameters deep (3×D), so a common DFM rule is an <b>internal corner radius</b> of at least 1/6 of the part thickness. For this 20 mm thick yoke that is R3.3. Here the function will not allow it: a fillet that large contacts the edge of the block, and the foot cannot seat. Rev A limits the radius to 0.4 mm, which takes a slower and more expensive process such as wire EDM. A <b>corner relief</b>, a small pocket cut past the corner, would restore the clearance and allow a standard end mill.'],
+    ['corners','Internal Corners',11,'An end mill cannot cut a sharp internal corner. It leaves its own radius. A standard end mill cuts about three diameters deep (3×D), so a common DFM rule is an <b>internal corner radius</b> of at least 1/6 of the part thickness. For this 20 mm thick yoke that means a 6.7 mm end mill and R3.3. Here that fillet contacts the edge of the block, so the foot cannot seat.'],
+    ['relief','Corner Relief',14,'A <b>corner relief</b>, or mouse ear, lets the end mill cut past the corner so the mating edge clears. On the diagonal, the relief also cuts into the foot and leaves only 1.8 mm of flat bearing face. Shifted into the leg, it keeps all 5.3 mm, and the leg is still 5.5 mm thick at the relief. Rev A has no relief. It limits the radius to 0.4 mm instead, which takes a slower and more expensive process such as wire EDM.'],
     ['done','Summary of Changes',6,'The V-block keeps its original drawing. The revised yoke has two fits, each ±0.4 mm, plus an engagement check. The New Nominals design needed five fits and revisions to both parts.'],
     ['drawing','Revised Yoke Drawing',9,'This is the Rev A drawing of the yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are <b>reference dimensions</b>, shown in parentheses with no tolerance. General notes break the external edges and limit the internal corner radius. Model the revised yoke from this drawing.']],
   rules:[{t:'Locate a part with only the features its function requires.',ok:1},{t:'Relieve every other surface, so its nominal gap is larger than its worst case range.',ok:1},{t:'Dimension functional features directly, not through a chain.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Give internal corners a radius of at least 1/6 of the part thickness, or add a corner relief.',ok:1},{t:'Limit the maximum clearance wherever a part must stay engaged.',ok:1},{t:'Keep a feature that adds cost and has no function.'},{t:'Hold a tight tolerance on a surface that only needs to stay clear.'}],
@@ -548,7 +572,7 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still perform its function?</b><br>It assembles. Is it safe to clamp?');}
     d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6]];
-    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','corners','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
+    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','corners','relief','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
     const v={...R0,lL:at(2,6,7),lR:at(2,6,7),arch:at(3,0,1),g:at(5,48,48.4),f:at(6,12,11.6)};
     d.ch=at(10,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
@@ -580,13 +604,15 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
       if(u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}
       let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least engagement so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
     if(id==='chamfer'){d.inset={...IN,c:[-26.5,-33.5],z:7,t:'Left foot tip, 0.5 × 45° chamfers'};E('Break all external edges: 0.5 × 45°');}
-    /* fillet at the left foot and leg, foot seated on the slot top: R0.4 (Rev A) grows to R3.3 (thickness / 6) */
-    if(id==='corners'){const p=placeYoke(v),R=lerp(.4,20/6,ease(seg(u,.25,.75))),hit=R>1.2;d.ps={e:0,y:p.yhi,th:0,p};d.fil=R;d.inset={...IN,c:[-29,-23.2],z:7,t:'Left foot and leg, foot seated'};
-      E(`Internal radius R${fmt(R,1)}<br><b style="color:${hit?C.red:C.grn}">${hit?'Contacts the block':'Clears the block'}</b>`);}
+    /* the finish pass around the left foot and leg corner, then the block seated on the foot */
+    if(id==='corners'){const cut=seg(u,.04,.58),blk=seg(u,.64,.76);d.mill={mode:'roll',cut,blk};
+      E(blk>0?`<b style="color:${C.red}">R3.3 contacts the block</b><br>The foot cannot seat`:'Finish pass, 6.7 mm end mill<br>20 mm deep, 3×D');}
+    if(id==='relief'){const leg=u>=.5,w=leg?seg(u,.5,1):seg(u,0,.5),blk=seg(w,.52,.68);d.mill={mode:leg?'leg':'diag',cut:ease(seg(w,.1,.4)),blk};
+      E(leg?`Relief shifted into the leg${blk>0?`<br><b style="color:${C.grn}">5.3 mm of flat bearing face</b>`:''}`:`Mouse ear on the diagonal${blk>0?`<br><b style="color:${C.red}">1.8 mm of flat bearing face</b>`:''}`);}
     if(id==='done'){d.table=1;d.tableCap='Redesigned yoke, all dimensions ±0.1 mm';
       d.tableRows=[['Yoke','Foot length, tip to leg (2X)','6','7'],['Yoke','Between the foot tips (g)','48','48.4'],['Yoke','Foot height (f)','12','11.6'],['Yoke','Inner arch','R24 and shoulders','R31.2, tangent to the legs'],['Yoke','Outer arch','R36 and ledges','R40, tangent to the legs'],['Yoke','External edges','sharp','0.5 × 45°'],['V-block','No change','','']];}
     if(id==='drawing'){d.dwg=1;d.marks=0;}
-    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:id==='corners'?4:-1;}
+    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:id==='corners'||id==='relief'?4:-1;}
   if(id==='intro'){d.marks=0;}
   if(!d.ps)d.ps=settle(d.v);}
 
@@ -621,7 +647,7 @@ function render(d){
     ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('')}</tbody></table></div>`;}
   if(d.ex&&bi>0)html+=`<div class="exn">${d.ex===1?'Drawn to scale':`Tolerances shown at ${d.ex}× scale`}</div>`;
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
-  ov.innerHTML=html;$('dwgov').hidden=!d.dwg;
+  ov.innerHTML=html;document.querySelector('.treebox').style.visibility=d.mill?'hidden':'';$('dwgov').hidden=!d.dwg;
   const xw=$('xlwrap');if(d.sheet){xw.hidden=false;const key=JSON.stringify(d.sheet.R.map(r=>r.cells))+d.sheet.formula;if(xw.dataset.k!==key){xw.dataset.k=key;xw.innerHTML=sheetHTML(d.sheet);$('xldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetCSV(d.sheet.nom)],{type:'text/csv'}));a.download='yoke-vblock-stackup.csv';a.click();}catch(e){}};}}else{xw.hidden=true;xw.dataset.k='';}
   const fv=FITS.map((_,i)=>fitp(d.v,i));
   $('treeh').textContent=FITS===RFITS?'Checks, margin in mm':'Fits, clearance in mm';const pp=d.ps.p,rd=FITS===RFITS,okA=pp.ok&&(!rd||fv.every(x=>x>=-1e-9));$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],2)}</b></li>`).join('')+
