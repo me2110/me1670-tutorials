@@ -253,6 +253,7 @@ const SB = [
   ['oc', 3, 'Check the orientation', 6, '<b>Orientation</b> is judged against datum A. Two planes, 0.1 apart, must stand at exactly 90° to A, so the zone cannot lean with the wall. These points spread 0.14, so the wall fails.'],
   ['fv', 4, 'Form varies', 5, 'The wall bulges. It is still in the right place and it still stands square to the base overall, but it is no longer flat.'],
   ['fc', 4, 'Check the form', 6, '<b>Form</b> compares a surface only with itself, so it needs no datum. The two planes are 0.05 apart and free to slide and tilt. The bulge is 0.04, so the wall passes.'],
+  ['z3', 0, 'The zones are 3D', 12, 'So far you have looked at the slot from the front. It runs all the way through the block, so each zone is a pair of planes. The location zone is a slab, and it holds the slot\'s whole <b>center plane</b>. The orientation zone holds the whole wall. A round hole has an axis in place of a center plane, so its location zone is a cylinder. Level 3 shows that one.'],
   ['all', 0, 'Same ten points, four answers', 13, 'A real slot has all four errors at once. Calipers pass this one at 20.02 to 20.04. But it leans, so only 19.86 is open straight down, and a square 19.90 key jams partway. Size alone did not protect the fit.'],
   ['cov', 0, 'What this lab covers', 6, 'The stack-ups in this lab add up <b>size and location</b>. They assume every feature stands square to its datums. Orientation and form are not in the stack-ups yet. Rule #1 shows how size limits form, and Level 3 checks one wall for perpendicularity and one surface for flatness.']];
 const sEase = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u), sSeg = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
@@ -272,6 +273,7 @@ const SCAM = {m: [-48, 128, -20, 108], c: [6, 74, 8, 57.45], b: [-20, 90, -18, 6
 const px = (v, q, side) => 40 + side * 10 + SX * (side < 0 ? wallL(v, q) : wallR(v, q)), py = q => SF.y0 + SF.d * q;
 /* one frame. d: {cam, v, probe, pts (points shown), dat (datum points shown), zone, dims, key, AB} */
 function slofDraw(d, label) {
+  if (d.three != null) return slof3(d, label);
   const [x0, x1, y0, y1] = d.cam, F = frame(x0, x1, y0, y1, 640), v = d.v, s = F.s, o = F.o;
   F.poly([[-60, -30], [140, -30], [140, 0], [-60, 0]], 'light-dark(#5d6673,#2b3644)', 'none', 0); F.line(-60, 0, 140, 0, 'light-dark(#3c4450,#8a97a8)', 2);
   const steel = 'light-dark(#e4e8ed,#263548)', edge = 'light-dark(#8b95a2,#7c8a9c)';
@@ -308,6 +310,24 @@ function slofDraw(d, label) {
       o.push(`<circle class="ball" cx="${F.X(bx)}" cy="${F.Y(by)}" r="${(PR * s).toFixed(1)}" fill="#B3143C" stroke="${p.touch === k ? C.org : 'none'}" stroke-width="3"/>`); } }
   return F.svg(label);
 }
+/* the same block and slot in 3D. three: 0 is the front view, 1 is turned */
+function slof3(d, label) {
+  const v = d.v, k = d.three, P = cam3(.5 * k, .45 * k, 40, 20), F = frame(-60, 60, -28, 59.3, 640), D = 40, qs = Array.from({length: 13}, (_, i) => i / 12), top = 'light-dark(#e3e7ec,#5a6673)', L = q => px(v, q, -1), R = q => px(v, q, 1), pl = (f, z0, z1, m = 2) => [P(f(z0), -m, z0), P(f(z1), -m, z1), P(f(z1), D + m, z1), P(f(z0), D + m, z0)];
+  F.poly([P(L(0), 0, 16), P(R(0), 0, 16), P(R(0), D, 16), P(L(0), D, 16)], 'light-dark(#c9d0d8,#2f3945)', 'none', 0);
+  qs.slice(1).forEach((q, i) => F.poly([P(R(qs[i]), 0, py(qs[i])), P(R(q), 0, py(q)), P(R(q), D, py(q)), P(R(qs[i]), D, py(qs[i]))], S3.side, S3.side, .8));
+  const c = z => 40 + SX * (v.l - v.b / 2 + v.o * ((z - 16) / 30 - .5));
+  if (d.slab) { zone3(F, pl(() => 43, 16, 50), .16); F.poly(pl(c, 16, 50, 0), C.org, 'light-dark(#a83a08,#ff9d6b)', 1.8, 'fill-opacity=".4"'); zone3(F, pl(() => 37, 16, 50), .16); }
+  F.poly([P(0, 0, 46), P(L(1), 0, 46), P(L(1), D, 46), P(0, D, 46)], top, C.gray, 1.4); F.poly([P(R(1), 0, 46), P(80, 0, 46), P(80, D, 46), P(R(1), D, 46)], top, C.gray, 1.4);
+  F.poly([P(0, 0), P(0, D), P(0, D, 46), P(0, 0, 46)], S3.side, C.gray, 1.4);
+  F.poly([P(0, 0), P(80, 0), P(80, 0, 46), ...qs.slice().reverse().map(q => P(R(q), 0, py(q))), ...qs.map(q => P(L(q), 0, py(q))), P(0, 0, 46)], C.bf, C.gray, 1.8);
+  if (d.wall) { const a = Math.min(...SHT.map(R)); zone3(F, pl(() => a + 3, 16, 48), .2, 'stroke-dasharray="6 4"'); zone3(F, pl(() => a, 16, 48), .2); }
+  F.line(...P(0, 0), ...P(80, 0), C.teal, 4.5); F.line(...P(0, 0), ...P(0, 0, 46), C.teal, 4.5); if (k > .02) F.line(...P(0, 0), ...P(0, D), C.teal, 4.5);
+  const A = P(62, 0), B = P(0, 0, 26); F.line(A[0], A[1], A[0], A[1] - 7, C.teal, 1.4); tag3(F, [A[0], A[1] - 8.5], 'A'); F.line(B[0], B[1], B[0] - 7, B[1] - 2, C.teal, 1.4); tag3(F, [B[0] - 8.5, B[1] - 2.4], 'B');
+  if (d.slab) { const q = P(37, D + 2, 50), t = [-56, 54]; F.line(q[0], q[1], -20, 53, C.teal, 1.3); F.text(...t, 'location zone, a slab', 'var(--teal)', 15, 'start', 700); }
+  if (d.slab) { const q = P(c(50), 0, 50), t = [-56, 47.5]; F.text(...t, 'center plane', 'light-dark(#a83a08,#ff9d6b)', 15, 'start', 700); }
+  if (d.wall) F.text(58, 54, 'orientation zone', 'var(--teal)', 15, 'end', 700);
+  return F.svg('The block and slot in 3D' + (d.slab ? ', with the location zone as a slab around the center plane' : '') + (d.wall ? ' and the orientation zone around the right wall' : ''));
+}
 function slofScene(id, u) {
   const P0 = {s: 0, l: 0, o: 0, b: 0}, REAL = {s: .04, l: .01, o: .18, b: .02}, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
   const w = Math.sin(2 * Math.PI * u), M = SCAM, d = {v: {...P0}, cam: M.c, act: -1, read: 0};
@@ -325,6 +345,7 @@ function slofScene(id, u) {
   if (id === 'oc') { d.v.o = .18; d.act = 2; d.cam = mix(M.b, M.r, sEase(sSeg(u, 0, .3))); d.AB = 1; d.pts = 10; d.only = 1; if (u > .4) d.zone = 'O'; d.read = u > .75 ? 4 : 0; }
   if (id === 'fv') { d.v.b = .1 * Math.abs(w); d.ghost = 1; d.act = 3; }
   if (id === 'fc') { d.v.b = .04; d.act = 3; d.cam = mix(M.c, M.r, sEase(sSeg(u, 0, .3))); d.pts = 10; d.only = 1; if (u > .4) d.zone = 'F'; d.read = u > .75 ? 8 : 0; }
+  if (id === 'z3') { d.v = {s: .04, l: .03, o: .08, b: .02}; d.three = sEase(sSeg(u, .04, .28)); d.wall = u > .62 && u < .9; d.slab = u > .3 && !d.wall; d.act = d.wall ? 2 : d.slab ? 1 : -1; }
   if (id === 'all') { d.v = REAL; d.pts = 10; const n = Math.min(4, Math.floor(u / .11)); d.read = (1 << n) - 1; d.act = n < 4 ? n : -1;
     if (u > .5) { d.cam = mix(M.c, [2, 78, 10, 65.3], sEase(sSeg(u, .5, .56))); const s = slofStop(REAL); d.key = 62 + (s - 62) * sEase(sSeg(u, .56, .86)); d.pts = 0; d.act = u > .86 ? 2 : -1; } }
   if (id === 'cov') { d.v = {...P0}; d.cam = M.b; d.AB = 1; d.basic = 1; d.dims = 1; d.act = u > .35 ? 5 : -1; d.cov = 1; }
@@ -534,15 +555,30 @@ LIB.push({id: 'rule1', level: 0, title: 'Rule #1: perfect form at MMC', type: 'i
     {q: 'A pin measures Ø11.90 everywhere and bows 0.20. Does it pass?', opts: ['pass', 'fail'], ans: 'pass', hint: 'Check size + bow against the envelope, and size against LMC.'},
     {q: 'A hole is Ø8 ±0.1. What size is the go plug that checks its envelope?', ans: 7.9, hint: 'For a hole the envelope is a perfect plug at the hole\'s MMC, its smallest size.'}],
   ui(el, p) {
-    const st = posState[p.id] || (posState[p.id] = {d: 10.2, b: 0.1});
-    el.innerHTML = `<div class="stage">${fig(sw('var(--teal)', 'go ring: a perfect Ø10.2 cylinder, the MMC envelope') + sw('var(--red)', 'material outside the envelope') + '<span>Size and bow drawn 20× real</span>')}
-      <div class="ctl"><div class="res" id="rs"></div>
+    const st = posState[p.id] || (posState[p.id] = {d: 10.2, b: 0.1, ph: 0});
+    el.innerHTML = `<div class="two"><div><p class="vh"><b>The pin and its envelope.</b> <span>Turn the pin to see the bow come and go.</span></p><div class="fig" id="f3"></div><div class="btns" style="margin-top:8px"><button class="btn" id="tl"></button></div><div style="margin-top:8px">${slider('ph', 'Turn the pin', 0, 360, 5, st.ph)}</div></div>
+      <div><p class="vh"><b>Side view.</b> <span>Turned to show the most bow.</span></p>${fig(sw('var(--teal)', 'go ring: a perfect Ø10.2 cylinder, the MMC envelope') + sw('var(--red)', 'material outside the envelope') + '<span>Size and bow drawn 20× real</span>')}</div></div>
+      <div class="note" style="margin:14px 0"><b>The envelope is not an edge on the part.</b> It is an imaginary perfect cylinder, as long as the pin. From some angles a bent pin looks straight. The envelope goes all the way around, so it catches the bow in any direction.</div>
+      <div class="two"><div class="ctl"><div class="res" id="rs"></div>
       ${slider('d', 'Actual size at every cross section, Ø10 ±0.2', 9.8, 10.2, .01, st.d)}${slider('b', 'Bow (form error)', 0, .4, .01, st.b)}
-      <div class="btns"><button class="btn" data-pre="10.2,0">Straight at MMC</button><button class="btn" data-pre="10.2,0.1">Bent at MMC</button><button class="btn" data-pre="9.8,0.4">Bent at LMC</button></div>
+      <div class="btns"><button class="btn" data-pre="10.2,0">Straight at MMC</button><button class="btn" data-pre="10.2,0.1">Bent at MMC</button><button class="btn" data-pre="9.8,0.4">Bent at LMC</button></div></div><div class="ctl">
       <div class="note"><b>Rule #1 (the envelope principle).</b> Where a drawing gives only a size tolerance, the size limits also control form. At MMC the feature must have perfect form. As the size moves away from MMC, form error is allowed, equal to how far the size moved.</div>
-      <div class="note"><b>How you check it.</b> Two checks. A <b>go gauge</b> made at MMC (a ring for a pin, a plug for a hole) must pass over the whole feature, which checks size and form together. Then calipers at every cross section must read no smaller than LMC for a pin (no larger for a hole), the <b>no-go</b> check.</div>
+      <div class="note"><b>How you check it.</b> Two checks. A <b>go gauge</b> made at MMC (a ring for a pin, a plug for a hole), as long as the feature, must pass over the whole feature, which checks size and form together. Then calipers at every cross section must read no smaller than LMC for a pin (no larger for a hole), the <b>no-go</b> check.</div>
       <div class="note">Because of Rule #1, no pin can ever be wider than its MMC size, bent or not, and no hole narrower than its MMC. That is why the worst case stack-ups in this lab only need the MMC sizes.</div></div></div>`;
-    const upd = () => {
+    const draw3 = () => { const k = st.k, a = .5 + (Math.PI / 2 - .5) * k, el3 = .4 * (1 - k), P = cam3(a, el3, 30, 0), zm = 1 - .55 * k, F = frame(-36 * zm, 36 * zm, -24 * zm, 24 * zm, 480), K = 20, R = (10 + K * (st.d - 10)) / 2, B = K * st.b, env = 7, ph = st.ph * Math.PI / 180;
+      const c = x => B * (1 - ((x - 30) / 30) ** 2) - B / 2, pt = (x, t) => [x, R * Math.cos(t) + c(x) * Math.sin(ph), R * Math.sin(t) + c(x) * Math.cos(ph)];
+      const N = 48, M = 30, view = [Math.sin(a) * Math.cos(el3), Math.cos(a) * Math.cos(el3), -Math.sin(el3)], Q = [];
+      const paint = (pts, n, out, dep) => { const l = Math.max(0, n[0] * -.5 + n[1] * -.45 + n[2] * .75), f = .62 + .38 * l, col = out ? [214, 60, 48] : [176, 204, 240]; Q.push([dep, `<polygon points="${pts.map(v => { const q = P(...v); return F.X(q[0]) + ',' + F.Y(q[1]); }).join(' ')}" fill="rgb(${col.map(v => Math.round(v * f))})" stroke="rgb(${col.map(v => Math.round(v * f))})" stroke-width=".7"/>`]); };
+      for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const x0 = i * 60 / M, x1 = x0 + 60 / M, t0 = j * 2 * Math.PI / N, t1 = t0 + 2 * Math.PI / N, tm = (t0 + t1) / 2, n = [0, Math.cos(tm), Math.sin(tm)];
+        if (n[1] * view[1] + n[2] * view[2] > .06) continue; const m = pt((x0 + x1) / 2, tm); paint([pt(x0, t0), pt(x1, t0), pt(x1, t1), pt(x0, t1)], n, Math.hypot(m[1], m[2]) > env + .02, P.dep(...m)); }
+      Q.sort((u, w) => w[0] - u[0]).forEach(q => F.o.push(q[1])); const ringX = (x, rr, cy = 0, cz = 0) => Array.from({length: 48}, (_, i) => P(x, cy + rr * Math.cos(i * Math.PI / 24), cz + rr * Math.sin(i * Math.PI / 24)));
+      F.poly(ringX(0, R, c(0) * Math.sin(ph), c(0) * Math.cos(ph)), 'light-dark(#dfeafa,#c4d8f2)', C.blue, 1.4);
+      // envelope: the outline of both end circles together
+      const H = hull([...ringX(-3, env), ...ringX(63, env)]); F.poly(H, C.teal, 'var(--teal)', 1.8, 'fill-opacity=".13" stroke-dasharray="8 4"'); F.poly(ringX(-3, env), 'none', 'var(--teal)', 1.6, 'stroke-dasharray="8 4"');
+      F.text(0, -22.6 * zm, 'envelope Ø10.2, a perfect cylinder', 'var(--teal)', 14, 'middle', 700);
+      el.querySelector('#f3').innerHTML = F.svg('Bent pin inside its envelope, a perfect cylinder at MMC'); };
+    tilt(st, el.querySelector('#tl'), draw3, ['Look along the pin', 'Back to 3D']);
+    const upd = () => { draw3(); setv('ph', st.ph + '°');
       const d = st.d, b = st.b, K = 20, dd = 10 + K * (d - 10), bd = K * b, env = (10 + K * .2) / 2, Fg = frame(-8, 78, -14, 15, 480), L = 60;
       const yc = x => bd * (1 - ((x - 30) / 30) ** 2) - bd / 2, xs = []; for (let x = 0; x <= L + 1e-9; x += 1.5) xs.push(x);
       const up = xs.map(x => [x, yc(x) + dd / 2]), lo = xs.map(x => [x, yc(x) - dd / 2]);
@@ -560,7 +596,7 @@ LIB.push({id: 'rule1', level: 0, title: 'Rule #1: perfect form at MMC', type: 'i
       setv('d', 'Ø' + d.toFixed(2)); setv('b', b.toFixed(2));
     };
     el.querySelectorAll('[data-pre]').forEach(x => x.addEventListener('click', () => { const [a, c] = x.dataset.pre.split(',').map(Number); st.d = a; st.b = c; el.querySelector('#s-d').value = st.d; el.querySelector('#s-b').value = st.b; upd(); }));
-    bind(el, 'd', st, 'd', upd); bind(el, 'b', st, 'b', upd); upd();
+    bind(el, 'd', st, 'd', upd); bind(el, 'b', st, 'b', upd); bind(el, 'ph', st, 'ph', upd); upd();
   }});
 
 /* 0.5 Datums and the stack-up loop */
@@ -1159,6 +1195,14 @@ const PL = {w: 60, d: 40, t: 16, x: 30, y: 20};
 function proj3(k) { const a = .5 * (1 - k), el = .6 + (Math.PI / 2 - .6) * k, ca = Math.cos(a), sa = Math.sin(a), se = Math.sin(el), ce = Math.cos(el);
   const P = (x, y, z = 0) => { x -= PL.x; y -= PL.y; return [x * ca - y * sa, (x * sa + y * ca) * se + z * ce]; };
   P.inv = (u, v) => { const w = v / se; return [PL.x + u * ca + w * sa, PL.y - u * sa + w * ca]; }; P.ce = ce; return P; }
+/* same idea with any center and angles: a turns about the vertical, el looks down. P.dep grows away from the viewer. */
+function cam3(a, el, cx, cy) { const ca = Math.cos(a), sa = Math.sin(a), se = Math.sin(el), ce = Math.cos(el);
+  const P = (x, y, z = 0) => [(x - cx) * ca - (y - cy) * sa, ((x - cx) * sa + (y - cy) * ca) * se + z * ce];
+  P.dep = (x, y, z = 0) => ((x - cx) * sa + (y - cy) * ca) * ce - z * se; return P; }
+const S3 = {side: 'light-dark(#aeb6c0,#39444f)', side2: 'light-dark(#c3cad2,#46525f)', top: 'light-dark(#e3e7ec,#5a6673)'};
+function hull(p) { p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = q => { const h = []; for (const c of q) { while (h.length > 1) { const [a, b] = h.slice(-2); if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0) break; h.pop(); } h.push(c); } h.pop(); return h; }; return [...half(p), ...half(p.reverse())]; }
+const zone3 = (F, pts, op = .2, dash = '') => F.poly(pts, C.teal, 'var(--teal)', 1.5, `fill-opacity="${op}" ${dash}`);
+const tag3 = (F, q, t, c = 'var(--teal)') => F.o.push(`<rect x="${F.X(q[0]) - 12}" y="${F.Y(q[1]) - 11}" width="24" height="22" fill="var(--card)" stroke="${c}" stroke-width="1.5"/><text x="${F.X(q[0])}" y="${F.Y(q[1]) + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="${c}">${t}</text>`);
 const ring = (P, x, y, rr, z) => Array.from({length: 64}, (_, i) => P(x + rr * Math.cos(i * Math.PI / 32), y + rr * Math.sin(i * Math.PI / 32), z));
 /* silhouette of an upright cylinder: lower half of the bottom ring, upper half of the top ring */
 function tube(F, P, x, y, rr, z0, z1, fill, col, op, dash = '') {
@@ -1198,8 +1242,8 @@ function posFig3(p, st, k) {
   F.P = P; F.h = [hx, hy, hr]; return F;
 }
 /* tilt between the two views; without motion it jumps */
-function tilt(st, btn, draw) {
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lab = () => { btn.textContent = st.top ? 'Back to 3D' : 'Look straight down the hole'; };
+function tilt(st, btn, draw, say = ['Look straight down the hole', 'Back to 3D']) {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lab = () => { btn.textContent = say[st.top ? 1 : 0]; };
   st.k = st.top ? 1 : 0; lab();
   btn.addEventListener('click', () => { st.top = !st.top; lab(); const a = st.k, b = st.top ? 1 : 0, t0 = performance.now(), go = now => { if (!btn.isConnected) return; const u = RM ? 1 : Math.min(1, (now - t0) / 900); st.k = a + (b - a) * u * u * (3 - 2 * u); draw(); if (u < 1 && b === (st.top ? 1 : 0)) requestAnimationFrame(go); }; go(t0); });
 }
@@ -1397,14 +1441,34 @@ function formUI(el, p) {
     });
     return;
   }
-  const flat = p.mode === 'flat', K = 400; let lastF = null;
-  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg" style="touch-action:none"></div>
-      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>${flat ? 'flatness zone, floats with the surface' : 'perpendicularity zone, locked at 90° to datum A'}</span><span><i class="sw" style="background:var(--org)"></i>measured points (drag)</span></div></div>
-    <div class="ctl"><div class="res" id="rs"></div>
-      <div class="note">${flat ? 'Flatness compares the surface only with itself. The two zone planes stay parallel, but they slide and tilt to follow the surface. The zone it needs is the narrowest pair of planes that holds every point, wherever they sit inside 10 ±0.1. A surface that leans but is not bumpy is still flat.' : 'Perpendicularity orients the zone to datum A. The two planes must stand at exactly 90° to A, so the zone cannot tilt to follow a leaning wall. The spread of the offsets is the zone the wall needs.'}</div>
-      <div class="btns"><button class="btn" id="rst">Reset points</button></div></div></div>`;
-  const upd = () => {
-    const a = st.pts, lo = Math.min(...a), hi = Math.max(...a), Z = flat ? minZone(a) : null, need = flat ? Z.w : hi - lo, good = r2(need) <= p.tol;
+  const flat = p.mode === 'flat', n1 = st.pts.length - 1; let lastF = null; st.lean = st.lean || 0;
+  const off = i => st.lean * (i / n1 - .5), eff = () => st.pts.map((y, i) => y + off(i));
+  el.innerHTML = `<div class="two"><div><p class="vh"><b>The part.</b> <span>${flat ? 'The zone is two planes around the whole surface.' : 'The zone is two planes standing square on datum A.'}</span></p><div class="fig" id="f3"></div><div class="btns" style="margin-top:8px"><button class="btn" id="tl"></button></div>
+      <div class="legend"><span>Errors drawn ${flat ? 60 : 160}× actual, with the same profile all the way across</span></div></div>
+    <div><p class="vh"><b>Side view.</b> <span>Drag the points to change the ${flat ? 'surface' : 'wall'}.</span></p><div class="fig" id="fg" style="touch-action:none"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>${flat ? 'flatness zone, floats with the surface' : 'perpendicularity zone, locked at 90° to datum A'}</span><span><i class="sw" style="background:var(--org)"></i>measured points (drag)</span></div></div></div>
+    <div class="two" style="margin-top:14px"><div class="ctl"><div class="res" id="rs"></div>${slider('ln', flat ? 'Lean the whole surface' : 'Lean the whole wall', -.06, .06, .005, st.lean, flat ? 'The zone tilts with it, so the reading stays the same.' : 'The zone cannot tilt, so the reading changes.')}
+      <div class="btns"><button class="btn" id="rst">Reset</button></div></div><div class="ctl">
+      <div class="note">${flat ? 'Flatness compares the surface only with itself. The two zone planes stay parallel, but they slide and tilt to follow the surface. The zone it needs is the narrowest pair of planes that holds every point, wherever they sit inside 10 ±0.1. A surface that leans but is not bumpy is still flat.' : 'Perpendicularity orients the zone to datum A. The two planes must stand at exactly 90° to A, so the zone cannot tilt to follow a leaning wall. The spread of the offsets is the zone the wall needs.'}</div></div></div>`;
+  const draw3 = () => { const a = eff(), lo = Math.min(...a), k = 1 - st.k; let F, P;
+    if (flat) { const Z = minZone(a), E = 60, h = i => E * (a[i] - 10), X = i => i * 70 / n1, D = 36, z = (x, d) => E * (Z.lo + Z.k * x + d - 10); P = cam3(.45 * k, .42 * k, 35, 18); F = frame(-43, 43, -32, 26, 480);
+      const lowP = [P(-3, -3, z(-3, 0)), P(73, -3, z(73, 0)), P(73, D + 3, z(73, 0)), P(-3, D + 3, z(-3, 0))], upP = [P(-3, -3, z(-3, p.tol)), P(73, -3, z(73, p.tol)), P(73, D + 3, z(73, p.tol)), P(-3, D + 3, z(-3, p.tol))];
+      for (let i = n1 - 1; i >= 0; i--) { const sl = (h(i + 1) - h(i)) / 10; F.poly([P(X(i), 0, h(i)), P(X(i + 1), 0, h(i + 1)), P(X(i + 1), D, h(i + 1)), P(X(i), D, h(i))], S3.top, 'none', 0); F.poly([P(X(i), 0, h(i)), P(X(i + 1), 0, h(i + 1)), P(X(i + 1), D, h(i + 1)), P(X(i), D, h(i))], sl > 0 ? '#fff' : '#000', C.gray, .6, `fill-opacity="${Math.min(.3, Math.abs(sl) * 1.4).toFixed(2)}"`); }
+      F.poly([P(0, 0, h(0)), P(0, D, h(0)), P(0, D, -16), P(0, 0, -16)], S3.side, C.gray, 1.4);
+      F.poly([...a.map((_, i) => P(X(i), 0, h(i))), P(70, 0, -16), P(0, 0, -16)], S3.side2, C.gray, 1.4);
+      zone3(F, lowP, .1, 'stroke-dasharray="6 4"'); a.forEach((_, i) => { const q = P(X(i), D / 2, h(i)); if (k > .02) F.o.push(`<circle cx="${F.X(q[0])}" cy="${F.Y(q[1])}" r="4.5" fill="${C.org}" stroke="#fff" stroke-width="1.5"/>`); }); zone3(F, upP, .2);
+      F.text(-41, 22.5, 'two planes 0.05 apart', 'var(--teal)', 14, 'start', 700);
+    } else { const E = 160, D = 36, w = i => E * a[i], H = p.hts, zl = E * lo, zh = E * (lo + p.tol); P = cam3(-.6 * k, .38 * k, 0, 18); F = frame(-40, 40, -23, 57, 480);
+      const q = (x0, y0, z0, x1, y1, z1) => [P(x0, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y0, z1)], pl = x => [P(x, -3, 0), P(x, D + 3, 0), P(x, D + 3, 44), P(x, -3, 44)];
+      F.poly([P(-30, -5), P(30, -5), P(30, D + 5), P(-30, D + 5)], S3.top, 'var(--teal)', 2.5); F.poly(q(-30, -5, -5, 30, -5, 0), S3.side2, C.gray, 1.2); F.poly(q(30, -5, -5, 30, D + 5, 0), S3.side, C.gray, 1.2); F.line(...P(-30, -5), ...P(30, -5), C.teal, 4); tag3(F, P(-24, -5, -2.5), 'A');
+      for (let i = 0; i < n1; i++) F.poly([P(w(i), 0, H[i]), P(w(i), D, H[i]), P(w(i + 1), D, H[i + 1]), P(w(i + 1), 0, H[i + 1])], S3.side, C.gray, .7);
+      F.poly([P(-22, 0, 40), P(w(n1), 0, 40), P(w(n1), D, 40), P(-22, D, 40)], S3.top, C.gray, 1.4); F.poly([...a.map((_, i) => P(w(i), 0, H[i])), P(-22, 0, 40), P(-22, 0, 0)], S3.side2, C.gray, 1.4);
+      zone3(F, pl(zl), .12, 'stroke-dasharray="6 4"'); a.forEach((_, i) => { const c = P(w(i), D / 2, H[i]); if (k > .02) F.o.push(`<circle cx="${F.X(c[0])}" cy="${F.Y(c[1])}" r="4.5" fill="${C.org}" stroke="#fff" stroke-width="1.5"/>`); }); zone3(F, pl(zh), .2);
+      F.text(-38, 53.5, 'two planes 0.05 apart, at 90° to A', 'var(--teal)', 14, 'start', 700); }
+    el.querySelector('#f3').innerHTML = F.svg(flat ? 'Plate with a wavy top surface between two parallel planes that tilt with it' : 'Wall standing on datum A between two parallel planes square to A'); };
+  tilt(st, el.querySelector('#tl'), draw3, ['Look from the side', 'Back to 3D']);
+  const upd = () => { draw3(); setv('ln', sg(st.lean, 3));
+    const a = eff(), lo = Math.min(...a), hi = Math.max(...a), Z = flat ? minZone(a) : null, need = flat ? Z.w : hi - lo, good = r2(need) <= p.tol;
     let F;
     if (flat) {
       F = frame(-6, 80, 9.84, 10.16, 640, 360); const X = i => 4 + i * 10;
@@ -1417,8 +1481,8 @@ function formUI(el, p) {
       a.forEach((y, i) => F.o.push(`<circle data-i="${i}" cx="${F.X(X(i))}" cy="${F.Y(y)}" r="9" fill="${C.org}" stroke="#fff" stroke-width="2" style="cursor:ns-resize"/>`));
       F.yv = y => 10.16 - y / F.sy;
     } else {
-      F = frame(-.12, .12, -6, 50, 420, 440);
-      F.rect(-.12, -6, .12, -1, C.bf, 1); F.face(-.12, -1, .12, -1); F.datum(-.09, -1, 0, -1, -.09, -5, 'A');
+      F = frame(-.12, .12, -8, 50, 420, 440);
+      F.rect(-.12, -8, .12, -1, C.bf, 1); F.face(-.12, -1, .12, -1); F.datum(-.09, -1, 0, -1, -.09, -5, 'A');
       F.rect(lo, 0, lo + p.tol, 44, C.teal, .18); F.line(lo, 0, lo, 44, C.teal, 1.5); F.line(lo + p.tol, 0, lo + p.tol, 44, C.teal, 1.5);
       F.poly(a.map((x, i) => [x, p.hts[i]]).concat([[-.11, 40], [-.11, 0]]), C.bf, C.gray, 1.2);
       a.forEach((x, i) => F.o.push(`<circle data-i="${i}" cx="${F.X(x)}" cy="${F.Y(p.hts[i])}" r="9" fill="${C.org}" stroke="#fff" stroke-width="2" style="cursor:ew-resize"/>`));
@@ -1429,10 +1493,11 @@ function formUI(el, p) {
     document.getElementById('rs').innerHTML = `<div style="border-color:${good ? 'var(--grn)' : 'var(--red)'}"><div class="k">Zone the ${flat ? 'surface' : 'wall'} needs</div><div class="n" style="color:${good ? 'var(--grn)' : 'var(--red)'}">${need.toFixed(3)}</div><div class="k">${good ? 'within' : 'outside'} ${p.tol}</div></div>`;
     lastF = F;
   };
-  const px = i => flat ? [lastF.X(4 + i * 10), lastF.Y(st.pts[i])] : [lastF.X(st.pts[i]), lastF.Y(p.hts[i])];
+  const px = i => flat ? [lastF.X(4 + i * 10), lastF.Y(eff()[i])] : [lastF.X(eff()[i]), lastF.Y(p.hts[i])];
   dragOn(el.querySelector('#fg'), () => lastF, (x, y, rr) => { let best = null, bd = rr; st.pts.forEach((_, i) => { const [a, b] = px(i), d = Math.hypot(x - a, y - b); if (d <= bd) { bd = d; best = i; } }); return best; },
-    (i, x, y) => { if (flat) st.pts[i] = Math.min(10.15, Math.max(9.85, Math.round(lastF.yv(y) * 200) / 200)); else st.pts[i] = Math.min(.11, Math.max(-.1, Math.round(lastF.xv(x) * 200) / 200)); upd(); });
-  el.querySelector('#rst').addEventListener('click', () => { st.pts = p.pts.slice(); upd(); });
+    (i, x, y) => { if (flat) st.pts[i] = Math.min(10.15, Math.max(9.85, Math.round((lastF.yv(y) - off(i)) * 200) / 200)); else st.pts[i] = Math.min(.11, Math.max(-.1, Math.round((lastF.xv(x) - off(i)) * 200) / 200)); upd(); });
+  el.querySelector('#rst').addEventListener('click', () => { st.pts = p.pts.slice(); st.lean = 0; el.querySelector('#s-ln').value = 0; upd(); });
+  bind(el, 'ln', st, 'lean', upd);
   upd();
 }
 
