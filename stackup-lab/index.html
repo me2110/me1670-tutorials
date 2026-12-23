@@ -122,6 +122,8 @@ input[type=range]{width:100%;accent-color:var(--org);min-height:32px}
 .segs button i{position:absolute;left:0;top:10px;bottom:10px;width:0;border-radius:4px;background:var(--navy)}.segs button[aria-current=step]::before{outline:1.5px solid var(--navy);outline-offset:1px}
 .segs button:focus-visible{outline:3px solid var(--org);outline-offset:1px}.btn:disabled{opacity:.45;cursor:default}
 .ltr{margin-left:auto;display:flex;gap:3px;flex:none}.ltr b{width:20px;height:20px;border-radius:4px;background:light-dark(#e1ebf7,#2a4266);color:var(--navy);font-size:12px;line-height:20px;text-align:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.two>*{min-width:0}@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.vh{font-size:14px;margin:0 0 6px}.vh b{color:var(--navy)}.vh span{color:var(--mute)}.hit3{touch-action:none;cursor:grab}
 </style>
 
 <script>
@@ -983,7 +985,7 @@ LIB.push({id: 'lid', level: 2, title: 'Lid lip in a box', type: 'chain',
 
 /* ---------------- Level 3: GD&T ---------------- */
 LIB.push({id: 'pos', level: 3, title: 'Position, RFS', type: 'pos',
-  brief: 'A Ø10 hole is located at basic 30 and 20 from datums A and B, with a position tolerance of Ø0.2. The zone is a circle around the true position, not a square. Drag the hole center and compare it with an old ±0.1 square zone.',
+  brief: 'A Ø10 hole is located at basic 30 and 20 from datums A and B, with a position tolerance of Ø0.2. The zone is a cylinder around the true position, not a square, and it holds the hole\'s axis, not the hole\'s edge. Move the hole and compare its axis with an old ±0.1 square zone.',
   fcf: ['⌖', 'Ø0.2', 'A', 'B'], tol: .2, mmc: null,
   meas: [{id: 'H1', x: 30.06, y: 19.93, size: 10.05}, {id: 'H2', x: 30.09, y: 20.08, size: 10.05}, {id: 'H3', x: 29.95, y: 20.00, size: 10.05}, {id: 'H4', x: 30.00, y: 20.10, size: 10.05}]});
 LIB.push({id: 'posm', level: 3, title: 'Position at MMC, bonus', type: 'pos',
@@ -1151,6 +1153,56 @@ function chainCheck(el, p) {
    Level 3: position (RFS and MMC with bonus)
    ====================================================================== */
 const posState = {};
+/* 3D view of a plate with one hole, in plain SVG. k = 0 is the tilted view and k = 1 looks straight down the hole.
+   Model: x right, y away, z up, top face at z = 0. e is how many times position and size changes are enlarged. */
+const PL = {w: 60, d: 40, t: 16, x: 30, y: 20};
+function proj3(k) { const a = .5 * (1 - k), el = .6 + (Math.PI / 2 - .6) * k, ca = Math.cos(a), sa = Math.sin(a), se = Math.sin(el), ce = Math.cos(el);
+  const P = (x, y, z = 0) => { x -= PL.x; y -= PL.y; return [x * ca - y * sa, (x * sa + y * ca) * se + z * ce]; };
+  P.inv = (u, v) => { const w = v / se; return [PL.x + u * ca + w * sa, PL.y - u * sa + w * ca]; }; P.ce = ce; return P; }
+const ring = (P, x, y, rr, z) => Array.from({length: 64}, (_, i) => P(x + rr * Math.cos(i * Math.PI / 32), y + rr * Math.sin(i * Math.PI / 32), z));
+/* silhouette of an upright cylinder: lower half of the bottom ring, upper half of the top ring */
+function tube(F, P, x, y, rr, z0, z1, fill, col, op, dash = '') {
+  const c0 = P(x, y, z0), c1 = P(x, y, z1), se = Math.sqrt(1 - P.ce * P.ce), arc = (c, a, b) => Array.from({length: 33}, (_, i) => { const t = a + (b - a) * i / 32; return [c[0] + rr * Math.cos(t), c[1] + rr * se * Math.sin(t)]; });
+  F.poly([...arc(c0, Math.PI, 2 * Math.PI), ...arc(c1, 0, Math.PI)], fill, col, 1.6, `fill-opacity="${op}" ${dash}`);
+  F.poly(ring(P, x, y, rr, z1), fill, col, 1.6, `fill-opacity="${op}" ${dash}`);
+}
+function plate3(F, P, k, hx, hy, hr, id) {
+  const path = pts => 'M' + pts.map(q => F.X(q[0]) + ' ' + F.Y(q[1])).join('L') + 'Z', {w, d, t} = PL, side = 'light-dark(#aeb6c0,#39444f)', side2 = 'light-dark(#c3cad2,#46525f)', top = 'light-dark(#e3e7ec,#5a6673)';
+  if (k < .999) { F.poly([P(0, 0), P(w, 0), P(w, 0, -t), P(0, 0, -t)], side2, C.gray, 1.4); F.poly([P(0, 0), P(0, d), P(0, d, -t), P(0, 0, -t)], side, C.gray, 1.4); }
+  const H = ring(P, hx, hy, hr, 0);
+  F.o.push(`<path d="${path([P(0, 0), P(w, 0), P(w, d), P(0, d)])}${path(H)}" fill="${top}" fill-rule="evenodd" stroke="none"/>`);
+  F.poly([P(0, 0), P(w, 0), P(w, d), P(0, d)], 'none', C.gray, 1.4);
+  F.o.push(`<clipPath id="${id}"><path d="${path(H)}"/></clipPath><g clip-path="url(#${id})"><path d="${path(H)}" fill="${side}"/><path d="${path(ring(P, hx, hy, hr, -t))}" fill="light-dark(#fbfcfe,#101b29)" stroke="${C.gray}" stroke-width="1.2"/></g>`);
+  F.poly(H, 'none', C.ink, 2);
+}
+const E3 = 30;
+function posFig3(p, st, k) {
+  const P = proj3(k), F = frame(-42, 39, -36, 22, 480), allow = posAllow(p, st.size), dev = posDev(st), good = r2(dev) <= r2(allow), t = PL.t;
+  const hx = PL.x + E3 * (st.x - 30), hy = PL.y + E3 * (st.y - 20), hr = 5 + E3 * (st.size - (p.mmc || st.size)) / 2, zr = allow / 2 * E3, L = (a, b, c, w, x = '') => F.line(...a, ...b, c, w, x);
+  plate3(F, P, k, hx, hy, hr, 'c3p');
+  // datum faces and basic dimensions
+  L(P(0, 0), P(0, PL.d), C.teal, 4); L(P(0, 0), P(PL.w, 0), C.teal, 4);
+  const box = (q, tx, c) => F.o.push(`<rect x="${F.X(q[0]) - 14}" y="${F.Y(q[1]) - 11}" width="28" height="22" fill="var(--card)" stroke="${c}" stroke-width="1.5"/><text x="${F.X(q[0])}" y="${F.Y(q[1]) + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="${c}">${tx}</text>`);
+  L(P(0, 20), P(30, 20), C.navy, 1.2, 'style="stroke:var(--navy)"'); L(P(30, 0), P(30, 20), C.navy, 1.2, 'style="stroke:var(--navy)"');
+  box(P(11, 20), '30', 'var(--navy)'); box(P(30, 5), '20', 'var(--navy)');
+  const da = P(0, 32), db = P(52, 0); L(da, [da[0] - 5, da[1] + 2], C.teal, 1.3); box([da[0] - 6, da[1] + 2.4], 'A', 'var(--teal)'); L(db, [db[0] + 1, db[1] - 5 - 12 * P.ce], C.teal, 1.3); box([db[0] + 1, db[1] - 6 - 12 * P.ce], 'B', 'var(--teal)');
+  // where the hole would be at true position, then the zone and the hole's own axis
+  F.poly(ring(P, 30, 20, hr, 0), 'none', C.gray, 1.4, 'stroke-dasharray="5 4"');
+  if (zr > 0) tube(F, P, 30, 20, zr, -t, 0, C.teal, 'var(--teal)', .22);
+  const col = good ? 'var(--grn)' : 'var(--red)', a1 = P(hx, hy, 13), a0 = P(hx, hy, 0), a2 = P(hx, hy, -t), a3 = P(hx, hy, -t - 6);
+  if (k < .999) { L(a1, a0, col, 3); L(a0, a2, col, 3, 'stroke-dasharray="7 4"'); L(a2, a3, col, 3); }
+  F.o.push(`<circle cx="${F.X(a0[0])}" cy="${F.Y(a0[1])}" r="5" fill="${col}" stroke="#fff" stroke-width="1.6"/>`);
+  if (k < .3) F.text(a1[0], a1[1] + 1.4, 'hole axis', col, 14, 'middle', 700, true);
+  const zb = P(30, 20, -t), se = Math.sqrt(1 - P.ce * P.ce); L([-zr * .5, zb[1] - zr * .87 * se], [-9, -32.4], C.teal, 1.4, 'style="stroke:var(--teal)"'); F.text(-9.5, -34.6, 'zone for the axis', 'var(--teal)', 14, 'middle', 700);
+  F.o.push(`<polygon class="hit3" points="${ring(P, hx, hy, hr, 0).map(q => F.X(q[0]) + ',' + F.Y(q[1])).join(' ')}" fill="#fff" fill-opacity="0"/>`);
+  F.P = P; F.h = [hx, hy, hr]; return F;
+}
+/* tilt between the two views; without motion it jumps */
+function tilt(st, btn, draw) {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lab = () => { btn.textContent = st.top ? 'Back to 3D' : 'Look straight down the hole'; };
+  st.k = st.top ? 1 : 0; lab();
+  btn.addEventListener('click', () => { st.top = !st.top; lab(); const a = st.k, b = st.top ? 1 : 0, t0 = performance.now(), go = now => { if (!btn.isConnected) return; const u = RM ? 1 : Math.min(1, (now - t0) / 900); st.k = a + (b - a) * u * u * (3 - 2 * u); draw(); if (u < 1 && b === (st.top ? 1 : 0)) requestAnimationFrame(go); }; go(t0); });
+}
 function posDev(m) { return 2 * Math.hypot(m.x - 30, m.y - 20); }
 function posAllow(p, size) { return p.mmc == null ? p.tol : p.tol + Math.max(0, size - p.mmc); }
 function posFig(p, st) {
@@ -1165,7 +1217,8 @@ function posFig(p, st) {
   F.line(0, 0, dx, dy, good ? C.grn : C.red, 2); F.line(dx, 0, dx, dy, C.org, 1, 'stroke-dasharray="3 3"'); F.line(0, 0, dx, 0, C.org, 1, 'stroke-dasharray="3 3"');
   F.o.push(`<circle id="hc" cx="${F.X(dx)}" cy="${F.Y(dy)}" r="9" fill="${good ? C.grn : C.red}" stroke="#fff" stroke-width="2" style="cursor:grab"/>`);
   F.text(.1, -.1 - .025, 'old ±0.1 square', C.gray, 12, 'end', 500);
-  F.text(0, allow / 2 + .012, `Ø${allow.toFixed(2)} zone`, C.teal, 13, 'middle', 700, true);
+  F.text(0, allow / 2 + .012, `Ø${allow.toFixed(2)} zone for the axis`, 'var(--teal)', 13, 'middle', 700, true);
+  F.text(dx + (dx > .1 ? -.018 : .018), dy - .006 + (Math.abs(dy) < .012 ? .02 : 0), 'hole axis', good ? 'var(--grn)' : 'var(--red)', 13, dx > .1 ? 'end' : 'start', 700, true);
   F.text(-R + .005, -R + .01, 'scale: one grid square = 0.05', C.gray, 12, 'start', 400);
   return F;
 }
@@ -1183,20 +1236,26 @@ function dragOn(host, getF, pick, move) {
   host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
 }
 
+let spinN = 0;
 function posUI(el, p) {
   if (tab === 'check') return posCheck(el, p);
   const st = posState[p.id] || (posState[p.id] = {x: 30.06, y: 20.07, size: p.mmc == null ? 10.05 : 10.05});
-  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg" style="touch-action:none"></div>
-      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>position zone, centered on true position</span><span><i class="sw" style="background:var(--gray)"></i>±0.1 square for comparison</span></div></div>
-    <div class="ctl"><div class="res" id="rs"></div>
+  el.innerHTML = `<div class="two"><div><p class="vh"><b>The part.</b> <span>The whole hole moves. ${p.mmc != null ? 'The zone can grow, but it stays put.' : 'The zone stays put.'}</span></p><div class="fig" id="f3"></div>
+        <div class="btns" style="margin-top:8px"><button class="btn" id="tl"></button><button class="btn" id="tz">Move the axis around the zone edge</button></div>
+        <div class="legend"><span>Movement${p.mmc != null ? ' and size change' : ''} drawn ${E3}× actual</span><span>dashed ring: the hole at true position</span></div></div>
+      <div><p class="vh"><b>Zoomed in on the axis.</b> <span>The same zone, looking straight down.</span></p><div class="fig" id="fg" style="touch-action:none"></div>
+        <div class="legend"><span>The edge of the Ø10 hole is far outside this view, which is only 0.4 wide.</span><span><i class="sw" style="background:var(--gray)"></i>±0.1 square for comparison</span></div></div></div>
+    <div class="note" style="margin:14px 0"><b>The circle is not the hole.</b> The zone is an imaginary cylinder, as long as the hole is deep, fixed at true position. It limits where the hole's <b>axis</b> may be. It says nothing about how big or how round the hole is. The size tolerance controls those.</div>
+    <div class="two"><div class="ctl"><div class="res" id="rs"></div>
       <div class="row"><div class="hd"><b>Hole center X (basic 30)</b><span class="v" id="vx"></span></div><input type="range" id="sx" min="29.8" max="30.2" step="0.005" value="${st.x}" aria-label="Hole center X"></div>
       <div class="row"><div class="hd"><b>Hole center Y (basic 20)</b><span class="v" id="vy"></span></div><input type="range" id="sy" min="19.8" max="20.2" step="0.005" value="${st.y}" aria-label="Hole center Y"></div>
-      ${p.mmc != null ? `<div class="row"><div class="hd"><b>Actual hole size</b><span class="v" id="vs"></span></div><input type="range" id="ss" min="${p.mmc}" max="${p.lmc}" step="0.01" value="${st.size}" aria-label="Actual hole size"><small>MMC <span class="sym">M</span> ${p.mmc.toFixed(2)}, LMC <span class="sym">L</span> ${p.lmc.toFixed(2)}. Bonus = actual size − MMC.</small></div>` : ''}
-      <div class="note"><b>The circle formula.</b> The hole is off by X and Y at once, so its distance from true position is √(ΔX² + ΔY²). A position tolerance is a diameter, so the position error is twice that: 2√(ΔX² + ΔY²). Drag the dot, or use the sliders.</div>
+      ${p.mmc != null ? `<div class="row"><div class="hd"><b>Actual hole size</b><span class="v" id="vs"></span></div><input type="range" id="ss" min="${p.mmc}" max="${p.lmc}" step="0.01" value="${st.size}" aria-label="Actual hole size"><small>MMC <span class="sym">M</span> ${p.mmc.toFixed(2)}, LMC <span class="sym">L</span> ${p.lmc.toFixed(2)}. Bonus = actual size − MMC.</small></div>` : ''}</div><div class="ctl">
+      <div class="note"><b>The circle formula.</b> The hole is off by X and Y at once, so its distance from true position is √(ΔX² + ΔY²). A position tolerance is a diameter, so the position error is twice that: 2√(ΔX² + ΔY²). Drag the hole or the dot, or use the sliders.</div>
       <div class="note">Try X = 30.09 and Y = 20.09. Each direction is within ±0.1, so it passes the square. But it sits 0.25 across on diameter, outside a Ø0.2 circle. The square's corners hide a 0.28 diameter. The round zone treats every direction the same.</div></div></div>`;
-  let lastF = null;
+  let lastF = null, F3 = null, spin = 0;
+  const draw3 = () => { F3 = posFig3(p, st, st.k); el.querySelector('#f3').innerHTML = F3.svg('Plate with a hole, its axis, and the position zone as a cylinder at true position'); };
   const upd = () => {
-    const F = posFig(p, st), fg = document.getElementById('fg'); fg.innerHTML = F.svg('Position tolerance zone with the hole center');
+    draw3(); const F = posFig(p, st), fg = document.getElementById('fg'); fg.innerHTML = F.svg('Position zone seen along the hole, with the hole axis as a dot');
     const dx = st.x - 30, dy = st.y - 20, dev = posDev(st), allow = posAllow(p, st.size), good = r2(dev) <= r2(allow);
     document.getElementById('rs').innerHTML = `<div><div class="k">ΔX, ΔY</div><div class="n" style="font-size:18px">${sg(dx, 3)}, ${sg(dy, 3)}</div></div>
       <div style="border-color:${good ? 'var(--grn)' : 'var(--red)'}"><div class="k">Position error 2√(ΔX²+ΔY²)</div><div class="n" style="color:${good ? 'var(--grn)' : 'var(--red)'}">Ø${dev.toFixed(3)}</div><div class="k">${good ? 'inside the zone' : 'outside the zone'}</div></div>
@@ -1207,9 +1266,18 @@ function posUI(el, p) {
   };
   dragOn(el.querySelector('#fg'), () => lastF, (x, y, rr) => Math.hypot(x - lastF.X(st.x - 30), y - lastF.Y(st.y - 20)) <= rr ? 0 : null,
     (h, x, y) => { st.x = Math.min(30.2, Math.max(29.8, Math.round((30 + x / lastF.s - .2) * 1000) / 1000)); st.y = Math.min(20.2, Math.max(19.8, Math.round((20 + .2 - y / lastF.s) * 1000) / 1000));
-      el.querySelector('#sx').value = st.x; el.querySelector('#sy').value = st.y; upd(); });
-  el.querySelector('#sx').addEventListener('input', e => { st.x = +e.target.value; upd(); });
-  el.querySelector('#sy').addEventListener('input', e => { st.y = +e.target.value; upd(); });
+      spin = 0; sync(); });
+  const lim = (v, c) => Math.min(c + .2, Math.max(c - .2, Math.round(v * 1000) / 1000)), sync = () => { el.querySelector('#sx').value = st.x; el.querySelector('#sy').value = st.y; upd(); };
+  /* drag the hole in 3D: it moves by the drag, scaled back from the enlarged drawing */
+  let g = null; const h3 = el.querySelector('#f3'), at = e => { const b = h3.querySelector('svg').getBoundingClientRect(), z = F3.W / b.width / F3.s; return F3.P.inv((e.clientX - b.left) * z - 42, 22 - (e.clientY - b.top) * z); };
+  h3.addEventListener('pointerdown', e => { if (!e.target.closest('.hit3')) return; e.preventDefault(); spin = 0; const q = at(e); g = {id: e.pointerId, q, x: st.x, y: st.y}; try { h3.setPointerCapture(e.pointerId); } catch (er) {} });
+  h3.addEventListener('pointermove', e => { if (!g || e.pointerId !== g.id) return; const q = at(e); st.x = lim(g.x + (q[0] - g.q[0]) / E3, 30); st.y = lim(g.y + (q[1] - g.q[1]) / E3, 20); sync(); });
+  for (const n of ['pointerup', 'pointercancel']) h3.addEventListener(n, () => { g = null; });
+  tilt(st, el.querySelector('#tl'), draw3);
+  el.querySelector('#tz').addEventListener('click', () => { const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, me = ++spinN, t0 = performance.now(); spin = me;
+    const go = now => { if (spin !== me || !h3.isConnected) return; const u = RM ? 1 : Math.min(1, (now - t0) / 6000), a = Math.PI / 4 + 2 * Math.PI * u, rr = posAllow(p, st.size) / 2 - 1e-4; st.x = 30 + rr * Math.cos(a); st.y = 20 + rr * Math.sin(a); sync(); if (u < 1) requestAnimationFrame(go); }; go(t0); });
+  el.querySelector('#sx').addEventListener('input', e => { spin = 0; st.x = +e.target.value; upd(); });
+  el.querySelector('#sy').addEventListener('input', e => { spin = 0; st.y = +e.target.value; upd(); });
   if (p.mmc != null) el.querySelector('#ss').addEventListener('input', e => { st.size = +e.target.value; upd(); });
   upd();
 }
@@ -1219,7 +1287,7 @@ function posCheck(el, p) {
     <p>The CMM reports each hole's measured center${bon ? ' and size' : ''}. True position is X 30, Y 20. For each hole, work out the position error 2√(ΔX² + ΔY²)${bon ? ', the bonus, the tolerance allowed,' : ''} and whether it passes. Round to three decimals.</p>
     <table class="stack"><thead><tr><th>Hole</th><th>Measured X, Y${bon ? ', size' : ''}</th><th>Position error Ø</th>${bon ? '<th>Bonus</th><th>Allowed Ø</th>' : ''}<th>Pass?</th></tr></thead><tbody>
     ${p.meas.map(m => `<tr><td>${m.id}</td><td>${m.x.toFixed(2)}, ${m.y.toFixed(2)}${bon ? ', Ø' + m.size.toFixed(2) : ''}</td><td><input type="text" inputmode="decimal" id="pe-${m.id}" aria-label="${m.id}: position error, diameter"></td>${bon ? `<td><input type="text" inputmode="decimal" id="bo-${m.id}" aria-label="${m.id}: bonus"></td><td><input type="text" inputmode="decimal" id="al-${m.id}" aria-label="${m.id}: allowed diameter"></td>` : ''}<td><select id="pf-${m.id}" aria-label="${m.id}: pass or fail"><option value="">Choose</option><option>pass</option><option>fail</option></select></td></tr>`).join('')}
-    </tbody></table>${p.mmc == null ? '<p>Then: which of these holes would have passed an old ±0.1 square zone but fail the Ø0.2 circle? <select id="sq" aria-label="Hole that passes the square but fails the circle"><option value="">Choose</option>' + p.meas.map(m => `<option>${m.id}</option>`).join('') + '<option>none</option></select></p>' : ''}</div>
+    </tbody></table>${p.mmc == null ? '<p>Then: which of these holes would have passed an old ±0.1 square zone but fail the Ø0.2 circle? <select id="sq" aria-label="Hole that passes the square but fails the circle"><option value="">Choose</option>' + p.meas.map(m => `<option>${m.id}</option>`).join('') + '<option>none</option></select></p><p>What must stay inside the Ø0.2 circle? <select id="wz" aria-label="What must stay inside the circle"><option value="">Choose</option><option>the hole\'s axis</option><option>the hole\'s edge</option><option>the whole hole</option></select></p>' : ''}</div>
     <div class="btns"><button class="btn pri" id="go">Check answers</button><span class="score" id="sc" aria-live="polite"></span></div></div>`;
   el.querySelector('#go').addEventListener('click', () => {
     let n = 0, ok = 0; const T = (g, i, h) => { n++; if (mark(i, g, h)) ok++; };
@@ -1231,7 +1299,8 @@ function posCheck(el, p) {
         T(num(a.value) !== null && Math.abs(num(a.value) - allow) < 1e-3, a, 'Allowed is the frame value 0.1 plus the bonus.'); }
       const s = el.querySelector('#pf-' + m.id); T(s.value === (r2(dev) <= r2(allow) ? 'pass' : 'fail'), s, 'Compare the position error with the allowed diameter.');
     }
-    if (p.mmc == null) { const q = el.querySelector('#sq'); const want = p.meas.filter(m => Math.abs(m.x - 30) <= .1 + 1e-9 && Math.abs(m.y - 20) <= .1 + 1e-9 && posDev(m) > p.tol + 1e-9).map(m => m.id)[0] || 'none'; T(q.value === want, q, 'Inside the square means both |ΔX| and |ΔY| are at most 0.1.'); }
+    if (p.mmc == null) { const q = el.querySelector('#sq'); const want = p.meas.filter(m => Math.abs(m.x - 30) <= .1 + 1e-9 && Math.abs(m.y - 20) <= .1 + 1e-9 && posDev(m) > p.tol + 1e-9).map(m => m.id)[0] || 'none'; T(q.value === want, q, 'Inside the square means both |ΔX| and |ΔY| are at most 0.1.');
+      const z = el.querySelector('#wz'); T(z.value === 'the hole\'s axis', z, 'A Ø10 hole cannot fit inside a Ø0.2 circle. Which part of the hole does position locate?'); }
     el.querySelector('#sc').textContent = `${ok} of ${n} correct.` + (ok === n ? ' Done. Nice work.' : '');
     if (ok === n) { done[p.id] = 1; save(); nav(); }
   });
@@ -1264,12 +1333,21 @@ function vcUI(el, p) {
     });
     return;
   }
-  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg"></div><div class="legend"><span><i class="sw" style="background:var(--gray)"></i>hole</span><span><i class="sw" style="background:var(--blue)"></i>pin</span><span><i class="sw" style="background:var(--teal)"></i>virtual condition boundary</span></div></div>
+  el.innerHTML = `<div class="two"><div><p class="vh"><b>The parts.</b> <span>Hole and pin pushed to opposite sides.</span></p><div class="fig" id="f3"></div><div class="btns" style="margin-top:8px"><button class="btn" id="tl"></button></div></div>
+      <div><p class="vh"><b>Looking straight down the pin.</b> <span>Sizes and movement drawn 8×.</span></p><div class="fig" id="fg"></div><div class="legend"><span><i class="sw" style="background:var(--gray)"></i>hole</span><span><i class="sw" style="background:var(--blue)"></i>pin</span><span><i class="sw" style="background:var(--teal)"></i>virtual condition boundary</span></div></div></div>
+    <div class="note" style="margin:14px 0"><b>The dashed boundary is not an edge on either part.</b> It is an imaginary cylinder fixed at true position. Within tolerance, the hole can move, but its wall never comes inside the cylinder. The pin can move, but it never reaches outside.</div>
     <div class="ctl"><div class="res" id="rs"></div>
       <div class="row"><div class="hd"><b>Hole size, Ø10.0 +0.2/0</b><span class="v" id="v1"></span></div><input type="range" id="s1" min="${p.hole.lo}" max="${p.hole.hi}" step="0.01" value="${st.hs}" aria-label="Hole size"></div>
       <div class="row"><div class="hd"><b>Pin size, Ø9.8 0/−0.1</b><span class="v" id="v2"></span></div><input type="range" id="s2" min="${p.pin.lo}" max="${p.pin.hi}" step="0.01" value="${st.ps}" aria-label="Pin size"></div>
       <div class="note">The hole at MMC, Ø10.0, can sit anywhere in its Ø0.1 zone, so the space that is always clear is Ø10.0 − 0.1 = Ø9.9. The pin at MMC, Ø9.8, can wander Ø0.1 too, so the space it can ever need is Ø9.8 + 0.1 = Ø9.9. Those two boundaries are the virtual conditions. When either part is made away from MMC, the bonus keeps the boundary the same.</div></div></div>`;
-  const upd = () => {
+  const draw3 = () => { const P = proj3(st.k), F = frame(-39, 39, -33, 25, 480), m = 8, q = 1.9, hz = p.hole.tol + st.hs - p.hole.lo, pz = p.pin.tol + p.pin.hi - st.ps, hx = 30 + hz / 2 * m * q, pn = 30 - pz / 2 * m * q, R = v => (4.95 + (v - hvc) * m / 2) * q;
+    plate3(F, P, st.k, hx, 20, R(st.hs), 'c3v');
+    if (st.k < .999) { F.o.push('<g clip-path="url(#c3v)">'); tube(F, P, pn, 20, R(st.ps), -PL.t, 0, 'var(--yf)', C.blue, 1); F.o.push('</g>'); }
+    tube(F, P, pn, 20, R(st.ps), 0, 9, 'var(--yf)', C.blue, 1); tube(F, P, 30, 20, R(hvc), -PL.t, 9, C.teal, 'var(--teal)', .08, 'stroke-dasharray="6 4"');
+    F.text(-38, 22, 'pin', 'light-dark(#1f5fbf,#8db8f2)', 14, 'start'); F.line(-33, 22, ...P(pn - R(st.ps) * .5, 20, 9), C.blue, 1.2); F.text(38, 22, 'hole', 'var(--mute)', 14, 'end'); F.line(33, 21, ...P(hx + R(st.hs) * .87, 20 + R(st.hs) * .5), C.gray, 1.2);
+    el.querySelector('#f3').innerHTML = F.svg('Pin standing in the hole of a plate, inside the virtual condition cylinder'); };
+  tilt(st, el.querySelector('#tl'), draw3);
+  const upd = () => { draw3();
     const F = frame(-8.3, 8.3, -8.9, 7.9, 420), s = F.s, c = F.X(0);
     const hb = st.hs - p.hole.lo, pb = p.pin.hi - st.ps, hz = p.hole.tol + hb, pz = p.pin.tol + pb;
     const hoff = hz / 2, poff = -pz / 2, mag = 8;
