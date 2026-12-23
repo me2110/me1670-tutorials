@@ -241,8 +241,8 @@ function slofRead(v) {
 const slofTxt = R => [[r2(R.smin) === r2(R.smax) ? R.smin.toFixed(2) : `${R.smin.toFixed(2)} to ${R.smax.toFixed(2)}`, 'limits 19.90 to 20.10'], [`${R.pos.toFixed(2)} zone`, '0.20 allowed, from A and B'], [`${R.perp.toFixed(2)} zone`, '0.10 allowed, square to A'], [`${R.flat.toFixed(2)} zone`, '0.05 allowed, no datum']];
 const SB = [
   ['q', 0, 'One slot, four questions', 8, 'A feature like this slot has to answer four questions: how big it is, where it is, which way it faces, and what shape it is. Those are <b>size, location, orientation and form</b>.'],
-  ['dat', 0, 'Set the datums', 7, 'A coordinate measuring machine (CMM) touches the part with a ruby ball and records a point at each touch. Touches on the granite table set <b>datum A</b>, the plane the part sits on. Touches on the left face set <b>datum B</b>.'],
-  ['hit', 0, 'Probe the slot', 10, 'The probe touches both walls at five heights. Together with the datums, these ten points answer all four questions.'],
+  ['dat', 0, 'Set the datums', 7, 'A coordinate measuring machine (CMM) touches the part with small ruby balls and records a point at each touch. Touches on the granite table set <b>datum A</b>, the plane the part sits on. Touches on the left face set <b>datum B</b>.'],
+  ['hit', 0, 'Probe the slot', 12, 'This is a star stylus, with a ball on each side arm. The arms reach the walls while the shank stays clear, even where a wall leans over it. It touches both walls at five heights. Together with the datums, these ten points answer all four questions.'],
   ['sv', 1, 'Size varies', 5, 'The slot gets wider and narrower. Nothing else changes. It stays centered, square to datum A, and its walls stay flat.'],
   ['sc', 1, 'Check the size', 6, '<b>Size</b> is the distance between opposed points, wall to wall. All five readings are 20.04, between the limits of 19.90 and 20.10. Size needs no datum, so calipers can check it.'],
   ['lv', 2, 'Location varies', 5, 'The slot keeps its size and slides left and right. Calipers across the slot read the same number every time.'],
@@ -254,13 +254,16 @@ const SB = [
   ['all', 0, 'Same ten points, four answers', 13, 'A real slot has all four errors at once. Calipers pass this one at 20.02 to 20.04. But it leans, so only 19.86 is open straight down, and a square 19.90 key jams partway. Size alone did not protect the fit.'],
   ['cov', 0, 'What this lab covers', 6, 'The stack-ups in this lab add up <b>size and location</b>. They assume every feature stands square to its datums. Orientation and form are not in the stack-ups yet. Rule #1 shows how size limits form, and Level 3 checks one wall for perpendicularity and one surface for flatness.']];
 const sEase = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u), sSeg = (u, a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
+/* star stylus: ball radius, hub to arm ball, hub down to the bottom ball. The arms reach under a
+   leaning wall, so the shank never touches it. Positions are the hub's; hit is the ball that touches: l, r or b */
+const PR = 1.3, PA = 5.2, PB = 1.3;
 /* probe path: waypoints [x, y, hit], constant speed with a short dwell at each touch */
 function probeAt(W, u) {
   const c = [0]; for (let i = 1; i < W.length; i++) c.push(c[i - 1] + Math.hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1]) + (W[i][2] ? 6 : 0));
   const t = u * c[c.length - 1]; let n = W[0][2] ? 1 : 0;
   for (let i = 1; i < W.length; i++) { const mv = c[i] - (W[i][2] ? 6 : 0);
     if (t < mv) { const k = (t - c[i - 1]) / (mv - c[i - 1]); return {x: W[i - 1][0] + k * (W[i][0] - W[i - 1][0]), y: W[i - 1][1] + k * (W[i][1] - W[i - 1][1]), n}; }
-    if (W[i][2]) n++; if (t <= c[i]) return {x: W[i][0], y: W[i][1], n, touch: 1}; }
+    if (W[i][2]) n++; if (t <= c[i]) return {x: W[i][0], y: W[i][1], n, touch: W[i][2]}; }
   const e = W[W.length - 1]; return {x: e[0], y: e[1], n};
 }
 const SCAM = {m: [-48, 128, -20, 108], c: [6, 74, 8, 57.45], b: [-20, 90, -18, 62], r: [27, 74.3, 14, 48.4]};
@@ -298,15 +301,19 @@ function slofDraw(d, label) {
     F.poly([[x - 10, 89], [x + 10, 89], [x + 10, 105], [x - 10, 105]], 'light-dark(#c9d3de,#3a4c63)', edge, 1.4);
     F.poly([[x - 3, y + 32], [x + 3, y + 32], [x + 3, y + 42], [x - 3, y + 42]], 'light-dark(#4a5563,#9aa7b6)', 'none', 0);
     F.line(x, y + 1, x, y + 32, 'light-dark(#6b7079,#b8c2ce)', 2.4);
-    o.push(`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="${(1.6 * s).toFixed(1)}" fill="#B3143C" stroke="${p.touch ? C.org : 'none'}" stroke-width="3"/>`); }
+    F.line(x - PA, y, x + PA, y, 'light-dark(#6b7079,#b8c2ce)', 2.4);
+    for (const [k, bx, by] of [['b', x, y - PB], ['l', x - PA, y], ['r', x + PA, y]]) { if (k === 'l') F.rect(x - .9, y - .8, x + .9, y + 1.4, 'light-dark(#4a5563,#9aa7b6)', 1);
+      o.push(`<circle class="ball" cx="${F.X(bx)}" cy="${F.Y(by)}" r="${(PR * s).toFixed(1)}" fill="#B3143C" stroke="${p.touch === k ? C.org : 'none'}" stroke-width="3"/>`); } }
   return F.svg(label);
 }
 function slofScene(id, u) {
   const P0 = {s: 0, l: 0, o: 0, b: 0}, REAL = {s: .04, l: .01, o: .18, b: .02}, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
   const w = Math.sin(2 * Math.PI * u), M = SCAM, d = {v: {...P0}, cam: M.c, act: -1, read: 0};
-  const slot = v => { const W = [[40, 51]]; for (const q of SHT.slice().reverse()) W.push([40, py(q)], [px(v, q, -1) + 1.6, py(q), 1], [px(v, q, 1) - 1.6, py(q), 1]); W.push([40, py(.1)], [40, 51]); return W; };
+  const slot = v => { const mid = q => (px(v, q, -1) + px(v, q, 1)) / 2, W = [[40, 51], [mid(1), 51]], Q = SHT.slice().reverse();
+    for (const q of Q) W.push([mid(q), py(q)], [px(v, q, -1) + PR + PA, py(q), 'l'], [px(v, q, 1) - PR - PA, py(q), 'r'], [mid(q), py(q)]);
+    for (const q of SHT.slice(1)) W.push([mid(q), py(q)]); W.push([mid(1), 51], [40, 51]); return W; };
   if (id === 'q') { const k = Math.min(3, Math.floor(u * 4)), t = u * 4 - k, a = u >= 1 ? 0 : Math.sin(2 * Math.PI * t); d.ghost = 1; d.act = u >= 1 ? 4 : k; if (k === 0) d.v.s = .1 * a; if (k === 1) d.v.l = .15 * a; if (k === 2) d.v.o = .25 * a; if (k === 3) d.v.b = .1 * Math.abs(a); }
-  if (id === 'dat') { d.cam = M.m; const W = [[40, 51], [-22, 51], [-22, 1.6, 1], [-22, 6], [-12, 6], [-12, 1.6, 1], [-12, 34], [-1.6, 34, 1], [-6, 34], [-6, 12], [-1.6, 12, 1], [-8, 12], [-8, 51]]; d.probe = probeAt(W, Math.min(1, u / .94)); d.dat = d.probe.n; d.AB = u > .92; }
+  if (id === 'dat') { d.cam = M.m; const W = [[40, 51], [-22, 51], [-22, PR + PB, 'b'], [-22, 6], [-12, 6], [-12, PR + PB, 'b'], [-12, 34], [-PR - PA, 34, 'r'], [-11, 34], [-11, 12], [-PR - PA, 12, 'r'], [-12, 12], [-12, 51]]; d.probe = probeAt(W, Math.min(1, u / .94)); d.dat = d.probe.n; d.AB = u > .92; }
   if (id === 'hit') { d.v = REAL; d.cam = mix(M.m, [-26, 106, -14, 82], sEase(sSeg(u, 0, .12))); d.dat = 4; d.AB = 1; d.probe = probeAt(slot(REAL), sSeg(u, .08, .97)); d.pts = d.probe.n; }
   if (id === 'sv') { d.v.s = .1 * w; d.ghost = 1; d.act = 0; d.dims = 5; }
   if (id === 'sc') { d.v.s = .04; d.pts = 10; d.act = 0; d.dims = u < .1 ? 0 : Math.min(5, 1 + Math.floor((u - .1) / .14)); d.read = u > .75 ? 1 : 0; }
