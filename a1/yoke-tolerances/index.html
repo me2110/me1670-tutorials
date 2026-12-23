@@ -123,6 +123,7 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:4px 4px 8px}
 .below section{padding:4px 0}
 .below h2{font-size:15px;font-weight:650;margin:0 0 8px}
+.stdsec{grid-column:1/-1}.stdsec p{margin:0 0 4px;font-size:14px;color:var(--ink2)}
 .below .try{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:12px}
 #sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px}
 .below>.note{grid-column:1/-1;margin:0}
@@ -146,11 +147,12 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .try input{width:100%;accent-color:#7B3FBF;height:28px}
 .note{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 @media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}.lb.eq{left:8px!important;top:auto!important;bottom:8px;white-space:normal;max-width:calc(100% - 16px);font-size:12.5px;padding:4px 8px}.lb.eq.q{width:auto}.lb.inl{font-size:11px;white-space:normal;width:30vw;line-height:1.2}}
-@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}}
+@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.prog{flex-wrap:wrap}.prog button{flex:1 0 30px}.lb.inl .sub{display:none}.lb.inl:has(.sub){margin-top:-9px}.strip{gap:2px}.strip button{padding:0 7px}.step{padding:0 2px}}
 </style>
   <div class="below">
     <section><h2 id="rulesh">Design rules</h2><ul class="rules" id="rules"></ul></section>
     <section><h2>Key ideas</h2><ul class="ideas" id="ideas"></ul></section>
+    <section class="stdsec"><h2>Read it in the standard</h2><p>ASME Y14.5-2018. Ask your instructor for a paper copy.</p><ul class="ideas" id="std"></ul></section>
     <section class="try" id="try" hidden><h2>Try it</h2>
       <div id="sl"></div><div class="tryres" id="tryres" aria-live="polite"></div>
       <p class="note">Sliders take over from the animation. Replay to hand control back.</p>
@@ -284,6 +286,30 @@ function datums(g){const q=g.q,Tf=g.Tf,s=[];
   return s.join('');}
 const P=pts=>pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
 function blockPts(g){const VF=20-20/Math.tan(50*Math.PI/180);return [[-20,g.top],[-VF,g.top-20],[VF,g.top-20],[20,g.top],[g.xR,g.top],[g.xR,g.stR],[g.flR,g.stR],[g.flR,g.sbR],[g.xR,g.sbR],[g.xR,g.yb],[20,g.yb],[VF,g.yb+20],[-VF,g.yb+20],[-20,g.yb],[g.xL,g.yb],[g.xL,g.sbL],[g.flL,g.sbL],[g.flL,g.stL],[g.xL,g.stL],[g.xL,g.top]];}
+/* Machining the left foot and leg corner, seen along the end mill. Local mm, origin at the theoretical sharp corner: the leg is
+   x < 0 (8.8 thick), the foot is y < 0 (7 long, 0.5 chamfer). The end mill is 20 / 3 mm in diameter (thickness / 3xD).
+   roll: finish pass down the leg and out along the foot. diag: relief through the corner. leg: relief shifted into the leg.
+   blk fades in the V-block at nominal, foot seated: 1.2 leg gap, 0.2 at the slot floor. */
+function millSvg(d,at){const m=d.mill,B={x:560,y:262,w:320,h:270},k=14.5,ox=B.x+9.6*k,oy=B.y+B.h-4.6*k,R=10/3,x=v=>(ox+v*k).toFixed(1),y=v=>(oy-v*k).toFixed(1),pt=a=>a.map(p=>x(p[0])+','+y(p[1])).join(' ');
+  const far=30,yoke=[[-8.8,far],[0,far],[0,0],[6.5,0],[7,-.5],[7,-far],[-8.8,-far]],fil=[[0,0],...Array.from({length:17},(_,i)=>{const t=(270-90*i/16)*Math.PI/180;return [R+R*Math.cos(t),R+R*Math.sin(t)];})];
+  const Q=[[R,17],[R,R],[13,R]],L1=17-R,L2=13-R,t=m.cut*(L1+L2),to=m.mode==='diag'?R/Math.SQRT2:0,c=m.mode==='roll'?(t<L1?[R,17-t]:[R+t-L1,R]):[R+(to-R)*m.cut,m.mode==='diag'?R+(to-R)*m.cut:R];
+  const s=[`<rect x="${(X(at[0])-9)}" y="${(Y(at[1])-13)}" width="22" height="20" fill="none" stroke="${C.op}" stroke-width="1.4" stroke-dasharray="4 3"/>`,
+    `<clipPath id="millc"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8"/></clipPath><clipPath id="millk"><polygon points="${pt([...yoke])}"/></clipPath><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8" fill="#fff"/><g clip-path="url(#millc)">`];
+  const way=(pts,w,col)=>`<polyline points="${pt(pts)}" fill="none" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(m.mode==='roll'){const o=6;s.push(`<polygon points="${pt([[0,far],[1.2,far],[1.2,o],...Array.from({length:13},(_,i)=>{const a=(180+90*i/12)*Math.PI/180;return [o+(o-1.2)*Math.cos(a),o+(o-1.2)*Math.sin(a)];}),[7,1.2],[7,0],[0,0]])}" fill="#E9D8B4"/>`);
+    s.push(way(t<L1?[Q[0],c]:[Q[0],Q[1],c],2*R*k,'#fff'));}
+  s.push(`<polygon points="${pt(yoke)}" fill="${C.yk}" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
+  if(m.mode!=='roll'&&m.cut<1)s.push(`<polygon points="${pt(fil)}" fill="${C.yk}" stroke="${C.yk}" stroke-width="2.4"/><polyline points="${pt(fil.slice(1))}" fill="none" stroke="${C.ykS}" stroke-width="2"/>`);
+  if(m.mode!=='roll'){const g=[[R,R],c];s.push(`<g clip-path="url(#millk)">${way(g,2*R*k+4,C.ykS)}</g>`+way(g,2*R*k,'#fff'));}
+  if(m.blk>0)s.push(`<g opacity="${m.blk.toFixed(2)}"><polygon points="${pt([[1.2,far],[far,far],[far,-far],[7.2,-far],[7.2,0],[1.2,0]])}" fill="${C.blk}" stroke="${C.blkS}" stroke-width="1.8"/><text x="${x(6.6)}" y="${y(8)}" text-anchor="middle" font-size="14" font-weight="600" fill="#3A424C">V-block</text></g>`);
+  if(m.mode==='roll'&&t>L1){s.push(`<polygon points="${pt(fil)}" fill="${C.red}" fill-opacity=".85"/>`);}
+  if(m.mode!=='roll'&&m.blk>0){const a=m.mode==='diag'?R*Math.SQRT2:1.2,col=m.mode==='diag'?C.red:C.grn;s.push(`<line x1="${x(a)}" y1="${y(0)}" x2="${x(6.5)}" y2="${y(0)}" stroke="${col}" stroke-width="6" opacity="${m.blk.toFixed(2)}"/>`);}
+  s.push(`<text x="${x(-4.4)}" y="${y(7.6)}" text-anchor="middle" font-size="14" font-weight="600" fill="${C.ykS}">leg</text><text x="${x(2)}" y="${y(-2.6)}" text-anchor="middle" font-size="14" font-weight="600" fill="${C.ykS}">foot</text>`);
+  if(m.blk<1){const [a,b]=[+x(c[0]),+y(c[1])],r=R*k,w=m.cut*14;let f='';for(let i=0;i<4;i++){const q=w+i*Math.PI/2;f+=`<path d="M${a} ${b}Q${(a+r*.6*Math.cos(q+.5)).toFixed(1)} ${(b+r*.6*Math.sin(q+.5)).toFixed(1)} ${(a+r*Math.cos(q)).toFixed(1)} ${(b+r*Math.sin(q)).toFixed(1)}" fill="none" stroke="#4A525C" stroke-width="2"/>`;}
+    s.push(`<g opacity="${(1-m.blk).toFixed(2)}"><circle cx="${a}" cy="${b}" r="${r.toFixed(1)}" fill="#AEB6BF" fill-opacity=".8" stroke="#4A525C" stroke-width="1.8"/>${f}</g>`);}
+  s.push(`</g><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="8" fill="none" stroke="${C.op}" stroke-width="1.6"/>`);
+  d.labels.push({sx:B.x+2,sy:B.y-20,t:'Left foot and leg <span class="sub" style="color:#5E6773;font-weight:400">viewed along the end mill</span>',k:'inl'});
+  return s.join('');}
 function ghostSvg(gs,ex){return gs.map(({v,ps,a})=>{const g=geo(v,ex,ps),q=g.q;
   return `<polygon points="${P(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.2" opacity="${(a*.55).toFixed(3)}"/><polygon points="${P(yokeProfile(q.G,q.g,q.f,q.S,q.c,0,q.arch??null).map(p=>g.Tf(p[0],p[1])))}" fill="${C.yk}" fill-opacity="${(a*.35).toFixed(3)}" stroke="${C.ykS}" stroke-width="1.4" opacity="${a.toFixed(3)}"/>`;}).join('');}
 function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.lift||0),q=g.q,s=[],Tf=g.Tf,GK=d.gk||[0,1,2,3,4],gr=[];g.ykB=d.ykB;
@@ -314,6 +340,7 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
   if(d.marks){const at=d.at||[[35,-6],[-19,-30],[19,-30],[28,-44],[32,5]];
     at.forEach(([x,y],k)=>{const on=d.focus?d.focus.includes(k):(d.hl==null||d.hl===k);s.push(`<g opacity="${on?1:.35}"><circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="${C.nav}"/><text x="${X(x)}" y="${Y(y)+4.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">${k+1}</text></g>`);});}
   for(const dm of d.dims||[])s.push(dimSvg(dm,g,v,d));
+  if(d.mill)s.push(millSvg(d,Tf(-q.c,f)));
   /* magnified view: the same geometry scaled up about a model point, for features too small to see at full view */
   if(d.inset){const I=d.inset,z=I.z,cx=X(I.c[0]),cy=Y(I.c[1]),mx=I.x+I.w/2,my=I.y+I.h/2;
     const Z=p=>[mx+(X(p[0])-cx)*z,my+(Y(p[1])-cy)*z],PZ=pts=>pts.map(p=>Z(p).map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -324,7 +351,8 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
     for(const [a,b,c,e,col] of gr){const p0=Z([a,e]),p1=Z([b,c]);s.push(`<rect x="${p0[0].toFixed(1)}" y="${p0[1].toFixed(1)}" width="${(p1[0]-p0[0]).toFixed(1)}" height="${(p1[1]-p0[1]).toFixed(1)}" fill="${col}" opacity=".85"/>`);}
     s.push(`<polygon points="${PZ(ykP)}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
     if(I.dim){const [a,b,y]=I.dim,p0=Z([a,y]),p1=Z([b,y]);s.push(`<line x1="${p0[0].toFixed(1)}" y1="${p0[1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}" stroke="${C.op}" stroke-width="2"/><circle cx="${p0[0].toFixed(1)}" cy="${p0[1].toFixed(1)}" r="3" fill="${C.op}"/><circle cx="${p1[0].toFixed(1)}" cy="${p1[1].toFixed(1)}" r="3" fill="${C.op}"/>`);}
-    s.push(`<polygon points="${PZ(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.4" stroke-dasharray="5 4"/></g>`);
+    s.push(`<polygon points="${PZ(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+    s.push('</g>');
     d.labels.push({sx:I.x+2,sy:I.y-22,t:`${I.t} <span style="color:#5E6773;font-weight:400">${z*1}× view</span>`,k:'inl'});}
   return s.join('');}
 /* dimension lines: where each controlling dimension is drawn, from its datum */
@@ -388,9 +416,9 @@ function fitSheet(k,nom,shown,hi){const rows=Object.entries(FITS[k].c).map(([id,
   if(all){R.push({r:last+1,cells:['','','','','','','',''],blank:1});
     R.push({r:t,cells:['','Nominal clearance','','','','',n3(nomSum),''],tot:1,f:[`=SUM(G2:G${last})`]});
     R.push({r:t+1,cells:['','Worst case range, ±','','','','','',fmt(band,2)],tot:1,f:[`=SUM(H2:H${last})`]});
-    R.push({r:t+2,cells:['','Minimum clearance, worst case MMC','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
-    R.push({r:t+3,cells:['',`Maximum clearance, worst case LMC${lev?', slots level':''}`,'','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}${lev?'-'+lev:''}`]});
-    R.push({r:t+4,cells:['','All in-spec pairs assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
+    R.push({r:t+2,cells:['','Minimum clearance, tightest worst case','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
+    R.push({r:t+3,cells:['',`Maximum clearance, loosest worst case${lev?', slots level':''}`,'','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}${lev?'-'+lev:''}`]});
+    R.push({r:t+4,cells:['','All conforming pairs assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
   const active=all?R[R.length-3]:R[Math.min(shown,N)-1];
   return {title:`Fit ${k+1}: ${FITS[k].n}`,head:['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|'],R,
     cell:active?(all?`G${active.r}`:`G${active.r}`):'',formula:active&&active.f?active.f[0]:''};}
@@ -409,78 +437,86 @@ function sheetCSV(nom){const q=s=>`"${String(s).replace(/"/g,'""')}"`,L=[];let r
   for(let k=0;k<FITS.length;k++){row([`Fit ${k+1}: ${FITS[k].n}`]);const h=r+1;row(['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|']);
     const first=r+1;Object.entries(FITS[k].c).forEach(([id,c],i)=>{const rr=r+1;row([i+1,`${SYM[id]}: ${DESC[id]}`,PART(id),nom[id],TOL(id),c,`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]);});
     const lastR=r,t=r+1;row(['','Nominal clearance','','','','',`=SUM(G${first}:G${lastR})`,'']);row(['','Worst case range ±','','','','','',`=SUM(H${first}:H${lastR})`]);
-    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['',`Maximum clearance, worst case LMC${FITS[k].lev?', slots level':''}`,'','','','',`=G${t}+H${t+1}${FITS[k].lev?'-'+FITS[k].lev:''}`,'']);
-    row(['','All in-spec pairs assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
+    row(['','Minimum clearance, tightest worst case','','','','',`=G${t}-H${t+1}`,'']);row(['',`Maximum clearance, loosest worst case${FITS[k].lev?', slots level':''}`,'','','','',`=G${t}+H${t+1}${FITS[k].lev?'-'+FITS[k].lev:''}`,'']);
+    row(['','All conforming pairs assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
   return L.join('\r\n');}
 
 /* ---------- the tabs ---------- */
 const lineup=(d,u)=>({...NOM});
 const TABS={
 terms:{name:'Terms',tag:'The vocabulary of tolerance analysis, defined on the A1 yoke and V-block assembly.',
-  beats:[['intro','Tolerance Stack-Up Analysis',2.6,'Parts made to the same drawing are never identical. Tolerance analysis predicts whether parts made anywhere within their tolerances will assemble.'],
-    ['parts','Mating Features',5,'The yoke installs over the V-block. The feet engage the side slots and the shoulders seat above the top face. Five fits govern assembly, numbered 1 to 5. Each part is dimensioned from its datums, A and B, shown on both parts.'],
-    ['nominal','Nominal Dimensions',3.6,'A nominal dimension is the size specified on the drawing. On the current drawings, every fit is line to line at nominal, so each clearance is exactly zero.'],
-    ['tol','Tolerance and Limits',4.6,'Every dimension carries ±0.1 mm. A block specified 60 wide is in spec anywhere from 59.9 to 60.1. These are its limits, and the tolerance is the 0.2 mm range between them.'],
-    ['clear','Clearance and Interference',4.6,'Clearance is the gap between mating features. Negative clearance is interference, and the parts will not assemble. Fit 1 is shown varying between the two.'],
-    ['mmc','Worst Case',4,'Maximum material condition (MMC) is the limit with the most material: the largest block and the smallest opening. The worst case places every dimension at MMC simultaneously. For fit 1, that is −0.2 mm.']],
-  rules:[{t:'Evaluate every fit as clearance. Positive clearance assembles, negative clearance interferes.',ok:1},{t:'Determine the worst case by setting each dimension to MMC.',ok:1},{t:'Design a fit line to line at nominal when the parts carry a tolerance.'}],
-  ideas:['Nominal is the specified size. Manufactured parts fall anywhere within the limits.','Negative clearance is interference.','MMC is the limit with the most material: the largest shaft or block, the smallest hole or slot.','The worst case is every dimension at MMC simultaneously.']},
-mc:{name:'Monte Carlo',tag:'Using statistics to inform design decisions, ensuring all in-spec parts assemble correctly.',
-  beats:[['intro','Monte Carlo Analysis',2.6,'Monte Carlo analysis simulates a large number of assemblies from randomly sampled in-spec parts and measures how many assemble.'],
-    ['pair','Random Samples',8,'Each sample pairs one yoke with one block. Every feature varies independently within ±0.1 mm, normally distributed about nominal. The yoke settles onto the block and shifts within its available clearance.'],
-    ['build','Simulating 1000 Assemblies',7,'With line to line nominals, each fit interferes in roughly half of the samples. Assembly requires all five fits, so very few pairs assemble.'],
-    ['spread','Chain Length and Variation',4.6,'Fit 5 is a chain of five dimensions, so its worst case range is ±0.5 mm, the widest of the five. Few samples approach the extremes, because all five dimensions would need to reach their limits at once.'],
-    ['print','One Good Pair Is Not Evidence',7.2,'These parts are CNC machined to ±0.1 mm on every dimension. That is tighter than ISO 2768 fine (±0.15 mm for features from 30 to 120 mm). Each line to line fit still has roughly even odds, and the assembly requires all of them. A single pair that assembles is one sample, not evidence of a manufacturable design. Only a stack-up analysis supports that claim.'],
-    ['rule','Design to the Worst Case',3.6,'Every in-spec yoke must assemble with every in-spec block. The design must therefore work at the worst case, not at nominal and not on average.']],
-  rules:[{t:'Design to the worst case when every in-spec pair must assemble.',ok:1},{t:'Support any manufacturability claim in your report with a stack-up analysis.',ok:1},{t:'Rely on the average result. A large share of pairs can still fail.'},{t:'Claim a design is manufacturable because a single print assembled.'}],
-  ideas:['Monte Carlo analysis estimates assembly yield by simulating many randomly sampled assemblies.','Machined to ±0.1 mm, a line to line fit has roughly even odds, and an assembly with several fits has far lower odds.','Line to line nominals reject nearly every assembly.','Longer chains have wider worst case ranges, but rarely reach their extremes.','A statistical stack-up (root sum square) estimates that narrower spread.']},
-stack:{name:'Stack-Up',tag:'Summing the dimensions in each fit to find its clearance and worst case range.',
-  beats:[['intro','Worst Case Stack-Up',2.6,'Each fit is a chain of dimensions. Summing the dimensions with their signs gives the nominal clearance and its worst case range.'],
-    ['f1','Fit 1: Legs Around the Block',4.4,'Clearance = G − W. Both dimensions run from datum B on their own part. Two dimensions at ±0.1 mm each give a range of ±0.2 mm.'],
-    ['f2','Fit 2: Left Foot Tip',6,'Push the yoke right until its right leg touches the block. Trace from the block datum B to its right face (W), back across the yoke to its datum B (G), over to the yoke centerline (c) and out to the left foot tip (g/2). The left slot floor sits dL from the block datum B. Clearance = g/2 + dL + G − W − c. Range ±0.45 mm.'],
-    ['f3','Fit 3: Right Foot Tip',5.4,'Push the yoke left until its datum B touches the block datum B. The right foot tip sits c + g/2 from there, and the right slot floor sits W − dR. Clearance = c + g/2 + dR − W. Range ±0.35 mm.'],
-    ['f4','Fit 4: Feet in Both Slots',5.4,'Clearance = h − f + locR − locL. The feet are a single rigid part, but each slot is located independently from the block datum A. If the left slot is higher, one foot contacts its slot bottom while the other contacts its slot top. Range ±0.4 mm.'],
-    ['f5','Fit 5: Shoulders Over the Top Face',5,'Clearance = S − f − H + locR + h, taken at the lower slot (here the right). Five dimensions, range ±0.5 mm.'],
-    ['sum','Worst Case Range',3.6,'The worst case range is the sum of the tolerances in the chain, each multiplied by its coefficient. The foot tips count half, because each tip sits g/2 from the centerline. At a nominal clearance of zero, every fit can interfere.']],
-  rules:[{t:'Trace the chain from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Measure every dimension from the datum the drawing uses. Symmetry is not a datum.',ok:1},{t:'Include every feature in the chain, including features that share one callout, such as the two slots.',ok:1},{t:'Omit a dimension because it belongs to the mating part.'}],
-  ideas:['Clearance = dimensions that open the gap − dimensions that close it.','Worst case range = Σ |coefficient| × tolerance.','More dimensions in a chain produce a wider range.','Shorter chains or tighter tolerances narrow it.']},
-fix:{name:'New Nominals',tag:'Revising nominal dimensions so that all in-spec parts assemble.',
-  beats:[['intro','Revising Nominals',2.6,'Every dimension keeps its ±0.1 mm tolerance. The nominals are revised so that each fit is line to line at the worst case rather than at nominal.'],
-    ['n1','Fit 1: Block Width 60 to 59.8',4,'Fit 1 has a worst case of −0.2 mm. Reducing the block width by 0.2 (W = 59.8) brings its worst case to zero. The narrower block also adds 0.2 mm to fits 2 and 3.'],
-    ['n2','Fit 2: Foot Tips 48 to 48.5',4.4,'Fit 2 requires 0.45 mm and now has 0.2. The tips count half, so spreading them by 0.5 (g = 48.5) adds the remaining 0.25.'],
-    ['n3','Fit 3: No Change',4,'The wider tip spacing also adds 0.25 mm to fit 3, which now has 0.45 and requires 0.35. One change can satisfy more than one fit.'],
-    ['n4','Fit 4: Foot Height 12 to 11.6',4.6,'Fit 4 requires 0.4 mm. Reducing the foot height by 0.4 (f = 11.6) allows the rigid yoke to engage two slots located at different heights.'],
-    ['n5','Fit 5: Shoulder 36 to 36.1',4.6,'With the 11.6 foot, fit 5 has +0.4 mm at nominal and requires 0.5. Increasing the shoulder height by 0.1 (S = 36.1) brings its worst case to zero.'],
-    ['verify','Verification',6,'Same tolerances, revised nominals. All 1000 simulated assemblies succeed.'],
-    ['done','Summary of Changes',5,'One change to the V-block and three to the yoke. Clearance belongs to the fit, so the designer decides which part provides it. Every dimension retains ±0.1 mm, and every in-spec pair assembles.']],
-  rules:[{t:'Hold the tolerance and revise the nominal until the worst case is line to line.',ok:1},{t:'Make changes to the part you control. Purchased or shared parts typically keep their drawings.',ok:1},{t:'Tighten tolerances to compensate for a poor nominal. Tighter tolerances increase manufacturing cost.'}],
-  ideas:['New nominal = old nominal + worst case shortfall.','Fit 5 shares the foot height with fit 4, so resolve fit 4 first.','Line to line at worst case is the minimum. Add margin where parts must slide.','These are the revised nominals for the A1 V-Block assembly.'],
+  beats:[['intro','Tolerance Stack-Up Analysis',2.6,'No two parts made to the same drawing are identical. A <b>tolerance stack-up analysis</b> predicts whether mating parts will assemble when each one can fall anywhere within its limits.'],
+    ['parts','Mating Features',5,'<b>Mating features</b> are the surfaces of two parts that meet or must clear each other. The yoke feet engage the side slots of the V-block, and the shoulders clear its top face. Five fits, numbered 1 to 5, govern assembly. Each part is dimensioned from its own datum features, A and B.'],
+    ['nominal','Nominal Dimensions',3.6,'A <b>nominal dimension</b> is the value specified on the drawing. The limits are calculated from it, but it is not a target. On the original drawings every fit is <b>line to line</b> at nominal, so each clearance is exactly zero.'],
+    ['tol','Tolerance and Limits',4.6,'Every dimension carries a bilateral tolerance of ±0.1 mm. The <b>limits</b> of the 60 mm block width are 59.9 and 60.1, and the <b>tolerance</b> is the 0.2 mm between them. A part is <b>conforming</b>, or in spec, when every dimension is within its limits.'],
+    ['clear','Clearance and Interference',4.6,'<b>Clearance</b> is the space between mating features. Negative clearance is <b>interference</b>. A press fit uses interference on purpose, but the yoke has to slide onto the block, so every fit here needs clearance. Fit 1 is shown varying between the two.'],
+    ['mmc','Worst Case',4,'<b>Maximum material condition (MMC)</b> is the limit of size with the most material: the largest block and the smallest opening. Fit 1 is tightest with both parts at MMC, −0.2 mm. The other fits also include locations and depths, which have no MMC. Their worst case sets every dimension to the limit that closes the gap.']],
+  rules:[{t:'Evaluate every fit as a clearance. A positive value is clearance, a negative value is interference.',ok:1},{t:'Determine the worst case by setting each dimension to the limit that closes the gap.',ok:1},{t:'Design a clearance fit line to line at nominal. Any variation in the wrong direction makes it interfere.'}],
+  ideas:['Nominal is the specified value. Conforming parts fall anywhere within the limits.','Tolerance is the total variation allowed, the upper limit minus the lower limit.','MMC is the limit of size with the most material: the largest shaft or block, the smallest hole or slot.','The tightest worst case is every dimension at the limit that closes the gap, all at once. The clearance left there is the allowance.'],
+  std:[['3.62','9','tolerance'],['3.41','7','maximum material condition'],['4.1(q)','13','the nominal value is not a target'],['3.14 and 3.17','5 and 6','the datum is the perfect plane, and the datum feature is the real face'],['6.3.2','54','the datum feature symbol']]},
+mc:{name:'Monte Carlo',tag:'Simulating production variation to predict how many conforming parts will assemble.',
+  beats:[['intro','Monte Carlo Analysis',2.6,'<b>Monte Carlo analysis</b> simulates a large number of assemblies from randomly sampled conforming parts. The fraction that assemble is the predicted <b>assembly yield</b>.'],
+    ['pair','Random Samples',8,'Each sample pairs one yoke with one block. Every dimension varies independently about its nominal in a normal distribution that stays within ±0.1 mm. The yoke seats on the block and shifts within its available clearance.'],
+    ['build','Simulating 1000 Assemblies',7,'With line to line nominals, fits 1 to 3 each interfere in about half of the samples, fit 5 in about 60 percent and fit 4 in about 75 percent. Assembly requires all five fits at once, so the yield is only about 5 percent.'],
+    ['spread','Chain Length and Variation',4.6,'Fit 5 is a chain of five dimensions, so it has the widest worst case range, ±0.5 mm. Few samples approach the ends of that range, because all five dimensions would have to reach their unfavorable limits in the same assembly.'],
+    ['print','One Good Pair Is Not Evidence',7.2,'These parts are CNC machined to ±0.1 mm on every dimension. On features from 30 to 120 mm, that is tighter than the ISO 2768-1 fine class, ±0.15 mm. Each line to line fit still has even odds at best. One pair that assembles is a sample of one, not evidence that the design is robust. Only a stack-up analysis supports that claim.'],
+    ['rule','Design to the Worst Case',3.6,'Every conforming yoke must assemble with every conforming block, without sorting or rework. That is <b>interchangeability</b>. It requires a design that works at the worst case, not only at nominal or on average.']],
+  rules:[{t:'Design to the worst case when parts must be interchangeable.',ok:1},{t:'Support any claim about assembly or manufacturability in your report with a stack-up analysis.',ok:1},{t:'Rely on the average result. A large share of assemblies can still interfere.'},{t:'Claim that a design is robust because a single pair assembled.'}],
+  ideas:['Monte Carlo analysis estimates assembly yield by simulating many randomly sampled assemblies.','A line to line fit has even odds at best, and an assembly with several fits has far lower odds.','Longer chains have wider worst case ranges, but assemblies rarely reach the ends.','A statistical stack-up, or root sum square (RSS), estimates that narrower spread. It accepts a small risk of interference in return for wider tolerances.'],
+  std:[['3.60','9','statistical tolerancing and root sum square'],['5.18','39','how a drawing calls for statistical tolerancing']]},
+stack:{name:'Stack-Up',tag:'Summing the dimension chain in each fit to find its nominal clearance and worst case range.',
+  beats:[['intro','Worst Case Stack-Up',2.6,'Each fit is a <b>dimension chain</b> that runs from one mating surface to the other. Adding the dimensions with their signs gives the nominal clearance. Adding their tolerances gives the worst case range.'],
+    ['f1','Fit 1: Legs Around the Block',4.4,'Clearance = G − W. The opening between the legs has to clear the block width. Each dimension starts at datum B on its own part. Two dimensions at ±0.1 mm give a worst case range of ±0.2 mm.'],
+    ['f2','Fit 2: Left Foot Tip',6,'Push the yoke left until the inside face of its right leg stops on the block. Now measure how far it can travel back to the right before the left foot tip meets its slot floor. Trace the chain from the block datum B to its right face (W), back across the yoke to its datum B (G), over to the yoke centerline (c) and out to the left foot tip (g/2). The left slot floor is dL from the block datum B. Clearance = g/2 + dL + G − W − c. Range ±0.45 mm.'],
+    ['f3','Fit 3: Right Foot Tip',5.4,'Push the yoke right until its left leg stops on the block, datum B on datum B. The clearance is how far it can travel back to the left before the right foot tip meets its slot floor. The tip is c + g/2 from datum B, and the right slot floor is W − dR. Clearance = c + g/2 + dR − W. Range ±0.35 mm.'],
+    ['f4','Fit 4: Feet in Both Slots',5.4,'Clearance = h − f + locR − locL. The yoke is one rigid part, but each slot is located separately from the block datum A. When the left slot sits higher, one foot contacts the bottom face of its slot while the other contacts the top face. Range ±0.4 mm.'],
+    ['f5','Fit 5: Shoulders Over the Top Face',5,'Clearance = S − f − H + locR + h, taken at the lower slot, here the right. This is the longest chain, five dimensions, with a range of ±0.5 mm.'],
+    ['sum','Worst Case Range',3.6,'The worst case range is the arithmetic sum of the tolerances in the chain, each multiplied by its <b>sensitivity</b>, how much the clearance changes per millimeter of that dimension. The tip spacing has a sensitivity of 0.5, because each tip sits g/2 from the centerline. At a nominal clearance of zero, every fit can interfere.']],
+  rules:[{t:'Trace the chain from one mating surface to the other, adding each dimension with its sign.',ok:1},{t:'Measure every dimension from the datum the drawing uses. Never assume symmetry. A centerline is not a datum unless the drawing identifies the feature that establishes it.',ok:1},{t:'Include every dimension in the chain, including features that share one callout, such as the two slots.',ok:1},{t:'Omit a dimension because it belongs to the mating part.'}],
+  ideas:['Clearance = dimensions that open the gap − dimensions that close it.','Worst case range = Σ |sensitivity| × tolerance.','Every dimension added to a chain widens its range.','To narrow the range, shorten the chain first. Tighter tolerances also narrow it, but they raise machining and inspection cost.'],
+  std:[['I-2.1','306','how tolerances accumulate in chain, base line and direct dimensioning. Figure I-1, page 308'],['I-2','306','why position and profile are preferred for location'],['6.3.2','54','where a datum feature symbol belongs']]},
+fix:{name:'New Nominals',tag:'Revising the nominal dimensions so that every conforming pair assembles.',
+  beats:[['intro','Revising Nominals',2.6,'Every dimension keeps its ±0.1 mm tolerance. The nominals are revised so that each fit is line to line at its tightest worst case, rather than at nominal.'],
+    ['n1','Fit 1: Block Width 60 to 59.8',4,'At its tightest worst case, fit 1 interferes by 0.2 mm. Reducing the block width by 0.2 (W = 59.8) brings the worst case to zero. The narrower block also adds 0.2 mm of clearance to fits 2 and 3.'],
+    ['n2','Fit 2: Foot Tips 48 to 48.5',4.4,'Fit 2 needs 0.45 mm of nominal clearance and now has 0.2. The tip spacing has a sensitivity of 0.5, so increasing it by 0.5 (g = 48.5) adds the remaining 0.25.'],
+    ['n3','Fit 3: No Change',4,'The wider tip spacing also adds 0.25 mm to fit 3, which now has 0.45 and needs 0.35. One revised dimension can satisfy more than one fit.'],
+    ['n4','Fit 4: Foot Height 12 to 11.6',4.6,'Fit 4 needs 0.4 mm. Reducing the foot height by 0.4 (f = 11.6) lets the rigid yoke engage two slots that sit at different heights.'],
+    ['n5','Fit 5: Shoulder 36 to 36.1',4.6,'With the 11.6 foot, fit 5 has 0.4 mm at nominal and needs 0.5. Increasing the shoulder height by 0.1 (S = 36.1) brings its tightest worst case to zero.'],
+    ['verify','Verification',6,'Same tolerances, revised nominals. The stack-up shows that no conforming pair can interfere, and the simulation agrees: all 1000 assemblies succeed.'],
+    ['done','Summary of Changes',5,'One revision to the V-block and three to the yoke. Clearance belongs to the fit, so the designer chooses which part provides it. Every dimension keeps ±0.1 mm, and the parts are now interchangeable.']],
+  rules:[{t:'Hold the tolerance and revise the nominal until the tightest worst case is line to line.',ok:1},{t:'Revise the part you control. Purchased parts and parts shared with other assemblies usually keep their drawings.',ok:1},{t:'Tighten a tolerance to compensate for a poor nominal. It raises machining and inspection cost and does not fix the design.'}],
+  ideas:['New nominal = old nominal ± the worst case shortfall ÷ the sensitivity.','Fit 5 shares the foot height with fit 4, so resolve fit 4 first.','Line to line at the tightest worst case is an allowance of zero. Add clearance where parts must slide freely.','These are the revised nominals for the A1 V-Block assembly.'],
+  std:[['4.1(d)','12','select dimensions for function and mating relationship'],['4.1(q)','13','the nominal value is not a target']],
   sliders:[{id:'W',t:'Block width W',min:59.6,max:60.2,step:.05},{id:'g',t:'Foot tips g',min:47.8,max:48.8,step:.05},{id:'f',t:'Foot height f',min:11.6,max:12.2,step:.05},{id:'S',t:'Shoulder S',min:35.8,max:36.6,step:.05}],tryFrom:'verify'},
-reflect:{name:'Reflect',tag:'One question for the revised design. Does it still do its job?',rulesTitle:'The question for your report',
-  beats:[['intro','Design Review',2.6,'The revised nominals work, and every in-spec pair assembles. Assembly is only half the answer. Does the yoke still do its job?'],
-    ['count','The Job',5,'The yoke has one job. It must stay engaged in the slots. Holding it there took five fits, twenty dimensions and four revised nominals.'],
-    ['side','Lateral Location',6.5,'Observe the yoke as it shifts. Which faces limit its motion to the left and right? Which fits control its lateral position?'],
-    ['updown','Vertical Location',6.5,'Which faces support the yoke, and which only need to remain clear? Which fits control its vertical position?'],
-    ['cost','Cost of Clearance',5,'Each added clearance is room for the yoke to move. More room to move means less overlap in the slots.'],
-    ['verdict','Does It Still Do Its Job?',6,'It assembles, but none of the five fits checks how far each foot reaches into its slot. If a foot slips out of its slot, the screw tips the yoke and lets go of the rod. That is a safety hazard. How much overlap is left when the yoke slides fully to one side?']],
-  rules:[{t:'Does the yoke still do its job? Explain why or why not, and support your answer with numbers.',ok:1}],
-  ideas:['Assembling and functioning are two separate checks.','Note which faces make contact as the yoke moves.','Every clearance added is room for the part to move.','The Redesign tab answers the question with a revised drawing.']},
-redesign:{name:'Redesign',tag:'Closing the design for manufacturing loop: locate the yoke with the features that do its job.',
-  beats:[['intro','Redesign for Function',2.6,'The revised nominals assemble, but the yoke still touches the block in five places, and every one of those contacts is a fit that must be held. Start again from the original drawings and redesign the yoke around its function. The V-block keeps its drawing.'],
-    ['contacts','Functional Fits',8,'Tightening the screw pushes the rod down into the V and pulls the yoke up, so the tops of the feet bear on the tops of the slots. The feet have one job: stay engaged there. The legs only need to stay clear of the block, and the shoulders do nothing at all.'],
-    ['legs','Relieve the Legs',5,'Lengthen each foot from 6 to 7 mm. Each leg moves 1 mm away from the block and never touches it. At worst case the gap is still 0.8 mm, so the legs no longer form a fit.'],
-    ['shoulders','Remove the Shoulders',6,'A horizontal shoulder inside and a ledge outside are extra faces to cut, inspect and pay for, and neither one holds the yoke. Replace them with one arch: R31.2 inside runs straight into the legs, and R40 outside runs into the outer faces. The feet carry the whole clamping load on the tops of the slots.'],
-    ['datum','Dimension the Function',5,'With the legs relieved, the foot tips locate the yoke. Dimension the tip spacing g directly, centered on the yoke, and each foot length from its own tip. No leg stacks up through the tip spacing.'],
-    ['tips','Size the Foot Tips',5.4,'Clearance = g + dL + dR − W. Four dimensions, range ±0.4 mm. Increasing the tip spacing from 48 to 48.4 brings the worst case to zero. Each foot keeps its 7 mm length, so the legs move out with the tips.'],
-    ['feet','Size the Feet',5,'Clearance = h − f + locR − locL. Range ±0.4 mm, as before. The foot height drops from 12 to 11.6 so the rigid yoke engages two slots located at different heights. Both foot bottoms are cut in one setup, so the stack-up treats them as one plane.'],
-    ['slip','Too Much Clearance',11,'Clearance has an upper limit too. Spread the tips to 56 mm and both assembly fits still pass, with more room than before. Now slide the yoke to the right. The right foot leaves its slot, the screw tips the yoke, and the clamp lets go of the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
-    ['engage','Check Engagement',8,'The Rev A tip spacing is 48.4. Push the yoke fully to the right until the left tip stops on its slot floor. The right foot still overlaps the slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case, above the 5 mm required. The edge chamfer takes up to 0.6 mm of that, so at least 4.7 mm bears flat. Pushed left, the same holds for the left foot.'],
-    ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. All 1000 simulated assemblies go together and keep at least 5 mm of overlap in the slots.'],
-    ['chamfer','Break the Edges',8,'Add a 0.5 × 45° chamfer to every external edge of the yoke. Chamfers keep sharp corners from denting or chipping, make the part safer to handle, and remove the burr the cutter leaves. Internal corners keep the radius of the cutter, so the drawing limits it to 0.4 mm. A larger radius would ride up on the edge of the block, because the leg gap can be as small as 0.8 mm.'],
-    ['done','Summary of Changes',6,'The V-block keeps its original drawing. The changes to the yoke leave two fits, each ±0.4 mm, plus an engagement check. The New Nominals design needed five fits and changes to both parts.'],
-    ['drawing','Revised Yoke Drawing',9,'This is the drawing for the revised yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are reference dimensions. General notes break the external edges and limit the internal corner radius. Model the revised yoke from this drawing.']],
-  rules:[{t:'Locate a part with only the features that do its job.',ok:1},{t:'Give every other contact a clearance larger than its worst case range.',ok:1},{t:'Dimension the functional feature directly.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Limit how far a clamp can move, so it cannot release the part.',ok:1},{t:'Keep a feature that adds cost and does no job.'},{t:'Hold a tight tolerance on a contact that only needs to stay clear.'}],
-  ideas:['Fewer fits mean fewer stack-ups and fewer tight dimensions.','Every face costs machine time. A feature that does no job is the cheapest one to remove.','Changing one part leaves the other drawing untouched.','Check function as well as assembly. Here each foot must overlap its slot by at least 5 mm.','Clearance needs a minimum so the parts assemble and a maximum so they work.','The redesign is drawn to scale, so every gap is its true size.']}};
+reflect:{name:'Reflect',tag:'A design review with one question. Does the revised yoke still perform its function?',rulesTitle:'The question for your report',
+  beats:[['intro','Design Review',2.6,'The revised nominals work, and every conforming pair assembles. Assembly is one requirement. The other is function. Does the yoke still perform its function?'],
+    ['count','The Function',5,'The yoke has one function: to stay engaged in the slots while the screw clamps the rod. Holding it there took five fits, twenty stack-up terms and four revised nominals.'],
+    ['side','Lateral Location',6.5,'Watch the yoke shift through its lateral clearance. Which faces stop it to the left and to the right? Which fits control its lateral position?'],
+    ['updown','Vertical Location',6.5,'Which faces carry the clamping force, and which only need to stay clear? Which fits control its vertical position?'],
+    ['cost','Cost of Clearance',5,'Every added clearance is room for the yoke to shift. The more it can shift, the less each foot engages its slot.'],
+    ['verdict','Does It Still Perform Its Function?',6,'It assembles, but none of the five fits checks <b>engagement</b>, how far each foot overlaps its slot. If a foot disengages under load, the screw rotates the yoke and releases the rod. That is a safety hazard. How much engagement is left when the yoke shifts fully to one side?']],
+  rules:[{t:'Does the revised yoke still perform its function? Explain why or why not, and support your answer with numbers.',ok:1}],
+  ideas:['Assembly and function are separate requirements. Check both.','Note which faces make contact as the yoke shifts.','Every clearance added is room for the part to move.','The Redesign tab answers the question with a revised drawing.'],
+  std:[['4.1(d)','12','select dimensions for function and mating relationship']]},
+redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with only the features its function requires.',
+  beats:[['intro','Redesign for Function',2.6,'<b>Design for manufacturing (DFM)</b> shapes a part so it can be made and inspected at low cost and still perform its function. The revised yoke assembles, but it still has five fits to machine, inspect and hold. Return to the original drawings and redesign the yoke around its function. The V-block keeps its drawing.'],
+    ['contacts','Functional Fits',8,'Follow the <b>load path</b>. The screw pushes the rod down into the V, and the reaction pulls the yoke up, so the tops of the feet bear on the top faces of the slots. Those are the <b>bearing faces</b>. The foot tips locate the yoke from side to side. The legs only need to stay clear, and the shoulders have no function at all.'],
+    ['legs','Relieve the Legs',5,'A <b>relief</b> is material removed so that two surfaces cannot touch. Increase each foot length from 6 to 7 mm, which moves each leg 1 mm away from the block. The gap is still 0.8 mm at its tightest worst case, so the legs are no longer a fit.'],
+    ['shoulders','Remove the Shoulders',6,'The horizontal shoulder inside and the ledge outside are extra faces to machine and inspect, and neither one carries load or locates the yoke. Replace them with one arch. R31.2 inside and R40 outside are both tangent to the legs. The feet carry the full clamping force on the top faces of the slots.'],
+    ['datum','Dimension the Function',5,'With the legs relieved, the foot tips are the <b>locating features</b>. Dimension the tip spacing g directly, centered on the yoke, and dimension each foot length from its own tip. The leg tolerances no longer add to the tip spacing.'],
+    ['tips','Size the Foot Tips',5.4,'Clearance = g + dL + dR − W. Four dimensions, range ±0.4 mm. Increasing the tip spacing from 48 to 48.4 brings the tightest worst case to zero. Each foot keeps its 7 mm length, so the legs move out with the tips.'],
+    ['feet','Size the Feet',5,'Clearance = h − f + locR − locL. Range ±0.4 mm, as before. The foot height drops from 12 to 11.6 so the rigid yoke engages two slots at different heights. The stack-up treats the two foot bottoms as one plane. That is a reasonable assumption when both are machined in the same setup.'],
+    ['slip','Too Much Clearance',11,'A clearance needs an upper limit too. Increase the tip spacing to 56 mm and both assembly fits still pass, with more clearance than before. Now shift the yoke to the right. The right foot disengages, the screw rotates the yoke, and the clamp releases the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
+    ['engage','Check Engagement',8,'The design requirement is at least 5 mm of engagement. Shift the yoke fully to the right, until the left tip stops on its slot floor. The right foot still engages its slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case. The edge chamfers remove up to 0.6 mm of that, so at least 4.7 mm of flat bearing face remains. Shifted left, the same is true of the left foot.'],
+    ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. The stack-up guarantees that every conforming pair assembles and keeps at least 5 mm of engagement. All 1000 simulated assemblies agree.'],
+    ['chamfer','Break the Edges',8,'To <b>break</b> an edge is to remove its sharp corner. Chamfer every external edge 0.5 × 45°. This removes the burr left by machining, prevents dents and makes the part safe to handle.'],
+    ['corners','Internal Corners',11,'An end mill cannot cut a sharp internal corner. It leaves its own radius. A standard end mill cuts about three diameters deep (3×D), so a common DFM rule is an <b>internal corner radius</b> of at least 1/6 of the part thickness. For this 20 mm thick yoke that means a 6.7 mm end mill and R3.3. Here that fillet contacts the edge of the block, so the foot cannot seat.'],
+    ['relief','Corner Relief',14,'A <b>corner relief</b>, or mouse ear, lets the end mill cut past the corner so the mating edge clears. With the yoke centered at nominal size, 5.3 mm of the foot bears flat on the slot. A relief on the diagonal cuts into the foot and leaves only 1.8 mm. Shifted into the leg, the relief keeps the full 5.3 mm, and the leg is still 5.5 mm thick at the relief. Rev A has no relief. It limits the radius to 0.4 mm instead, which takes a slower and more expensive process such as wire EDM.'],
+    ['done','Summary of Changes',6,'The V-block keeps its original drawing. The revised yoke has two fits, each ±0.4 mm, plus an engagement check. The New Nominals design needed five fits and revisions to both parts.'],
+    ['drawing','Revised Yoke Drawing',9,'This is the Rev A drawing of the yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are <b>reference dimensions</b>, shown in parentheses with no tolerance. General notes break the external edges and limit the internal corner radius. Model the revised yoke from this drawing.']],
+  rules:[{t:'Locate a part with only the features its function requires.',ok:1},{t:'Relieve every other surface, so its nominal gap is larger than its worst case range.',ok:1},{t:'Dimension functional features directly, not through a chain.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Give internal corners a radius of at least 1/6 of the part thickness, or add a corner relief.',ok:1},{t:'Limit the maximum clearance wherever a part must stay engaged.',ok:1},{t:'Keep a feature that adds cost and has no function.'},{t:'Hold a tight tolerance on a surface that only needs to stay clear.'}],
+  ideas:['Fewer fits mean fewer stack-ups and fewer tightly held dimensions.','Internal corner radius sets the largest end mill that can be used, and a small end mill cannot cut deep.','Every machined face adds machining and inspection time. Removing a feature with no function costs nothing in performance.','Revising one part leaves the other drawing released and unchanged.','A clearance needs a minimum so the parts assemble and a maximum so they function.','The redesign is drawn to scale, so every gap is its true size.'],
+  std:[['4.1(d)','12','select dimensions for function and mating relationship'],['4.4.6','15','reference dimensions. Figures 4-17 and 4-18, page 22'],['4.5.16.1','17','the 45° chamfer note. Figure 4-41, page 28'],['4.5.9','16','symmetrical outlines'],['4.1(e)','12','a drawing defines the part, not the process that makes it']]}};
 
 function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
@@ -500,10 +536,10 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='pair'){const i=Math.min(3,Math.floor(u*4));d.v=pair(NOM,rng(100+i));d.ps=settle(d.v,u*4*2*Math.PI*1.5);d.labels.push({sx:575,sy:300,t:`Sample ${i+1}: <b style="color:${d.ps.p.ok?C.grn:C.red}">${d.ps.p.ok?'assembles':'does not assemble'}</b>`,k:'eq'});}
     if(id==='print'){const i=Math.min(5,Math.floor(u*6)),v=pair(NOM,rng(300+i));d.v=v;d.ps=settle(v,u*6*2*Math.PI);const ok=d.ps.p.ok;
       d.labels.push({sx:575,sy:300,t:`Pair ${i+1}: <b style="color:${ok?C.grn:C.red}">${ok?'assembled':'did not assemble'}</b>`,k:'eq'});
-      d.labels.push({sx:575,sy:370,t:'One pair is one sample. Only a stack-up<br>shows that every in-spec pair will assemble.',k:'eq'});}
+      d.labels.push({sx:575,sy:370,t:'One pair is one sample. Only a stack-up<br>shows that every conforming pair will assemble.',k:'eq'});}
     if(id==='build'||id==='spread'||id==='rule'){const n=id==='build'?Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2))):1000;
       d.svgx=hists(d,data,n);d.marks=1;if(id==='spread')d.hl=4;d.v=id==='build'&&u<.86?{...data[n-1].v}:{...NOM};if(id==='build'&&u<.86&&!RM){d.ps=settle(d.v);d.ghosts=trail(data,n);}
-      if(id==='build')d.labels.push({sx:575,sy:170,t:`Each fit interferes in roughly half the samples. Only <b>${d.okPct}%</b> assemble.`,k:'eq',show:u>.85});
+      if(id==='build')d.labels.push({sx:575,sy:170,t:`Every fit interferes in about half the samples or more. Only <b>${d.okPct}%</b> assemble.`,k:'eq',show:u>.85});
       if(id==='rule')d.labels.push({sx:575,sy:170,t:'Design to the worst case',k:'eq'});}
     d.rule=id==='rule'?0:id==='print'?3:-1;}
   if(tab==='stack'){const ids=['f1','f2','f3','f4','f5'],k=ids.indexOf(id);
@@ -529,24 +565,24 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='done'){d.table=1;d.vals={W:cur.W,g:cur.g,f:cur.f,S:cur.S};}
     d.rule=id==='done'?1:k>=0?0:-1;}
   if(tab==='reflect'){d.ex=15;d.nom={...NEW};d.v={...NEW};const Q=t=>d.labels.push({sx:575,sy:190,t,k:'eq q'});
-    if(id==='count'){d.hl=u<.15?null:Math.min(4,Math.floor((u-.15)/.15));Q('Five fits. Twenty dimensions. Four revised nominals.<br><b>How many fits does the yoke actually need?</b>');}
+    if(id==='count'){d.hl=u<.15?null:Math.min(4,Math.floor((u-.15)/.15));Q('Five fits. Twenty stack-up terms. Four revised nominals.<br><b>How many fits does the yoke actually need?</b>');}
     if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1,2];Q('<b>Which faces limit lateral motion?</b><br>Observe the legs and foot tips as the yoke shifts.');}
-    if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces support the yoke?</b><br>Which only need to remain clear?');}
+    if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces carry the clamping force?</b><br>Which only need to stay clear?');}
     if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'g',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Correction, or compensation?</b><br>Four nominals changed to create clearance.');}
-    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still do its job?</b><br>It assembles. Is it safe to clamp?');}
+    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still perform its function?</b><br>It assembles. Is it safe to clamp?');}
     d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6]];
-    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
+    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','corners','relief','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
     const v={...R0,lL:at(2,6,7),lR:at(2,6,7),arch:at(3,0,1),g:at(5,48,48.4),f:at(6,12,11.6)};
     d.ch=at(10,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
     const IN={x:595,y:250,w:270,h:240},E=t=>d.labels.push({sx:575,sy:170,t,k:'eq'});
-    if(id==='contacts'){d.rod=1;d.load=u<.5;d.focus=u<.5?[0,1]:[3];E(u<.5?'<b>Functional:</b> foot tips and feet in the slots':'<b>Only need to stay clear:</b> the legs.<br>The shoulders do no job.');}
+    if(id==='contacts'){d.rod=1;d.load=u<.5;d.focus=u<.5?[0,1]:[3];E(u<.5?'<b>Functional:</b> foot tips and feet in the slots':'<b>Only need to stay clear:</b> the legs.<br>The shoulders have no function.');}
     if(id==='legs'){d.focus=[3];d.dims=[{id:'lL',c:C.op},{id:'lR',c:C.op}];d.inset={...IN,c:[-29,-23],z:4,t:'Left leg and foot'};
       E(`Foot length ${fmt(v.lL,2)}. Leg gap at worst case <b style="color:${C.grn}">${sgn(Math.min(v.lL,v.lR)-6-.2)}</b>`);}
     if(id==='shoulders'){d.focus=[3];d.inset={...IN,c:[-33,2],z:4,t:'Left shoulder and ledge'};
       E(`<b>${v.arch>.99?'Shoulders, ledges and two fillets gone':'Both arcs grow until they run into the legs'}</b>`);}
-    if(id==='datum'){d.focus=[0,1];d.dims=[{id:'g',c:C.ykS},{id:'lL',c:C.ykS},{id:'lR',c:C.ykS}];E('Tips direct, each foot<br>from its own tip');}
+    if(id==='datum'){d.focus=[0,1];d.dims=[{id:'g',c:C.ykS},{id:'lL',c:C.ykS},{id:'lR',c:C.ykS}];E('Tip spacing dimensioned directly,<br>each foot from its own tip');}
     if(id==='tips'||id==='feet'){const j=id==='tips'?0:1;d.hl=j;d.dims=[{id:id==='tips'?'g':'f',c:C.op}];
       const c0=fitv(v,j),b=band(j);E(`${RFITS[j].n}: nominal ${sgn(c0)}, worst case <b style="color:${c0-b<-1e-6?C.red:C.grn}">${sgn(c0-b)}</b>`);
       d.sheet={...fitSheet(j,v,99,id==='tips'?'g':'f'),nom:v};}
@@ -557,21 +593,26 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
       d.ps={e,y:24.4+th*v.g/2,th,p:placeYoke(v)};const q=yk(v),ov=30-(e+q.g/2),b0=band(0);d.load=u>.26&&u<.62;d.dy=26*ease(seg(u,.62,.76));if(u>.62){d.gaps=0;d.marks=0;}
       const c0=fitv(v,0),c1=fitv(v,1);d.focus=u<.34?[0,1]:[2];d.dims=u<.34?[{id:'g',c:C.op}]:[];
       E(u<.34?`Tip spacing ${fmt(v.g,1)}. Worst case clearance ${sgn(c0-b0)}<br><b style="color:${C.grn}">Every pair assembles</b>`
-        :u<.62?`Right foot overlap <b style="color:${ov<0?C.red:C.grn}">${fmt(Math.max(0,ov),1)}</b> mm${ov<0?'<br><b style="color:'+C.red+'">The foot is out of its slot</b>':''}`
-        :`<b style="color:${C.red}">The yoke tips and the rod is loose</b><br>Unsafe, even though it assembles`);}
+        :u<.62?`Right foot engagement <b style="color:${ov<0?C.red:C.grn}">${fmt(Math.max(0,ov),1)}</b> mm${ov<0?'<br><b style="color:'+C.red+'">The foot has disengaged</b>':''}`
+        :`<b style="color:${C.red}">The yoke rotates and releases the rod</b><br>Unsafe, even though it assembles`);}
     if(id==='engage'){const p=placeYoke(v),w=ease(seg(u,.1,.45));d.ps={e:lerp((p.elo+p.ehi)/2,p.ehi,w),y:p.yhi,th:p.th,p};d.hl=2;
       const q=yk(v),tip=d.ps.e+q.g/2,y=-60+d.ps.y+q.f/2;d.dims=[{id:'eng',c:C.op,t:`${fmt(-30+v.W-tip,2)}`}];
       d.inset={...IN,c:[27.5,-30],z:3,t:'Right foot, clamped and pushed right',dim:[tip,-30+v.W,y]};
-      E(`Overlap ${fmt(-30+v.W-tip,2)} at nominal<br>Worst case <b style="color:${C.grn}">${fmt(fitv(v,2)-band(2)+5,2)}</b>, 5.00 required`);
+      E(`Engagement ${fmt(-30+v.W-tip,2)} at nominal<br>Worst case <b style="color:${C.grn}">${fmt(fitv(v,2)-band(2)+5,2)}</b>, 5.00 required`);
       d.sheet={...fitSheet(2,v,99,null),nom:v};}
     if(id==='verify'){const data=runs('red',RNEW),n=Math.max(1,Math.round(1000*Math.pow(seg(u,0,.85),2.2)));d.svgx=hists(d,data,n);
       if(u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}
-      let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least overlap so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
-    if(id==='chamfer'){d.inset={...IN,c:[-26.5,-33.5],z:7,t:'Left foot tip, 0.5 × 45° chamfers'};E('Break every external edge: 0.5 × 45°');}
+      let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least engagement so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
+    if(id==='chamfer'){d.inset={...IN,c:[-26.5,-33.5],z:7,t:'Left foot tip, 0.5 × 45° chamfers'};E('Break all external edges: 0.5 × 45°');}
+    /* the finish pass around the left foot and leg corner, then the block seated on the foot */
+    if(id==='corners'){const cut=seg(u,.04,.58),blk=seg(u,.64,.76);d.mill={mode:'roll',cut,blk};
+      E(blk>0?`<b style="color:${C.red}">R3.3 contacts the block</b><br>The foot cannot seat`:'Finish pass, 6.7 mm end mill<br>20 mm deep, 3×D');}
+    if(id==='relief'){const leg=u>=.5,w=leg?seg(u,.5,1):seg(u,0,.5),blk=seg(w,.52,.68);d.mill={mode:leg?'leg':'diag',cut:ease(seg(w,.1,.4)),blk};
+      E(leg?`Relief shifted into the leg${blk>0?`<br><b style="color:${C.grn}">5.3 mm of flat bearing face</b>`:''}`:`Mouse ear on the diagonal${blk>0?`<br><b style="color:${C.red}">1.8 mm of flat bearing face</b>`:''}`);}
     if(id==='done'){d.table=1;d.tableCap='Redesigned yoke, all dimensions ±0.1 mm';
-      d.tableRows=[['Yoke','Foot length, tip to leg (2X)','6','7'],['Yoke','Between the foot tips (g)','48','48.4'],['Yoke','Foot height (f)','12','11.6'],['Yoke','Inner arch','R24 and shoulders','R31.2 into the legs'],['Yoke','Outer arch','R36 and ledges','R40 into the sides'],['Yoke','External edges','sharp','0.5 × 45°'],['V-block','No change','','']];}
+      d.tableRows=[['Yoke','Foot length, tip to leg (2X)','6','7'],['Yoke','Between the foot tips (g)','48','48.4'],['Yoke','Foot height (f)','12','11.6'],['Yoke','Inner arch','R24 and shoulders','R31.2, tangent to the legs'],['Yoke','Outer arch','R36 and ledges','R40, tangent to the legs'],['Yoke','External edges','sharp','0.5 × 45°'],['V-block','No change','','']];}
     if(id==='drawing'){d.dwg=1;d.marks=0;}
-    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:-1;}
+    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:id==='corners'||id==='relief'?4:-1;}
   if(id==='intro'){d.marks=0;}
   if(!d.ps)d.ps=settle(d.v);}
 
@@ -579,6 +620,8 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
 const sv=$('sv'),ov=$('ov');
 const TABORDER=['terms','mc','stack','fix','reflect','redesign'];
 for(const k of TABORDER)TABS[k].beats[0][2]+=2;
+/* after a step's motion ends, stay on it until the caption can be read, about 200 words a minute */
+const hold=B=>Math.max(0,B[3].replace(/<[^>]+>/g,'').split(/\s+/).length/3.3-B[2]);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur='terms',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1;
 const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
@@ -589,7 +632,7 @@ function buildFeature(){const F=TABS[cur];buildTabs();
   $('prog').innerHTML=F.beats.map((b,i)=>`<button data-i="${i}" title="${i+1}. ${b[1]}" aria-label="Step ${i+1}, ${b[1]}"><i><b></b></i></button>`).join('');
   $('rulesh').textContent=F.rulesTitle||'Design rules';
   $('rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');
-  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('try').hidden=!F.sliders;
+  $('ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');$('std').innerHTML=F.std.map(([n,g,w])=>`<li><b>${n}</b>, page${/and/.test(g)?'s':''} ${g}: ${w}</li>`).join('');$('try').hidden=!F.sliders;
   $('sl').innerHTML=(F.sliders||[]).map(q=>`<label for="s_${q.id}">${q.t} <output id="o_${q.id}"></output></label><input type="range" id="s_${q.id}" data-id="${q.id}" min="${q.min}" max="${q.max}" step="${q.step}" value="${NEW[q.id]}">`).join('');lastBi=-1;}
 function render(d){
   NARROW=$('draw').clientWidth<560;
@@ -604,7 +647,7 @@ function render(d){
     ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('')}</tbody></table></div>`;}
   if(d.ex&&bi>0)html+=`<div class="exn">${d.ex===1?'Drawn to scale':`Tolerances shown at ${d.ex}× scale`}</div>`;
   if(d.intro)html+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
-  ov.innerHTML=html;$('dwgov').hidden=!d.dwg;
+  ov.innerHTML=html;document.querySelector('.treebox').style.visibility=d.mill?'hidden':'';$('dwgov').hidden=!d.dwg;
   const xw=$('xlwrap');if(d.sheet){xw.hidden=false;const key=JSON.stringify(d.sheet.R.map(r=>r.cells))+d.sheet.formula;if(xw.dataset.k!==key){xw.dataset.k=key;xw.innerHTML=sheetHTML(d.sheet);$('xldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([sheetCSV(d.sheet.nom)],{type:'text/csv'}));a.download='yoke-vblock-stackup.csv';a.click();}catch(e){}};}}else{xw.hidden=true;xw.dataset.k='';}
   const fv=FITS.map((_,i)=>fitp(d.v,i));
   $('treeh').textContent=FITS===RFITS?'Checks, margin in mm':'Fits, clearance in mm';const pp=d.ps.p,rd=FITS===RFITS,okA=pp.ok&&(!rd||fv.every(x=>x>=-1e-9));$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],2)}</b></li>`).join('')+
@@ -623,7 +666,7 @@ function draw(){const F=TABS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={labels:[],
 function go(i){const n=TABS[cur].beats.length;bi=cl(i,0,n-1);t=RM?TABS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
 let last=performance.now();
 function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=TABS[cur],B=F.beats[bi];
-  if(playing){t+=dt;if(t>=B[2]){if(auto&&bi<F.beats.length-1)go(bi+1);else if(auto){if(t>=B[2]+3)setFeat(TABORDER[(TABORDER.indexOf(cur)+1)%TABORDER.length]);}else{t=B[2];playing=false;}}dirty=true;}
+  if(playing){t+=dt;if(t>=B[2]+(auto?hold(B):0)){if(auto&&bi<F.beats.length-1)go(bi+1);else if(auto){if(t>=B[2]+3)setFeat(TABORDER[(TABORDER.indexOf(cur)+1)%TABORDER.length]);}else{t=B[2];playing=false;}}dirty=true;}
   if(dirty){dirty=false;try{draw();}catch(e){console.error(e);}}requestAnimationFrame(tick);}
 function setFeat(k){if(!TABS[k])return;cur=k;man=null;buildFeature();go(0);try{history.replaceState(null,'','#'+k);}catch(e){}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeat(b.dataset.k);});
