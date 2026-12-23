@@ -326,7 +326,10 @@ function scene(o,d){const v=d.v,g=geo(v,d.ex??30,d.ps||{e:0,y:NOM.loc,th:0},d.li
     for(const [a,b,c,e,col] of gr){const p0=Z([a,e]),p1=Z([b,c]);s.push(`<rect x="${p0[0].toFixed(1)}" y="${p0[1].toFixed(1)}" width="${(p1[0]-p0[0]).toFixed(1)}" height="${(p1[1]-p0[1]).toFixed(1)}" fill="${col}" opacity=".85"/>`);}
     s.push(`<polygon points="${PZ(ykP)}" fill="${C.yk}" fill-opacity=".8" stroke="${C.ykS}" stroke-width="2" stroke-linejoin="round"/>`);
     if(I.dim){const [a,b,y]=I.dim,p0=Z([a,y]),p1=Z([b,y]);s.push(`<line x1="${p0[0].toFixed(1)}" y1="${p0[1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}" stroke="${C.op}" stroke-width="2"/><circle cx="${p0[0].toFixed(1)}" cy="${p0[1].toFixed(1)}" r="3" fill="${C.op}"/><circle cx="${p1[0].toFixed(1)}" cy="${p1[1].toFixed(1)}" r="3" fill="${C.op}"/>`);}
-    s.push(`<polygon points="${PZ(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.4" stroke-dasharray="5 4"/></g>`);
+    s.push(`<polygon points="${PZ(blockPts(g))}" fill="none" stroke="${C.blkS}" stroke-width="1.4" stroke-dasharray="5 4"/>`);
+    if(d.fil){const R=d.fil,o=[-q.c,q.f],a=[o,...Array.from({length:13},(_,i)=>{const t=(270-90*i/12)*Math.PI/180;return [o[0]+R+R*Math.cos(t),o[1]+R+R*Math.sin(t)];})].map(p=>Tf(p[0],p[1])),bad=R>g.xL-Tf(...o)[0];
+      s.push(`<polygon points="${PZ(a)}" fill="${bad?C.red:C.op}" fill-opacity=".85" stroke="${bad?C.red:C.op}" stroke-width="1.5" stroke-linejoin="round"/>`);}
+    s.push('</g>');
     d.labels.push({sx:I.x+2,sy:I.y-22,t:`${I.t} <span style="color:#5E6773;font-weight:400">${z*1}× view</span>`,k:'inl'});}
   return s.join('');}
 /* dimension lines: where each controlling dimension is drawn, from its datum */
@@ -483,11 +486,12 @@ redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with on
     ['slip','Too Much Clearance',11,'A clearance needs an upper limit too. Increase the tip spacing to 56 mm and both assembly fits still pass, with more clearance than before. Now shift the yoke to the right. The right foot disengages, the screw rotates the yoke, and the clamp releases the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
     ['engage','Check Engagement',8,'The design requirement is at least 5 mm of engagement. Shift the yoke fully to the right, until the left tip stops on its slot floor. The right foot still engages its slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case. The edge chamfers remove up to 0.6 mm of that, so at least 4.7 mm of flat bearing face remains. Shifted left, the same is true of the left foot.'],
     ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. The stack-up guarantees that every conforming pair assembles and keeps at least 5 mm of engagement. All 1000 simulated assemblies agree.'],
-    ['chamfer','Break the Edges',8,'To <b>break</b> an edge is to remove its sharp corner. Chamfer every external edge 0.5 × 45°. This removes the burr left by machining, prevents dents and makes the part safe to handle. Internal corners take the corner radius of the cutting tool. The drawing limits that radius to 0.4 mm, because a larger one could contact the edge of the block, where the leg gap can be as small as 0.8 mm. A small internal radius raises machining cost, so specify one only where the function needs it.'],
+    ['chamfer','Break the Edges',8,'To <b>break</b> an edge is to remove its sharp corner. Chamfer every external edge 0.5 × 45°. This removes the burr left by machining, prevents dents and makes the part safe to handle.'],
+    ['corners','Internal Corners',10,'An end mill leaves its own radius in every internal corner it cuts. A standard end mill cuts about three diameters deep (3×D), so a common DFM rule is an <b>internal corner radius</b> of at least 1/6 of the part thickness. For this 20 mm thick yoke that is R3.3. Here the function will not allow it: a fillet that large contacts the edge of the block, and the foot cannot seat. Rev A limits the radius to 0.4 mm, which takes a slower and more expensive process such as wire EDM. A <b>corner relief</b>, a small pocket cut past the corner, would restore the clearance and allow a standard end mill.'],
     ['done','Summary of Changes',6,'The V-block keeps its original drawing. The revised yoke has two fits, each ±0.4 mm, plus an engagement check. The New Nominals design needed five fits and revisions to both parts.'],
     ['drawing','Revised Yoke Drawing',9,'This is the Rev A drawing of the yoke. The tip spacing is dimensioned directly, each foot from its own tip, and the heights from the foot bottom. The arch radii follow from the widths, so they are <b>reference dimensions</b>, shown in parentheses with no tolerance. General notes break the external edges and limit the internal corner radius. Model the revised yoke from this drawing.']],
-  rules:[{t:'Locate a part with only the features its function requires.',ok:1},{t:'Relieve every other surface, so its nominal gap is larger than its worst case range.',ok:1},{t:'Dimension functional features directly, not through a chain.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Limit the maximum clearance wherever a part must stay engaged.',ok:1},{t:'Keep a feature that adds cost and has no function.'},{t:'Hold a tight tolerance on a surface that only needs to stay clear.'}],
-  ideas:['Fewer fits mean fewer stack-ups and fewer tightly held dimensions.','Every machined face adds machining and inspection time. Removing a feature with no function costs nothing in performance.','Revising one part leaves the other drawing released and unchanged.','A clearance needs a minimum so the parts assemble and a maximum so they function.','The redesign is drawn to scale, so every gap is its true size.'],
+  rules:[{t:'Locate a part with only the features its function requires.',ok:1},{t:'Relieve every other surface, so its nominal gap is larger than its worst case range.',ok:1},{t:'Dimension functional features directly, not through a chain.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Give internal corners a radius of at least 1/6 of the part thickness, or add a corner relief.',ok:1},{t:'Limit the maximum clearance wherever a part must stay engaged.',ok:1},{t:'Keep a feature that adds cost and has no function.'},{t:'Hold a tight tolerance on a surface that only needs to stay clear.'}],
+  ideas:['Fewer fits mean fewer stack-ups and fewer tightly held dimensions.','Internal corner radius sets the largest end mill that can be used, and a small end mill cannot cut deep.','Every machined face adds machining and inspection time. Removing a feature with no function costs nothing in performance.','Revising one part leaves the other drawing released and unchanged.','A clearance needs a minimum so the parts assemble and a maximum so they function.','The redesign is drawn to scale, so every gap is its true size.'],
   std:[['4.1(d)','12','select dimensions for function and mating relationship'],['4.4.6','15','reference dimensions. Figures 4-17 and 4-18, page 22'],['4.5.16.1','17','the 45° chamfer note. Figure 4-41, page 28'],['4.5.9','16','symmetrical outlines'],['4.1(e)','12','a drawing defines the part, not the process that makes it']]}};
 
 function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
@@ -544,7 +548,7 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still perform its function?</b><br>It assembles. Is it safe to clamp?');}
     d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6]];
-    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
+    const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','corners','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
     const v={...R0,lL:at(2,6,7),lR:at(2,6,7),arch:at(3,0,1),g:at(5,48,48.4),f:at(6,12,11.6)};
     d.ch=at(10,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
@@ -576,10 +580,13 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
       if(u<.86&&!RM){d.v={...data[n-1].v};d.ps=settle(d.v);d.ghosts=trail(data,n);}
       let mn=99;for(let j=0;j<n;j++)mn=Math.min(mn,data[j][2]+5);E(`Least engagement so far: <b>${fmt(mn,2)}</b> mm`);d.sheet={...sumSheet(v,'Summary, redesigned yoke'),nom:v};}
     if(id==='chamfer'){d.inset={...IN,c:[-26.5,-33.5],z:7,t:'Left foot tip, 0.5 × 45° chamfers'};E('Break all external edges: 0.5 × 45°');}
+    /* fillet at the left foot and leg, foot seated on the slot top: R0.4 (Rev A) grows to R3.3 (thickness / 6) */
+    if(id==='corners'){const p=placeYoke(v),R=lerp(.4,20/6,ease(seg(u,.25,.75))),hit=R>1.2;d.ps={e:0,y:p.yhi,th:0,p};d.fil=R;d.inset={...IN,c:[-29,-23.2],z:7,t:'Left foot and leg, foot seated'};
+      E(`Internal radius R${fmt(R,1)}<br><b style="color:${hit?C.red:C.grn}">${hit?'Contacts the block':'Clears the block'}</b>`);}
     if(id==='done'){d.table=1;d.tableCap='Redesigned yoke, all dimensions ±0.1 mm';
       d.tableRows=[['Yoke','Foot length, tip to leg (2X)','6','7'],['Yoke','Between the foot tips (g)','48','48.4'],['Yoke','Foot height (f)','12','11.6'],['Yoke','Inner arch','R24 and shoulders','R31.2, tangent to the legs'],['Yoke','Outer arch','R36 and ledges','R40, tangent to the legs'],['Yoke','External edges','sharp','0.5 × 45°'],['V-block','No change','','']];}
     if(id==='drawing'){d.dwg=1;d.marks=0;}
-    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:-1;}
+    d.rule=id==='contacts'?0:id==='legs'||id==='shoulders'?1:id==='datum'?2:id==='chamfer'?3:id==='corners'?4:-1;}
   if(id==='intro'){d.marks=0;}
   if(!d.ps)d.ps=settle(d.v);}
 
