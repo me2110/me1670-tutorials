@@ -11,7 +11,7 @@
 :root{color-scheme:light;
 --paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
 --ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
---good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--boss:#0E9F8E;--cut:#1F6FD6;
+--good:#1F9D55;--bad:#D33A2C;--curve:#7B3FBF;--boss:#1F6FD6;--cut:#C0281E;
 --font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
@@ -139,7 +139,7 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const $=id=>document.getElementById(id);
-const C={ink:0x1E2329,ink2:0x5E6773,ink3:0x9AA2AD,solid:0xCBD3DC,boss:0x0E9F8E,cut:0x1F6FD6,op:0x7B3FBF,sel:0x1F6FD6,tint:0x9CC3F5,bad:0xD62828};
+const C={ink:0x1E2329,ink2:0x5E6773,ink3:0x9AA2AD,solid:0xCBD3DC,boss:0x1F6FD6,cut:0xC0281E,op:0x7B3FBF,sel:0xC25400,tint:0x9CC3F5,tcut:0xF0A8A0,tsel:0xF7C99A,bad:0xD62828};
 const D2R=Math.PI/180, TAU=Math.PI*2;
 const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -388,7 +388,7 @@ const FI=(()=>{const L=60;
     prismBody(d,k,[P],[P],[],L,L);
     const ra=arcs.filter(a=>roots.includes(a.i)),ta=arcs.filter(a=>tips.includes(a.i));
     if(ra.length&&i<ix('ortho'))d.meshes.push({key:k+':tr',build:()=>mergeGeometries(ra.map(a=>stripGeom(a.pts,0,L))),color:C.tint,op:1,front:1});
-    if(ta.length&&id==='rounds')d.meshes.push({key:k+':tt',build:()=>mergeGeometries(ta.map(a=>stripGeom(a.pts,0,L))),color:0xF5C98E,op:1,front:1});
+    if(ta.length&&id==='rounds')d.meshes.push({key:k+':tt',build:()=>mergeGeometries(ta.map(a=>stripGeom(a.pts,0,L))),color:C.tcut,op:1,front:1});
     if(id==='model'&&u>.3)d.labels.push({p:[-15,-15,L],t:'Boss-Extrude1',k:'ft',dy:24});
     if(id==='select'){const n=Math.min(4,Math.floor(u*5));d.lines.push({key:'fiSel'+n,build:()=>roots.slice(0,n).flatMap(j=>[base[j][0],base[j][1],0,base[j][0],base[j][1],L]),c:C.sel,w:4,top:1});
       if(n===4)d.labels.push({p:[2,-11,L],t:'4 edges selected',k:'ft',dx:70,dy:8});}
@@ -460,7 +460,7 @@ const CH=(()=>{const L=60,cv=[0,1,6,7],legs={0:'vh',1:'hv',6:'vh',7:'hv'};
     let h=i<ix('grow')?0:id==='grow'?dAnim(u):3,v=i<ix('grow')?0:id==='grow'?h:id==='dd'?3-1.5*ease(u):1.5;
     if(man&&i>=ix('grow')){h=man.ch;v=man.cv;}
     const {P,faces}=prof(h,v),k='ch:'+fx(h)+':'+fx(v);prismBody(d,k,[P],[P],[],L,L);
-    if(i<ix('ortho'))tintStrips(d,k+':t',faces,0,L,C.tint);
+    if(i<ix('ortho'))tintStrips(d,k+':t',faces,0,L,C.tcut);
     if(id==='model'&&u>.3)d.labels.push({p:[-15,-15,L],t:'Boss-Extrude1',k:'ft',dy:24});
     if(id==='select'){const n=Math.min(4,Math.floor(u*5));d.lines.push({key:'chSel'+n,build:()=>cv.slice(0,n).flatMap(j=>[IBEAM[j][0],IBEAM[j][1],0,IBEAM[j][0],IBEAM[j][1],L]),c:C.sel,w:4,top:1});
       if(n===4)d.labels.push({p:[15,-15,L],t:'4 edges selected',k:'ft',dx:80,dy:14});}
@@ -499,10 +499,10 @@ const SH=(()=>{const H=24,X=22,Y=16;
     if(i<ix('shell')){prismBody(d,'sh0',[O.P],[O.P],[],H,H,1,1,T);shelled=false;}
     else if(id==='shell'&&!man){const zc=H-(H-t)*ease(u);prismBody(d,'shc'+k,[O.P],S,[I],zc,H,1,1,T);shelled=u>.05;}
     else prismBody(d,k,[O.P],S,[I],t,H,1,1,T);
-    if(id==='fillet'&&R>0)tintStrips(d,k+':tf',O.arcs,0,H,C.tint,T);
+    if(id==='fillet'&&R>0)tintStrips(d,k+':tf',O.arcs,0,H,C.tcut,T);
     if(id==='model'&&u>.3)d.labels.push({p:[0,0,Y],t:'Boss-Extrude1',k:'ft',dy:24});
     if(id==='select'||id==='shell'&&u<.3){const op=id==='select'?ease(seg(u,0,.4)):1-u/.3;
-      d.meshes.push({key:'shTop',build:()=>{const g=new THREE.PlaneGeometry(2*X,2*Y);g.rotateX(-Math.PI/2);g.translate(0,H,0);return g;},color:C.tint,op,front:1});
+      d.meshes.push({key:'shTop',build:()=>{const g=new THREE.PlaneGeometry(2*X,2*Y);g.rotateX(-Math.PI/2);g.translate(0,H,0);return g;},color:C.tsel,op,front:1});
       if(id==='select'&&u>.4)d.labels.push({p:[0,H,0],t:'Face to remove',k:'ft'});}
     if(id==='shell'&&u>.5||id==='thick')d.labels.push({p:[X,H,Y],t:'Shell1  '+t.toFixed(1)+' mm wall',k:'ft',dx:80,dy:-6});
     if(id==='fillet')d.labels.push({p:[X,H,Y],t:'Fillet1  R'+R.toFixed(1)+', Shell1 follows',k:'ft',dx:90,dy:-6});
@@ -710,15 +710,15 @@ const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v
   replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
 const tIcon={cham:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.5"><path d="M3 2v7l5 5h6"/></svg>',
   shell:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.4"><path d="M2 4v9h12V4"/><path d="M4.5 4v6.5h7V4"/></svg>',
-  sk:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><ellipse cx="8" cy="8" rx="6" ry="4"/></svg>',
-  loft:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><ellipse cx="3.5" cy="8" rx="1.5" ry="5"/><ellipse cx="12.5" cy="8" rx="1" ry="3"/><path d="M3.5 3 12.5 5M3.5 13l9-2"/></svg>',
+  sk:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><ellipse cx="8" cy="8" rx="6" ry="4"/></svg>',
+  loft:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><ellipse cx="3.5" cy="8" rx="1.5" ry="5"/><ellipse cx="12.5" cy="8" rx="1" ry="3"/><path d="M3.5 3 12.5 5M3.5 13l9-2"/></svg>',
   path:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.4"><path d="M3 14c6-1 6-4 0-5s0-4 10-5"/></svg>',
-  sweep:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><path d="M4 13c5 0 5-4 0-4s-1-4 8-5"/><circle cx="4" cy="13" r="1.8"/></svg>',
+  sweep:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M4 13c5 0 5-4 0-4s-1-4 8-5"/><circle cx="4" cy="13" r="1.8"/></svg>',
 plane:'<svg viewBox="0 0 16 16" fill="none" stroke="#9AA2AD" stroke-width="1.3"><path d="M2 5l6-3 6 3-6 3z" /><path d="M2 5v6l6 3 6-3V5"/></svg>',
-  boss:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/></svg>',
-  cut:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/><circle cx="6.5" cy="9.5" r="1.6"/></svg>',
-  rev:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><path d="M8 2h6M8 14h6M14 2v12" /></svg>',
-  rcut:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><ellipse cx="8" cy="8" rx="1.2" ry="2.5"/></svg>',
+  boss:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/></svg>',
+  cut:'<svg viewBox="0 0 16 16" fill="none" stroke="#C0281E" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/><circle cx="6.5" cy="9.5" r="1.6"/></svg>',
+  rev:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><path d="M8 2h6M8 14h6M14 2v12" /></svg>',
+  rcut:'<svg viewBox="0 0 16 16" fill="none" stroke="#C0281E" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><ellipse cx="8" cy="8" rx="1.2" ry="2.5"/></svg>',
   fil:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.5"><path d="M3 2v6a6 6 0 0 0 6 6h5"/></svg>'};
 function buildTabs(){$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}" ${FEATS[k]?'':'disabled title="Coming next"'}>${n}</button>`).join('');}
 function buildFeature(){const F=FEATS[cur];buildTabs();

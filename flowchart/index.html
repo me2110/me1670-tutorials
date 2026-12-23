@@ -11,7 +11,7 @@
 :root{color-scheme:light;
 --paper:#F4F5F7;--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;
 --ink:#1E2329;--ink2:#5E6773;--ink3:#9AA2AD;
---good:#1F9D55;--bad:#D33A2C;--warn:#D98A1C;--curve:#7B3FBF;--boss:#0E9F8E;--cut:#1F6FD6;
+--good:#1F9D55;--bad:#D33A2C;--warn:#D98A1C;--curve:#7B3FBF;--boss:#1F6FD6;--cut:#C0281E;
 --font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
@@ -153,7 +153,7 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const $=id=>document.getElementById(id);
-const C={ink:0x1E2329,ink2:0x5E6773,ink3:0x9AA2AD,solid:0xCBD3DC,boss:0x0E9F8E,cut:0x1F6FD6,op:0x7B3FBF,sel:0x1F6FD6,tint:0x9CC3F5,bad:0xD62828};
+const C={ink:0x1E2329,ink2:0x5E6773,ink3:0x9AA2AD,solid:0xCBD3DC,boss:0x1F6FD6,cut:0xC0281E,op:0x7B3FBF,sel:0xC25400,tint:0x9CC3F5,tcut:0xF0A8A0,tsel:0xF7C99A,bad:0xD62828};
 const D2R=Math.PI/180, TAU=Math.PI*2;
 const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -346,7 +346,7 @@ const FL=(()=>{
       if(P.length===2)rs.push([RB,sb]);return rs.flatMap(([r,a])=>polySegs(ring(r,a)));},c:C.ink,w:1.5,op:eop});
     d.limbs.push({key:hk,fn:v=>latheLimbs(P,v),op:eop});
     if(o.tf&&f>.05)d.meshes.push({key:'flTf:'+fx(f),build:()=>openLathe(filArc(f,TF)),color:C.tint,front:1});
-    if(o.tc&&c>.05)d.meshes.push({key:'flTc:'+fx(c),build:()=>mergeGeometries([openLathe([[RH,LH-c],[RH-c,LH]]),openLathe([[RB+c,LH],[RB,LH-c]])]),color:C.tint,front:1});}
+    if(o.tc&&c>.05)d.meshes.push({key:'flTc:'+fx(c),build:()=>mergeGeometries([openLathe([[RH,LH-c],[RH-c,LH]]),openLathe([[RB+c,LH],[RB,LH-c]])]),color:C.tcut,front:1});}
   const all=N=>Array.from({length:N},(_,i)=>i);
   const ghostHoles=(d,N,op)=>{if(op<=.01)return;d.lines.push({key:'flGH'+N,build:()=>{const o=[];for(let k=0;k<N;k++)loopSegs(hl(k,N),TF+.05,o);return mapArr(o,T_.f);},c:C.op,w:1.6,dash:1,ds:2,gs:1.4,op,top:1});};
   const axisLine=(d,op)=>d.lines.push({key:'flAx',build:()=>[-22,0,0,LH+26,0,0],c:C.ink2,w:1.3,dash:1,ds:6,gs:2,op,top:1});
@@ -391,8 +391,8 @@ const FL=(()=>{
       const L=[[.05,[LH,-RB,0],'Ø50 bore, set by the pipe',40,95],[.3,[TF,BC,0],'8 × Ø14 on a Ø124 bolt circle',-40,-60],[.55,[0,-RO,0],'Ø160 flange, 16 thick',-30,34],[.75,[LH,RH,0],'Ø76 pipe section, 56 overall',10,-70]];
       for(const [t0,p,t,dx,dy] of L)if(u>=t0)d.labels.push({p,t,k:'ft',dx,dy});}
     if(id==='shape'||id==='decide'){plain();const e=id==='shape'?ease(seg(u,0,.4)):1;
-      d.meshes.push({key:'flTintH',build:()=>openLathe([[RH+.05,TF],[RH+.05,LH]]),color:C.tint,op:e,front:1});
-      d.meshes.push({key:'flTintH2',build:()=>{const g=new THREE.RingGeometry(0,RH,96);g.rotateY(Math.PI/2);g.translate(LH+.05,0,0);return g;},color:C.tint,op:e,front:1});
+      d.meshes.push({key:'flTintH',build:()=>openLathe([[RH+.05,TF],[RH+.05,LH]]),color:C.tsel,op:e,front:1});
+      d.meshes.push({key:'flTintH2',build:()=>{const g=new THREE.RingGeometry(0,RH,96);g.rotateY(Math.PI/2);g.translate(LH+.05,0,0);return g;},color:C.tsel,op:e,front:1});
       if(id==='shape'&&u>.35)d.labels.push({p:[LH,RH,0],t:'The pipe section',k:'ft',dx:80,dy:-30});
       if(id==='decide'&&u>.3)d.labels.push({p:[LH,RH,0],t:'A cylinder is an extruded circle',k:'op',dx:20,dy:130});}
     if(id==='plane1'){plain(1-ease(seg(u,0,.6)),1-ease(seg(u,0,.6)));quad(d,'flRP',RP,ease(u),'Right Plane');originMark(d,ease(seg(u,.4,1)));}
@@ -412,7 +412,7 @@ const FL=(()=>{
       if(u<.95)d.lines.push({key:'flC1:'+fx(z),build:()=>polySegs(ring(RB,z)),c:C.cut,w:2.4,top:1});
       d.labels.push({p:[LH,RB,0],t:'Cut-Extrude1, Through All',k:'ft',dx:60,dy:110});}
     if(id==='holes'){body(d,{N,done:[],f:0,c:0});
-      d.meshes.push({key:'flFace',build:()=>{const g=new THREE.RingGeometry(RH,RO,96);g.rotateY(Math.PI/2);g.translate(TF+.05,0,0);return g;},color:C.tint,op:ease(seg(u,.1,.5)),front:1});
+      d.meshes.push({key:'flFace',build:()=>{const g=new THREE.RingGeometry(RH,RO,96);g.rotateY(Math.PI/2);g.translate(TF+.05,0,0);return g;},color:C.tsel,op:ease(seg(u,.1,.5)),front:1});
       if(u>.45)d.labels.push({p:[TF,70,0],t:'Sketch plane, the flange face',k:'ft',dx:-20,dy:-34});}
     if(id==='holesk'){body(d,{N,done:[],f:0,c:0});const f0=ease(seg(u,0,.5)),f1=ease(seg(u,.4,1));
       d.lines.push({key:'flBC:'+fx(f0),build:()=>partial([ring(BC,TF+.05)],f0),c:C.ink2,w:1.3,dash:1,ds:4,gs:2,top:1});
@@ -495,9 +495,9 @@ const HS=(()=>{
     d.meshes.push({key:'hsM:'+S.k,build:()=>S.side,color:C.solid,op});
     d.lines.push({key:'hsE:'+S.k,build:()=>S.lines,c:C.ink,w:1.5,op:eop});
     d.limbs.push({key:'hsL:'+S.k,fn:v=>S.grids.flatMap(g=>gLimbs(g,v)),op:eop});
-    if(o.tf1&&o.r1>.05)d.meshes.push({key:'hsT1:'+S.k,build:()=>gMesh(S.G,i=>i%CW<NA-1),color:C.tint,front:1});
-    if(o.tf2&&o.r2>.05)d.meshes.push({key:'hsT2:'+S.k,build:()=>gMesh(S.G,()=>1,j=>j<6),color:C.tint,front:1});
-    if(o.ttop)d.meshes.push({key:'hsTT:'+S.k,build:()=>flat(S.top2,[],(x,z)=>S.pl(x)),color:C.tint,op:o.ttop,front:1});
+    if(o.tf1&&o.r1>.05)d.meshes.push({key:'hsT1:'+S.k,build:()=>gMesh(S.G,i=>i%CW<NA-1),color:C.tcut,front:1});
+    if(o.tf2&&o.r2>.05)d.meshes.push({key:'hsT2:'+S.k,build:()=>gMesh(S.G,()=>1,j=>j<6),color:C.tcut,front:1});
+    if(o.ttop)d.meshes.push({key:'hsTT:'+S.k,build:()=>flat(S.top2,[],(x,z)=>S.pl(x)),color:C.tsel,op:o.ttop,front:1});
     return S;}
   const TPq=[[-52,0,-42],[52,0,-42],[52,0,42],[-52,0,42]],RPq=[[-50,-4,0],[50,-4,0],[50,64,0],[-50,64,0]];
   const cutProf=[[-46,51.5],[46,28.5],[46,64],[-46,64]].map(([x,y])=>[x,y,0]);
@@ -672,7 +672,7 @@ const SK=(()=>{
         o+=`<g opacity="${op.toFixed(2)}">${g}</g>`;}}
     if(s&&bd.length)o+=badges(s,bd,bOld,bNew);
     o+=origin(orOp);
-    if(id==='exit'&&s){const op=ease(seg(u,.2,.7));o+=`<g opacity="${op.toFixed(2)}"><circle cx="${s.O[0].toFixed(2)}" cy="${(-s.O[1]).toFixed(2)}" r="5" fill="none" stroke="#1F6FD6" stroke-width=".55" stroke-dasharray="1.6 1"/>${tx(add(s.O,[0,13.5]),'Sketch2, the hole','#1F6FD6',2.8)}</g>`;}
+    if(id==='exit'&&s){const op=ease(seg(u,.2,.7));o+=`<g opacity="${op.toFixed(2)}"><circle cx="${s.O[0].toFixed(2)}" cy="${(-s.O[1]).toFixed(2)}" r="5" fill="none" stroke="#C0281E" stroke-width=".55" stroke-dasharray="1.6 1"/>${tx(add(s.O,[0,13.5]),'Sketch2, the hole','#C0281E',2.8)}</g>`;}
     if(id==='drag'&&u>.1&&u<.95)o+=tx([60,-11],'Drag test',PU,3.2);
     d.svg=`<svg viewBox="-22 -62 152 98" preserveAspectRatio="xMidYMid meet" font-family="Roboto Flex,system-ui,Arial,sans-serif">${o}</svg>`;
     d.status=status;d.rule=i>=ix('v1')&&i<=ix('v4')?0:i===ix('drag')?1:-1;
@@ -744,12 +744,12 @@ let cur='flange',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1;
 const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
   pause:'<svg viewBox="0 0 18 18" fill="currentColor"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
   replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
-const tIcon={boss:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/></svg>',shell:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.4"><path d="M2 4v9h12V4"/><path d="M4.5 4v6.5h7V4"/></svg>',cham:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.5"><path d="M3 2v7l5 5h6"/></svg>',
-  sk:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><path d="M2 13h7l5-6-3-3-3 4H2z"/></svg>',
+const tIcon={boss:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/></svg>',shell:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.4"><path d="M2 4v9h12V4"/><path d="M4.5 4v6.5h7V4"/></svg>',cham:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.5"><path d="M3 2v7l5 5h6"/></svg>',
+  sk:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M2 13h7l5-6-3-3-3 4H2z"/></svg>',
   plane:'<svg viewBox="0 0 16 16" fill="none" stroke="#9AA2AD" stroke-width="1.3"><path d="M2 5l6-3 6 3-6 3z"/><path d="M2 5v6l6 3 6-3V5"/></svg>',
-  cut:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/><circle cx="6.5" cy="9.5" r="1.6"/></svg>',
-  rev:'<svg viewBox="0 0 16 16" fill="none" stroke="#0E9F8E" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><path d="M8 2h6M8 14h6M14 2v12"/></svg>',
-  pat:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.3"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2 1.5"/><circle cx="8" cy="2.5" r="1.4"/><circle cx="13.2" cy="9.7" r="1.4"/><circle cx="2.8" cy="9.7" r="1.4"/></svg>',
+  cut:'<svg viewBox="0 0 16 16" fill="none" stroke="#C0281E" stroke-width="1.4"><path d="M3 6h7v7H3z"/><path d="M3 6l3-3h7v7l-3 3M10 6l3-3"/><circle cx="6.5" cy="9.5" r="1.6"/></svg>',
+  rev:'<svg viewBox="0 0 16 16" fill="none" stroke="#1F6FD6" stroke-width="1.4"><ellipse cx="8" cy="8" rx="3" ry="6"/><path d="M8 2h6M8 14h6M14 2v12"/></svg>',
+  pat:'<svg viewBox="0 0 16 16" fill="none" stroke="#C0281E" stroke-width="1.3"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2 1.5"/><circle cx="8" cy="2.5" r="1.4"/><circle cx="13.2" cy="9.7" r="1.4"/><circle cx="2.8" cy="9.7" r="1.4"/></svg>',
   fil:'<svg viewBox="0 0 16 16" fill="none" stroke="#7B3FBF" stroke-width="1.5"><path d="M3 2v6a6 6 0 0 0 6 6h5"/></svg>'};
 let flowEl=null;
 function buildTabs(){$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-k="${k}" aria-selected="${k===cur}">${n}</button>`).join('');}
