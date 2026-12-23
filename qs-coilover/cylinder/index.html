@@ -256,7 +256,8 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
    Edges come from the depth and normal buffers, the way a drawing shows them: silhouettes and sharp edges, no tangent edges.
    Units mm, X right, Y up, Z out of the Front Plane.
    Assemblies (Dec 23 2026): PART.parts gives each part a color and an assembled pose, every prim names its part, and the acts
-   move, faces, mate and dim slide the parts together. Each part is its own boolean with its own program. */
+   move, faces, mate and dim slide the parts together. Each part is its own boolean with its own program.
+   The act drive runs a crank and slider (PART.drive): turn is the throw angle in turns, open spreads the parts along Z. A step with loop: 1 repeats. */
 function SolidPlan(stage, PART) {
   const TAU = Math.PI * 2, D = Math.PI / 180, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const ease = u => u < .5 ? 2*u*u : 1 - (2 - 2*u)**2 / 2, mix = (a, b, u) => a + (b - a) * u;
@@ -383,6 +384,11 @@ precision highp float;in vec4 vC;in vec2 vX;uniform float uA;out vec4 o;void mai
         if (a.do === 'view') { for (const q in a.to) { const v0 = S.view[q], v1 = a.to[q]; S.view[q] = Array.isArray(v0) ? v0.map((x, j) => mix(x, v1[j], e)) : mix(v0, v1, e); } }
         if (a.do === 'move') (a.ps || [a.p]).forEach(id => { const k = pix[id], q = S.pose[k]; S.vis[k] = true; if (a.from) { q.d = a.from.d || q.d; q.a = a.from.a ?? q.a; } if (a.ax) q.ax = a.ax; if (a.o) q.o = a.o; const v = a.lin ? u : e, d0 = q.d, a0 = q.a; if (a.to) { q.d = (a.to.d || d0).map((x, j) => mix(d0[j], x, v)); q.a = mix(a0, a.to.a ?? a0, v); }
           if (live && a.arr && after < .4) mv.push([a, k, 1 - cl(after / .35)]); });
+        if (a.do === 'drive') { const V = PART.drive, w = mix(a.turn[0], a.turn[1], u) * TAU, o = mix(a.open[0], a.open[1], e), r = V.throw, l = V.rod, s = r*Math.sin(w), x = r*Math.cos(w); S.vis.fill(true);
+          for (const id in V.parts) { const f = V.parts[id], q = S.pose[pix[id]], out = (f.out || 0) * o; q.ax = 'z'; q.a = 0; q.o = [...V.axle, 0]; q.d = [0, 0, f.open * o];   // from the pose at angle 0
+            if (f.f === 'axle') { q.a = w / D; q.d[0] = -out*Math.sin(w); q.d[1] = out*Math.cos(w); }
+            if (f.f === 'rod') { q.a = -Math.asin(s / l) / D; q.o = [V.axle[0] + r, V.axle[1], 0]; q.d[0] = x - r; q.d[1] = s; }
+            if (f.f === 'pin') q.d[0] = x + Math.sqrt(l*l - s*s) - r - l; } }
         if (a.do === 'faces' && live) { const o = Math.min(cl((t - a.t0) / .3), 1 - cl((after - (a.hold || 0)) / .4)); if (o > 0) a.fs.forEach(([id, f]) => S.face[pix[id]].push([f, o])); }
         if (a.do === 'mate' && live) { const o = Math.min(cl((t - a.t0) / .25), 1 - cl((after - (a.hold ?? .6)) / .3)); if (o > 0) chips.push([a, o]); }
         if (a.do === 'dim' && live) { const o = Math.min(cl((t - a.t0) / .3), 1 - cl((after - (a.hold ?? 9)) / .3)); if (o > 0) dimq.push([a, o]); }
@@ -450,10 +456,10 @@ precision highp float;in vec4 vC;in vec2 vX;uniform float uA;out vec4 o;void mai
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
 
   /* ---- drawing ---- */
-  let orbit = {yaw: 0, pitch: 0}, M, cam;
+  let orbit = {yaw: 0, pitch: 0}, M, cam, aim = null, mag = 1, pan = [0, 0], eye;   // aim, mag, pan: a page with view buttons sets them through api.look
   function render(S) { const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return; const w = Math.round(W*PR), h = Math.round(H*PR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const V = S.view, y = (V.yaw + orbit.yaw) * D, x = cl(V.pitch + orbit.pitch, -89, 89) * D, d = [Math.cos(x)*Math.sin(y), Math.sin(x), Math.cos(x)*Math.cos(y)], r = [Math.cos(y), 0, -Math.sin(y)], up = [d[1]*r[2]-d[2]*r[1], d[2]*r[0]-d[0]*r[2], d[0]*r[1]-d[1]*r[0]];
-    const wide = W > 700 || clip, k = Math.min(W / (clip ? PART.fit[2] || PART.fit[0] * .8 : PART.fit[0]), (H - (clip ? 60 : wide ? 24 : 40)) / PART.fit[1]) * V.zoom, c = V.c, ox = ASM && W > 760 ? -W * (PART.ox ?? .09) : 0, oy = wide ? 0 : -14, Z = PART.depth || 160;
+    const V = eye = aim || S.view, lim = aim ? 90 : 89, y = (V.yaw + orbit.yaw) * D, x = cl(V.pitch + orbit.pitch, -lim, lim) * D, d = [Math.cos(x)*Math.sin(y), Math.sin(x), Math.cos(x)*Math.cos(y)], r = [Math.cos(y), 0, -Math.sin(y)], up = [d[1]*r[2]-d[2]*r[1], d[2]*r[0]-d[0]*r[2], d[0]*r[1]-d[1]*r[0]];
+    const wide = W > 700 || clip, k = Math.min(W / (clip ? PART.fit[2] || PART.fit[0] * .8 : PART.fit[0]), (H - (clip ? 60 : wide ? 24 : 40)) / PART.fit[1]) * V.zoom * mag, c = V.c, ox = (ASM && W > 760 ? -W * (PART.ox ?? .09) : 0) + pan[0], oy = (wide ? 0 : -14) + pan[1], Z = PART.depth || 160;
     const a = 2*k/W, b = 2*k/H, row = (q, s, o) => [q[0]*s, q[1]*s, q[2]*s, -dot(q, c)*s + o], X = row(r, a, 2*ox/W), Y = row(up, b, 2*oy/H), Q = row(d, -1/Z, 0);
     M = new Float32Array([X[0],Y[0],Q[0],0, X[1],Y[1],Q[1],0, X[2],Y[2],Q[2],0, X[3],Y[3],Q[3],1]); cam = {W, H, k, r, up, d, c, oy};
     const L = [0,1,2].map(j => -.42*r[j] + .72*up[j] + .55*d[j]), ll = Math.hypot(...L), Ln = L.map(q => q/ll);
@@ -490,7 +496,7 @@ precision highp float;in vec4 vC;in vec2 vX;uniform float uA;out vec4 o;void mai
 
   /* ---- overlay ---- */
   const box = document.createElement('div'); box.className = 'pv'; box.hidden = true;
-  box.innerHTML = '<div class="pv-lb" aria-hidden="true"></div><div class="pv-h"><b class="pv-n"></b><div><p class="pv-t"></p><p class="pv-c"></p></div></div><div class="pv-tree"><h2>' + (ASM ? 'Mates' : 'FeatureManager design tree') + '</h2><ol></ol></div>' +
+  box.innerHTML = '<div class="pv-lb" aria-hidden="true"></div><div class="pv-h"><b class="pv-n"></b><div><p class="pv-t"></p><p class="pv-c"></p></div></div><div class="pv-tree"><h2>' + (!PART.steps.some(s => s.tree.length) ? '' : ASM ? 'Mates' : 'FeatureManager design tree') + '</h2><ol></ol></div>' +
     '<div class="pv-r"><button type="button" data-r="-45" aria-label="Rotate the model left" title="Rotate left"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7a6 6 0 1 1-1 4M4 2.5V7h4.5"/></svg></button><button type="button" data-r="45" aria-label="Rotate the model right" title="Rotate right"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M14 7a6 6 0 1 0 1 4M14 2.5V7H9.5"/></svg></button></div>';
   box.prepend(cv); const $q = s => box.querySelector(s); stage.insertBefore(box, stage.firstChild);
   const tree = PART.steps.flatMap((s, i) => s.tree.map(([n, sg]) => ({n, sg, i})));
@@ -500,7 +506,7 @@ precision highp float;in vec4 vC;in vec2 vX;uniform float uA;out vec4 o;void mai
     const done = PART.steps.slice(0, si).reduce((n, s) => n + s.tree.length, 0) + S.tree % 100, busy_ = t < endT(si), key = si + '|' + S.cap + '|' + done + busy_; if (key === shown) return; shown = key;
     $q('.pv-n').textContent = si + 1; $q('.pv-t').innerHTML = (st.sign ? `<i class="${st.sign === '+' ? 'add' : 'cut'}">${st.sign === '+' ? '+' : '\u2212'}</i>` : '') + st.title; $q('.pv-c').textContent = busy_ ? S.cap || st.sub : st.sub; $q('.pv-tree').hidden = ASM && !done;
     $q('.pv-tree ol').innerHTML = tree.slice(0, done).map((q, i) => `<li class="${q.i === si ? 'on' : ''}"><i class="${q.sg === '+' ? 'add' : q.sg ? 'cut' : ''}">${q.sg === '+' ? '+' : q.sg ? '\u2212' : ''}</i>${q.n}</li>`).join(''); }
-  function loop(now) { raf = 0; if (box.hidden) return; const gap = now - last, dt = Math.min(.25, gap / 1000 || 0); last = now; if (playing) { t += dt; if (t >= endT(si)) { t = endT(si); playing = false; const q = [SS, PR]; SS = 2; PR = Math.min(devicePixelRatio || 1, 2); paint(); [SS, PR] = q; return; } }   // the resting frame is always full quality
+  function loop(now) { raf = 0; if (box.hidden) return; const gap = now - last, dt = Math.min(.25, gap / 1000 || 0); last = now; if (playing) { t += dt; if (PART.steps[si].loop) t %= endT(si); if (t >= endT(si)) { t = endT(si); playing = false; const q = [SS, PR]; SS = 2; PR = Math.min(devicePixelRatio || 1, 2); paint(); [SS, PR] = q; return; } }   // the resting frame is always full quality
     paint(); if (playing) slow = gap > 45 && gap < 1000 ? slow + 1 : Math.max(0, slow - 1);   // no graphics card (remote desktop): real time first, then drop the supersampling
     if (slow > 3) { if (SS > 1) SS = 1; else if (PR > .75) PR = Math.max(.75, PR * .7); slow = 0; }
     if (playing) raf = requestAnimationFrame(loop); }
@@ -522,7 +528,7 @@ precision highp float;in vec4 vC;in vec2 vX;uniform float uA;out vec4 o;void mai
   $q('.pv-r').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const a = orbit.yaw, z = a - +b.dataset.r, t0 = performance.now(), f = n => { const u = cl((n - t0) / 350); orbit.yaw = mix(a, z, ease(u)); kick(); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); hide(); api.dead = true; });
   const endT = i => clip && PART.steps[i].clipT || PART.steps[i].T;   // clipT: a feature intro can stop early, with its section still open
-  const api = {show, hide, pick, light, dims: PART.dims || {}, crop: i => PART.steps[i].crop, mask: i => PART.steps[i].mask || [], dragging: () => !!dn, has: id => cam && cam.P && cam.P[ix[id]][1] - cam.P[ix[id]][0] > 1e-3, dead: false, state, inside, insideOf, PS, prims, steps: PART.steps, seek(i, q, cp = false) { orbit = {yaw: 0, pitch: 0}; si = i; clip = cp; box.classList.toggle('split', cp); lit = new Set(); box.hidden = false; playing = false; t = q; paint(); }, info: () => ({si, t, playing, SS, PR})};
+  const api = {show, hide, play(on) { playing = !!on; if (!on) paint(); kick(); }, look(o) { if ('aim' in o) { aim = o.aim; orbit = {yaw: 0, pitch: 0}; } if (o.turn) orbit = {yaw: orbit.yaw + o.turn[0], pitch: orbit.pitch + o.turn[1]}; if (o.mag) mag = o.mag; if (o.pan) pan = o.pan; if (o.t != null) t = o.t; if (o.drop) dn = null; if (!playing) paint(); kick(); return {yaw: eye.yaw + orbit.yaw, pitch: cl(eye.pitch + orbit.pitch, -90, 90), zoom: eye.zoom, c: eye.c, mag, pan, free: state(si, t).view}; }, pick, light, dims: PART.dims || {}, crop: i => PART.steps[i].crop, mask: i => PART.steps[i].mask || [], dragging: () => !!dn, has: id => cam && cam.P && cam.P[ix[id]][1] - cam.P[ix[id]][0] > 1e-3, dead: false, state, inside, insideOf, PS, prims, steps: PART.steps, seek(i, q, cp = false) { orbit = {yaw: 0, pitch: 0}; si = i; clip = cp; box.classList.toggle('split', cp); lit = new Set(); box.hidden = false; playing = false; t = q; paint(); }, info: () => ({si, t, playing, SS, PR})};
   return api;
 }
 if (typeof module !== 'undefined') module.exports = SolidPlan;
