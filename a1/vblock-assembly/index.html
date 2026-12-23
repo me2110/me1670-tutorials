@@ -20,7 +20,7 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 var(--font);overflo
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--pur);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.add,.cut,.mix{color:#fff;font-size:13px;font-weight:700;padding:2px 9px;margin:0 4px;white-space:nowrap}.add{background:#03893d}.cut{background:#b3261e}.mix{background:#5E6773}
+.add,.cut,.mix{color:#fff;font-size:13px;font-weight:700;padding:2px 9px;margin:0 4px;white-space:nowrap}.add{background:#1F6FD6}.cut{background:#b3261e}.mix{background:#5E6773}
 details.tipd summary{cursor:pointer;color:#1F6FD6;font-weight:600;margin-top:4px}
 svg.dragdemo{display:block;width:100%;max-width:520px;height:auto;margin:8px 0 2px;background:#fff;border:1px solid #d0d0d0}
 img.tipfig{display:block;max-width:min(100%,520px);height:auto;margin:8px 0 2px;border:1px solid #d0d0d0}
@@ -163,6 +163,29 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
 .bar .hint{flex:1 1 180px;color:var(--ink3);font-size:13px}
 .btn{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
+/* animated build plan (Dec 22): assets/solidplan.js draws in .pv over the still figure. Blue adds, red cuts. */
+.pv{position:absolute;inset:0;background:#fff;z-index:2}.pv[hidden]{display:none}
+.pv-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}.pv-cv:active{cursor:grabbing}
+.pv .add,.pv .cut{all:unset;font-weight:700}.pv .add{color:#1F6FD6}.pv .cut{color:#b3261e}
+.pv-h{position:absolute;left:16px;top:10px;padding:8px;border-radius:10px;background:rgba(255,255,255,.82);display:flex;gap:16px;pointer-events:none;max-width:min(320px,36%)}
+.pv-n,.pv-t{font-size:23px;font-weight:700;line-height:1.25}.pv-t{margin:0}.pv-t i{margin-right:9px!important}
+.pv-c{margin:5px 0 0;font-size:15.5px;line-height:1.4;color:var(--ink2)}
+.pv-tree{position:absolute;right:16px;top:16px;width:224px;padding:9px 8px 7px;background:rgba(255,255,255,.94);border:1px solid var(--rule);border-radius:12px;pointer-events:none}
+.pv-tree h2{margin:0 8px 4px;font-size:12.5px;font-weight:600;color:var(--ink2)}.pv-tree ol{list-style:none;margin:0;padding:0}
+.pv-tree li{display:flex;gap:9px;padding:2px 8px;border-radius:6px;font-size:13.5px}.pv-tree li.on{background:var(--fill);font-weight:600}.pv-tree i{width:10px}
+.pv-lb span{position:absolute;transform:translate(6px,4px);font-size:12.5px;color:var(--ink2);white-space:nowrap;pointer-events:none}
+.pv-r{position:absolute;right:16px;bottom:14px;display:flex;gap:6px}
+.pv-r button{width:34px;height:34px;padding:7px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);cursor:pointer}.pv-r button:hover{background:var(--fill)}
+.pv-r svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+/* a feature intro: the clip on the left, its drawing view on the right, linked both ways (Dec 22) */
+.pv.split{right:50%}.pv.split :is(.pv-n,.pv-t,.pv-tree){display:none}.pv.split .pv-h{max-width:calc(100% - 20px);left:10px;top:4px}.pv.split .pv-c{margin:0}
+.pvd{position:absolute;inset:0 0 0 50%;z-index:2;background:#fff;border-left:1px solid var(--rule);display:flex;flex-direction:column;padding:12px;--hi:#C25400}.pvd[hidden]{display:none}
+.pvd>div{flex:1;min-height:0}.pvd svg{display:block;width:100%;height:100%}.pvd>p{margin:6px 0 0;font-size:13px;color:var(--ink2);text-align:center}
+.pvd .hig{fill:var(--hi)!important;stroke:var(--hi);stroke-width:.04}
+.pvd g.dim.hi line,.pvd g.dim.hi path,.pvd g.dim.hi circle{stroke:var(--hi)}.pvd g.dim.hi polygon,.pvd g.dim.hi text{fill:var(--hi)}
+.pvd .hit{fill:transparent;cursor:pointer;outline:none;vector-effect:non-scaling-stroke}.pvd .hit.on{fill:#F0801A;fill-opacity:.28;stroke:#C25400;stroke-width:1.5}.pvd .hit:focus-visible{stroke:var(--pur);stroke-width:2.5}
+@media(max-width:640px){.stage.splt{height:min(520px,calc(100vh - 230px))!important;min-height:380px}.pv.split{right:0;bottom:50%}.pvd{inset:50% 0 0 0;border-left:0;border-top:1px solid var(--rule);padding:6px}.pvd>p{display:none}}
+@media(max-width:760px){.pv-tree{display:none}.pv-h{left:4px;top:2px;gap:8px;max-width:calc(100% - 8px)}.pv-n,.pv-t{font-size:15px}.pv-c{font-size:12.5px;margin-top:1px;min-height:0}.pv-r{right:8px;bottom:8px}}
 /* full screen (Marty, Dec 10): the step player fills the screen; inside Canvas the iframe needs allowfullscreen */
 .card:fullscreen{background:var(--sheet);overflow:auto;display:flex;flex-direction:column;border-radius:0}
 .card:fullscreen .stage{flex:1 1 auto}
@@ -222,6 +245,7 @@ img.ic{width:20px;height:20px;vertical-align:-4px;margin:0 4px 0 1px}
   <p class="dv-help">Scroll or pinch to zoom, or use + and &#8722;. Drag to pan, or click a spot to center it. Arrow keys pan. Esc closes.</p>
 </div>
 
+<!--PLAN--><!--/PLAN-->
 <script>
 {
 const FIG = {"as_scr_162744": {"w": 1920, "h": 1040, "t": {}, "alt": "SolidWorks open with no document."}, "as_scr_162749": {"w": 1920, "h": 1040, "t": {}, "alt": "The New SOLIDWORKS Document window with Part, Assembly and Drawing."}, "as_scr_163037": {"w": 1920, "h": 1040, "t": {}, "alt": "Insert Component with the Open window over it. The V-block part is selected. The folder list is blanked."}, "as_scr_163048": {"w": 1920, "h": 1040, "t": {}, "alt": "The V-block attached to the cursor, with the Insert Component PropertyManager."}, "as_scr_163145": {"w": 1920, "h": 1040, "t": {}, "alt": "Windows File Explorer over SolidWorks with the yoke and thumbscrew files selected. The folder list is blanked."}, "as_scr_163240": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke and thumbscrew dropped into the assembly beside the V-block."}, "as_scr_163251": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew dragged away from the block."}, "as_scr_163303": {"w": 1920, "h": 1040, "t": {}, "alt": "The three parts in the assembly with the Assembly tab open."}, "as_scr_163435": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager with the flyout feature tree collapsed at the top left of the graphics area."}, "as_scr_163446": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager and the flyout feature tree in the graphics area."}, "as_scr_163455": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke expanded in the flyout tree, with its Right Plane outlined in orange."}, "as_scr_163507": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Right Plane selected and the assembly Right Plane highlighted."}, "as_scr_163516": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke centered by a Coincident mate, with the mate pop-up toolbar."}, "as_scr_163532": {"w": 1920, "h": 1040, "t": {}, "alt": "The tapped hole in the yoke highlighted."}, "as_scr_163616": {"w": 1920, "h": 1040, "t": {}, "alt": "The smooth part of the thumbscrew highlighted in orange."}, "as_scr_163621": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew concentric with the hole but upside down."}, "as_scr_163625": {"w": 1920, "h": 1040, "t": {}, "alt": "The thumbscrew flipped head up through the yoke."}, "as_scr_163653": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Front Plane outlined in orange."}, "as_scr_163704": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke's Front Plane selected and the assembly Front Plane highlighted."}, "as_scr_163714": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke centered front to back, with the mate pop-up toolbar."}, "as_scr_163729": {"w": 1920, "h": 1040, "t": {}, "alt": "A view from under the yoke with the bottom face of the thumbscrew highlighted."}, "as_scr_163739": {"w": 1920, "h": 1040, "t": {}, "alt": "The flat top face of the V-block outlined in orange."}, "as_scr_163752": {"w": 1920, "h": 1040, "t": {}, "alt": "The screw bottom and the block top selected with a Coincident mate."}, "as_scr_163857": {"w": 1920, "h": 1040, "t": {}, "alt": "An isometric view with the yoke clipping through the block."}, "as_scr_164019": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager on the Advanced tab."}, "as_scr_164035": {"w": 1920, "h": 1040, "t": {}, "alt": "The bottom face of the V-block slot outlined in orange."}, "as_scr_164044": {"w": 1920, "h": 1040, "t": {}, "alt": "The top face of the slot highlighted from below."}, "as_scr_164049": {"w": 1920, "h": 1040, "t": {}, "alt": "Both slot faces selected for Width selections 1."}, "as_scr_164100": {"w": 1920, "h": 1040, "t": {}, "alt": "The bottom face of the yoke foot highlighted."}, "as_scr_164116": {"w": 1920, "h": 1040, "t": {}, "alt": "The top face of the foot highlighted in a close view."}, "as_scr_164150": {"w": 1920, "h": 1040, "t": {}, "alt": "A front view of the foot floating in the middle of the slot."}, "as_scr_164246": {"w": 1920, "h": 1040, "t": {}, "alt": "The finished assembly with the Mates folder closed."}, "as_scr_164255": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mates folder open with Coincident2 highlighted and the front planes lit."}, "as_scr_164306": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu on Coincident2 with Edit Feature."}, "as_scr_164325": {"w": 1920, "h": 1040, "t": {}, "alt": "The Coincident2 mate being edited, with the Distance mate type."}, "as_scr_164333": {"w": 1920, "h": 1040, "t": {}, "alt": "The Distance field with 20 typed."}, "as_scr_164348": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke moved back 20, with the mate pop-up toolbar."}, "as_scr_164359": {"w": 1920, "h": 1040, "t": {}, "alt": "The yoke and thumbscrew moved back along the block."}, "as_scr_164437": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly with the Sketch tab highlighted."}, "as_scr_164449": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly Front Plane selected on the Sketch tab."}, "as_scr_164507": {"w": 1920, "h": 1040, "t": {}, "alt": "A front view sketch of the assembly."}, "as_scr_164516": {"w": 1920, "h": 1040, "t": {}, "alt": "A circle being drawn to the right of the assembly."}, "as_scr_164521": {"w": 1920, "h": 1040, "t": {}, "alt": "A circle beside the assembly with Smart Dimension."}, "as_scr_164524": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle edge highlighted."}, "as_scr_164530": {"w": 1920, "h": 1040, "t": {}, "alt": "A diameter dimension above the circle."}, "as_scr_164554": {"w": 1920, "h": 1040, "t": {}, "alt": "The Modify box with 1in typed."}, "as_scr_164606": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle dimensioned 25.40."}, "as_scr_164620": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle selected and the left V face highlighted."}, "as_scr_164626": {"w": 1920, "h": 1040, "t": {}, "alt": "Tangent in Add Relations."}, "as_scr_164635": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle tangent to the left V face."}, "as_scr_164640": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle dragged up and to the left of the V."}, "as_scr_164703": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle up and to the left, with the right V face highlighted."}, "as_scr_164712": {"w": 1920, "h": 1040, "t": {}, "alt": "Tangent in Add Relations for the right V face."}, "as_scr_164719": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle sitting in the V, fully defined."}, "as_scr_164821": {"w": 1920, "h": 1040, "t": {}, "alt": "Coincident3 highlighted in the Mates folder."}, "as_scr_164823": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu on Coincident3 with Edit Feature."}, "as_scr_164843": {"w": 1920, "h": 1040, "t": {}, "alt": "The mate being edited, with the V-block face in Mate Selections."}, "as_scr_164848": {"w": 1920, "h": 1040, "t": {}, "alt": "The right-click menu in Mate Selections with Delete."}, "as_scr_164852": {"w": 1920, "h": 1040, "t": {}, "alt": "The circle highlighted in orange inside the V."}, "as_scr_164857": {"w": 1920, "h": 1040, "t": {}, "alt": "The screw face and the circle selected, with mate types."}, "as_scr_164904": {"w": 1920, "h": 1040, "t": {}, "alt": "The Tangent mate with the screw down on the circle."}, "as_scr_164917": {"w": 1920, "h": 1040, "t": {}, "alt": "The Mate PropertyManager after the Tangent mate."}, "as_scr_164929": {"w": 1920, "h": 1040, "t": {}, "alt": "The assembly with the Evaluate tab open."}, "as_scr_164948": {"w": 1920, "h": 1040, "t": {}, "alt": "The Measure window between the block top and the screw bottom. The results are blanked."}};
@@ -312,6 +336,39 @@ function tweenCam(to, ms) {
 }
 const toStage = (x, y) => [cam.x + x*cam.s, cam.y + y*cam.s];
 const toFig = (x, y) => [(x - cam.x) / cam.s, (y - cam.y) / cam.s];
+// Animated build plan. A step with pv (0-based plan stage) plays in 3D over its still figure. No WebGL2, reduced motion and All steps keep the still.
+var pv = null;   // var, so the still renderer and the checks can reach it
+if (window.PLAN_PART && !RM.matches) try { pv = SolidPlan(stage, PLAN_PART); } catch (e) { console.error(e); }
+const pvOn = st => st.pv != null && pv && !pv.dead && !RM.matches;
+function plan3d(st, run) { const on = pvOn(st), cp = on && !!st.pvc; stage.classList.toggle('splt', cp); if (on) pv.show(st.pv, run, cp); else if (pv) pv.hide(); stage.setAttribute('role', on ? 'group' : 'img'); linkPane(cp ? st : null); }
+// Feature intro (Dec 22): the drawing view beside the clip. Point at a dimension and its faces light up in the model, or the reverse.
+let pvd = null, pvdAt = -1;
+async function linkPane(st) {
+  if (!st) { if (pvd) pvd.hidden = true; pvdAt = -1; return; }
+  if (!pvd) { pvd = document.createElement('div'); pvd.className = 'pvd'; pvd.innerHTML = '<div></div><p>Point at a dimension or a face to see its match.</p>'; stage.insertBefore(pvd, $('panel')); }
+  pvd.hidden = false; if (pvdAt === st.i0) return; pvdAt = st.i0;
+  try { if (dvText == null) dvText = await (await fetch(DWG.src)).text(); } catch (e) { return; }
+  if (pvdAt !== st.i0) return;
+  const at = pvd.firstChild; if (!at.firstChild) at.innerHTML = dvText; const svg = at.querySelector('svg'), D = pv.dims, want = new Set(S0.filter(s => s.sec === st.sec).flatMap(s => s.du || []));
+  svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('viewBox', pv.crop(st.pv).join(' ')); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.querySelectorAll('.hit').forEach(e => e.remove()); svg.querySelectorAll('.hig').forEach(e => e.classList.remove('hig')); svg.querySelectorAll('g.dim.hi').forEach(e => e.classList.remove('hi'));
+  svg.querySelectorAll('.veil').forEach(e => e.remove());   // white over the neighboring views
+  { const [x, y, w, h] = pv.crop(st.pv), v = document.createElementNS('http://www.w3.org/2000/svg', 'path'), R = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`; v.setAttribute('class', 'veil'); v.setAttribute('fill', '#fff'); v.setAttribute('fill-rule', 'evenodd'); v.setAttribute('pointer-events', 'none');
+    v.setAttribute('d', R(-3*DWG.w, -3*DWG.h, 7*DWG.w, 7*DWG.h) + R(x, y, w, h)); svg.appendChild(v); pv.mask(st.pv).forEach(m => { const q = v.cloneNode(); q.setAttribute('d', R(...m)); svg.appendChild(q); }); }
+  const [cx, cy, cw, ch] = pv.crop(st.pv), upto = new Set(pv.steps.slice(0, st.pv + 1).flatMap(s => s.acts.filter(a => a.do === 'grow').map(a => a.p))), hits = [];
+  const set = ids => { hits.forEach(([e, d]) => e.classList.toggle('on', ids.has(d.id))); };
+  // a drawkit dimension has no stored box: use its text
+  const boxOf = d => { if (d.box) return d.box; const t = [...svg.querySelectorAll(`g.dim[data-dim="${d.id}"] text`)].map(e => e.getBBox()); return t.length ? [Math.min(...t.map(b => b.x)), Math.min(...t.map(b => b.y)), Math.max(...t.map(b => b.x + b.width)), Math.max(...t.map(b => b.y + b.height))] : null; };
+  DWG.dims.forEach(d => { const m = D[d.id]; if (want.has(d.id)) { svg.querySelectorAll(`[data-d="${d.id}"]`).forEach(e => e.classList.add('hig')); const g = svg.querySelector(`g.dim[data-dim="${d.id}"]`); if (g) g.classList.add('hi'); }
+    const b = m && m.p.some(p => upto.has(p)) && boxOf(d); if (!b) return; const pad = cw * .006; if (b[0] < cx || b[2] > cx + cw || b[1] < cy || b[3] > cy + ch) return;
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); Object.entries({x: b[0] - pad, y: b[1] - pad, width: b[2] - b[0] + 2*pad, height: b[3] - b[1] + 2*pad, rx: pad, class: 'hit', tabindex: 0, role: 'button', 'aria-label': m.t}).forEach(([k, v]) => r.setAttribute(k, v));
+    const on = () => { set(new Set([d.id])); pv.light(m.p); }, off = () => { set(new Set()); pv.light([]); };
+    r.addEventListener('pointerenter', on); r.addEventListener('focus', on); r.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') off(); }); r.addEventListener('blur', off); r.addEventListener('click', e => { e.stopPropagation(); on(); });
+    svg.appendChild(r); hits.push([r, d]); });
+  pvd.lastChild.style.visibility = hits.length ? '' : 'hidden';   // a sketch-only stage has no faces to match
+  pv.onface = id => { const ds = Object.keys(D).filter(k => D[k].p.includes(id)); set(new Set(ds)); pv.light(ds.length ? [id] : []); };
+}
+if (pv) stage.addEventListener('pointermove', e => { if (pvdAt < 0 || !e.target.classList.contains('pv-cv') || pv.dragging()) { if (pvdAt >= 0 && pv.face) { pv.face = null; pv.onface(null); } return; } const f = pv.pick(e.clientX, e.clientY); if (f !== pv.face) { pv.face = f; pv.onface(f); } });   // group: the rotate buttons are inside
 function setCursor(x, y) { curFig = [x, y]; const [sx, sy] = toStage(x, y); cursor.style.transform = `translate(${sx-3}px,${sy-3}px)`; }
 function mark(k, cls, x, y, text) { const F = FIG[k], e = document.createElement('div'); e.className = cls;
   e.style.left = x / F.w * 100 + '%'; e.style.top = y / F.h * 100 + '%'; if (text != null) e.textContent = text; layer(k).appendChild(e); return e; }
@@ -433,7 +490,7 @@ function setText(i) {
   $('live').textContent = `Step ${st.g} of ${NG}, ${st.gt}` + (subOf(st) ? `, part ${st.n} of ${CNT[st.g]}. ` : '. ') + st.html.replace(/<[^>]+>/g, '');
   save(i);
   $('back').disabled = i <= 0; $('next').textContent = i >= N-1 ? 'Done' : 'Next'; $('next').disabled = i >= N-1;
-  $('again').disabled = st.kind !== 'act';
+  $('again').disabled = st.kind !== 'act' && !pvOn(st);
 }
 function showFig(k) {
   const was = cam && cam.k;
@@ -454,7 +511,7 @@ function showPanel(st) {
 
 async function play(i) {
   const run = ++busy, st = S[i];
-  cur = i; setText(i); chkMark(i); clearMarks(); showPanel(st);
+  cur = i; setText(i); chkMark(i); clearMarks(); showPanel(st); plan3d(st, true);
   if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
   const k = st.f, sp = showFig(k), c = camFor(i);
   placePop(i, c);
@@ -490,7 +547,7 @@ async function play(i) {
   badge(i); loupe(i);
 }
 function jump(i) { // no animation: Back, the step list, resizes
-  busy++; cur = i; const st = S[i]; setText(i); chkMark(i); clearMarks(); showPanel(st);
+  busy++; cur = i; const st = S[i]; setText(i); chkMark(i); clearMarks(); showPanel(st); plan3d(st, false);
   if (st.kind === 'html' || (st.kind === 'note' && !st.f)) { placePop(i, cam); showFig(null); cursor.classList.add('off'); return; }
   showFig(st.f); applyCam(camFor(i)); placePop(i, cam);
   if (st.kind === 'ex' || st.kind === 'note') { cursor.classList.add('off'); return; }
@@ -508,8 +565,9 @@ function nextStep() { const g = S[cur].g; if (g < NG) play(FIRST[g + 1]); }
 function backStep() { const g = S[cur].g; jump(cur > FIRST[g] ? FIRST[g] : FIRST[Math.max(1, g - 1)]); }
 $('next').addEventListener('click', next);
 $('back').addEventListener('click', back);
+stage.addEventListener('goto', e => jump(S.findIndex(s => s.i0 === e.detail)));   // for the still renderer
 stage.addEventListener('click', e => { if (!e.target.closest('.panel')) next(); });
-$('again').addEventListener('click', () => { const i = cur; if (S[i].kind !== 'act') return;
+$('again').addEventListener('click', () => { const i = cur; if (pvOn(S[i])) return play(i); if (S[i].kind !== 'act') return;
   if (i > 0 && S[i-1].f === S[i].f && S[i-1].kind === 'act') jump(i - 1); play(i); });
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || dvIsOpen()) return;
@@ -568,7 +626,7 @@ let lastW = 0;
 const ro = new ResizeObserver(() => { if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; jump(cur); } });
 ro.observe(stage);
 const startAt = load();
-jump(startAt);
+jump(startAt); if (pvOn(S[startAt])) play(startAt);   // the build plan starts playing on its own when the page opens on it
 if (startAt) { $('resN').textContent = S[startAt].g; $('resume').hidden = false; }
 $('restart').addEventListener('click', () => { $('resume').hidden = true; jump(0); });
 
