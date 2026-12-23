@@ -388,8 +388,8 @@ function fitSheet(k,nom,shown,hi){const rows=Object.entries(FITS[k].c).map(([id,
   if(all){R.push({r:last+1,cells:['','','','','','','',''],blank:1});
     R.push({r:t,cells:['','Nominal clearance','','','','',n3(nomSum),''],tot:1,f:[`=SUM(G2:G${last})`]});
     R.push({r:t+1,cells:['','Worst case range, ±','','','','','',fmt(band,2)],tot:1,f:[`=SUM(H2:H${last})`]});
-    R.push({r:t+2,cells:['','Minimum clearance, worst case MMC','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
-    R.push({r:t+3,cells:['',`Maximum clearance, worst case LMC${lev?', slots level':''}`,'','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}${lev?'-'+lev:''}`]});
+    R.push({r:t+2,cells:['','Minimum clearance, tightest worst case','','','','',`<b class="${cls(mn)}">${n3(mn)}</b>`,''],tot:1,f:[`=G${t}-H${t+1}`]});
+    R.push({r:t+3,cells:['',`Maximum clearance, loosest worst case${lev?', slots level':''}`,'','','','',n3(mx),''],tot:1,f:[`=G${t}+H${t+1}${lev?'-'+lev:''}`]});
     R.push({r:t+4,cells:['','All in-spec pairs assemble?','','','','',`<b class="${mn<-1e-6?'neg':'pos'}">${mn<-1e-6?'NO':'YES'}</b>`,''],tot:1,f:[`=IF(G${t+2}>=0,"YES","NO")`]});}
   const active=all?R[R.length-3]:R[Math.min(shown,N)-1];
   return {title:`Fit ${k+1}: ${FITS[k].n}`,head:['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|'],R,
@@ -409,7 +409,7 @@ function sheetCSV(nom){const q=s=>`"${String(s).replace(/"/g,'""')}"`,L=[];let r
   for(let k=0;k<FITS.length;k++){row([`Fit ${k+1}: ${FITS[k].n}`]);const h=r+1;row(['#','Dimension','Part','Nominal','± Tol','Sign','Nominal × sign','Tol × |sign|']);
     const first=r+1;Object.entries(FITS[k].c).forEach(([id,c],i)=>{const rr=r+1;row([i+1,`${SYM[id]}: ${DESC[id]}`,PART(id),nom[id],TOL(id),c,`=D${rr}*F${rr}`,`=E${rr}*ABS(F${rr})`]);});
     const lastR=r,t=r+1;row(['','Nominal clearance','','','','',`=SUM(G${first}:G${lastR})`,'']);row(['','Worst case range ±','','','','','',`=SUM(H${first}:H${lastR})`]);
-    row(['','Minimum clearance, worst case MMC','','','','',`=G${t}-H${t+1}`,'']);row(['',`Maximum clearance, worst case LMC${FITS[k].lev?', slots level':''}`,'','','','',`=G${t}+H${t+1}${FITS[k].lev?'-'+FITS[k].lev:''}`,'']);
+    row(['','Minimum clearance, tightest worst case','','','','',`=G${t}-H${t+1}`,'']);row(['',`Maximum clearance, loosest worst case${FITS[k].lev?', slots level':''}`,'','','','',`=G${t}+H${t+1}${FITS[k].lev?'-'+FITS[k].lev:''}`,'']);
     row(['','All in-spec pairs assemble?','','','','',`=IF(G${t+2}>=0,"YES","NO")`,'']);row([]);}
   return L.join('\r\n');}
 
@@ -422,9 +422,9 @@ terms:{name:'Terms',tag:'The vocabulary of tolerance analysis, defined on the A1
     ['nominal','Nominal Dimensions',3.6,'A nominal dimension is the size specified on the drawing. On the current drawings, every fit is line to line at nominal, so each clearance is exactly zero.'],
     ['tol','Tolerance and Limits',4.6,'Every dimension carries ±0.1 mm. A block specified 60 wide is in spec anywhere from 59.9 to 60.1. These are its limits, and the tolerance is the 0.2 mm range between them.'],
     ['clear','Clearance and Interference',4.6,'Clearance is the gap between mating features. Negative clearance is interference, and the parts will not assemble. Fit 1 is shown varying between the two.'],
-    ['mmc','Worst Case',4,'Maximum material condition (MMC) is the limit with the most material: the largest block and the smallest opening. The worst case places every dimension at MMC simultaneously. For fit 1, that is −0.2 mm.']],
-  rules:[{t:'Evaluate every fit as clearance. Positive clearance assembles, negative clearance interferes.',ok:1},{t:'Determine the worst case by setting each dimension to MMC.',ok:1},{t:'Design a fit line to line at nominal when the parts carry a tolerance.'}],
-  ideas:['Nominal is the specified size. Manufactured parts fall anywhere within the limits.','Negative clearance is interference.','MMC is the limit with the most material: the largest shaft or block, the smallest hole or slot.','The worst case is every dimension at MMC simultaneously.']},
+    ['mmc','Worst Case',4,'Maximum material condition (MMC) is the limit with the most material: the largest block and the smallest opening. Fit 1 is tightest with both parts at MMC, −0.2 mm. The other fits also include locations and depths, which have no MMC. Their worst case sets every dimension to the limit that closes the gap.']],
+  rules:[{t:'Evaluate every fit as clearance. Positive clearance assembles, negative clearance interferes.',ok:1},{t:'Determine the worst case by setting each dimension to the limit that closes the gap.',ok:1},{t:'Design a fit line to line at nominal when the parts carry a tolerance.'}],
+  ideas:['Nominal is the specified size. Manufactured parts fall anywhere within the limits.','Negative clearance is interference.','MMC is the limit with the most material: the largest shaft or block, the smallest hole or slot.','The tightest worst case is every dimension at the limit that closes the gap, all at once.']},
 mc:{name:'Monte Carlo',tag:'Using statistics to inform design decisions, ensuring all in-spec parts assemble correctly.',
   beats:[['intro','Monte Carlo Analysis',2.6,'Monte Carlo analysis simulates a large number of assemblies from randomly sampled in-spec parts and measures how many assemble.'],
     ['pair','Random Samples',8,'Each sample pairs one yoke with one block. Every feature varies independently within ±0.1 mm, normally distributed about nominal. The yoke settles onto the block and shifts within its available clearance.'],
