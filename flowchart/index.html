@@ -361,9 +361,9 @@ const FL=(()=>{
     ['decide','Rectangular or revolved?',4,'Rectangular or revolved? A cylinder is just an extruded circle, so it takes the Rectangular or Extruded branch. One circle is the simplest sketch there is.',{n:['q','rc'],e:['shp-q','q-rc']}],
     ['plane1','Plane and origin',3,'Find the plane and origin. The Right Plane faces down the pipe axis, and the origin sits at the center of the pipe.',{n:['rca'],e:['rc-rca']}],
     ['sk1','Sketch the pipe section',3,'Find the size and sketch it. Sketch1 is one Ø76 circle centered on the origin.',{n:['rcb','sss'],e:['rca-rcb','rcb-sss']}],
-    ['ext1','Extrude the pipe section',3.5,'Apply the feature. Boss-Extrude1 pushes the circle 56 along the axis.',{n:['app'],e:['sss-app']}],
+    ['ext1','Extrude the pipe section',3.5,'Apply the feature. Boss-Extrude1 extrudes the circle 56 mm along the axis.',{n:['app'],e:['sss-app']}],
     ['sk2','Sketch the flange',3.5,'Is it done? No. The flange is the next biggest feature, and it is another circle. Sketch2 is a Ø160 circle on the same Right Plane.',{n:['dn','rc','rcb','sss'],e:['app-dn','dn-no','q-rc','rcb-sss']}],
-    ['ext2','Extrude the flange',3,'Boss-Extrude2 pushes it 16 in the same direction and merges with the pipe section.',{n:['app'],e:['sss-app']}],
+    ['ext2','Extrude the flange',3,'Boss-Extrude2 extrudes it 16 mm in the same direction and merges with the pipe section.',{n:['app'],e:['sss-app']}],
     ['sk3','Sketch the bore',3.5,'Loop again. The bore is an extruded cut. Sketch3 is a Ø50 circle on the end face of the pipe section.',{n:['dn','rc','rcb','sss'],e:['app-dn','dn-no','q-rc','rcb-sss']}],
     ['cut1','Cut the bore',3.5,'Cut-Extrude1 runs it Through All. Three circles made the whole body, and each one is fully defined by one diameter.',{n:['app'],e:['sss-app']}],
     ['holes','Next feature',4,'The next feature is a bolt hole, also an extruded cut. The flange face is the plane.',{n:['dn','rc','rca'],e:['app-dn','dn-no','q-rc','rc-rca']}],
@@ -434,7 +434,7 @@ const FL=(()=>{
   return {name:'Parametric CAD Flowchart',tag:'A weld-neck flange from three circles',beats,pose,chart:CH1,
     rulesTitle:'Branches this part takes',rules:[{t:'Rectangular or Extruded, for the pipe section and the flange, one circle each',ok:1},{t:'Rectangular or Extruded, for the bore and bolt hole cuts',ok:1},{t:'Fillet, for the rounded corner at the root of the pipe section',ok:1},{t:'Chamfer, for the angled corners at the end of the pipe section',ok:1}],
     tree:[['Right Plane','plane1',null,'plane'],['Boss-Extrude1','sk1','ext1','boss'],['Boss-Extrude2','sk2','ext2','boss'],['Cut-Extrude1','sk3','cut1','cut'],['Cut-Extrude2','holes','cut','cut'],['CirPattern1','pattern','pattern','pat'],['Fillet1','fillet','fillet','fil'],['Chamfer1','chamfer','chamfer','cham']],
-    ideas:['Strip off fillets, chamfers, holes, drafts and shells first. The simple shapes underneath are the first features.','Model the biggest feature first, then add the next biggest. Each pass through the flowchart adds one feature.','A cylinder is an extruded circle. Three circles, each with one diameter, define this whole body.','Cuts get their own sketches too. The bore is a separate feature, so changing the pipe size touches one dimension.','Fillets and chamfers are modifiers. They need no sketch and go near the end of the tree.'],
+    ideas:['Strip off fillets, chamfers, holes, drafts and shells first. The simple shapes underneath are the first features.','Model the biggest feature first, then add the next biggest. Each pass through the flowchart adds one feature.','A cylinder is an extruded circle. Three circles, each with one diameter, define this whole body.','Cuts get their own sketches too. The bore is a separate feature, so a new pipe size changes one dimension.','Fillets and chamfers are modifiers. They need no sketch and go near the end of the tree.'],
     sliders:[{id:'fr',t:'Fillet1 radius',min:0,max:10,step:.5},{id:'cc',t:'Chamfer1 distance',min:0,max:4,step:.25},{id:'nh',t:'CirPattern1 instances',min:3,max:12,step:1}],tryFrom:'chamfer'};
 })();
 
@@ -508,9 +508,9 @@ const HS=(()=>{
     ['params','Identify parameters',4.5,'Identify the parameters: the footprint, the two heights, a draft that lets the part release from the mold, the wall thickness and the screw size.',{n:['par'],e:['rm-par']}],
     ['shape','Biggest feature',3.5,'Identify the shape that holds the most mass. It is a rectangular block. The slope comes later, as its own cut.',{n:['shp'],e:['par-shp']}],
     ['decide','Rectangular or revolved?',3.5,'Rectangular or revolved? Rectangular, extruded with draft, so it takes the Rectangular or Extruded branch.',{n:['q','rc'],e:['shp-q','q-rc']}],
-    ['plane','Plane and origin',3,'Find the plane and origin. The part sits on the Top Plane, and the origin goes in the middle because the part is symmetric.',{n:['rca'],e:['rc-rca']}],
-    ['sketch','Sketch the footprint',3.5,'Find width, length and height. Sketch1 is a center rectangle, 80 × 60, so the origin stays in the middle.',{n:['rcb','sss'],e:['rca-rcb','rcb-sss']}],
-    ['extrude','Extrude with draft',4,'Apply the feature. Boss-Extrude1 rises 55 with 5° of draft built in, angled outward so the walls widen toward the opening. Draft belongs in the first feature, not added at the end.',{n:['app'],e:['sss-app']}],
+    ['plane','Plane and origin',3,'Find the plane and origin. The part sits on the Top Plane, and the origin goes at the center because the part is symmetric.',{n:['rca'],e:['rc-rca']}],
+    ['sketch','Sketch the footprint',3.5,'Find width, length and height. Sketch1 is a center rectangle, 80 × 60, so the origin stays at the center.',{n:['rcb','sss'],e:['rca-rcb','rcb-sss']}],
+    ['extrude','Extrude with draft',4,'Apply the feature. Boss-Extrude1 extrudes it 55 mm with 5° of draft built in, angled outward so the walls widen toward the opening. Draft belongs in the first feature, not added at the end.',{n:['app'],e:['sss-app']}],
     ['slopesk','Sketch the slope',4,'Is it done? No. The slope is an extruded cut. Sketch2 is one sloped line on the Front Plane, closed above the part so the cut overshoots.',{n:['dn','rc','rcb','sss'],e:['app-dn','dn-no','q-rc','rcb-sss']}],
     ['slope','Cut the slope',3.5,'Cut-Extrude1 runs Through All in both directions. The whole top is now one sloped face.',{n:['app'],e:['sss-app']}],
     ['fillet1','Round the corners',4.5,'Loop again. Rounded corners are a modifier. Fillet1 takes the 4 corner edges, R10.',{n:['dn','q','fi'],e:['app-dn','dn-no','shp-q','q-fi']}],
@@ -518,7 +518,7 @@ const HS=(()=>{
     ['holesk','Sketch the screw hole',3.5,'Loop again. The screw hole is an extruded cut. Sketch3 is a Ø10 circle on the Top Plane, at the origin.',{n:['dn','rc','rcb','sss'],e:['fi-dn','dn-no','q-rc','rcb-sss']}],
     ['hole','Cut the screw hole',3.5,'Cut-Extrude2 runs Through All. The hole goes in before the shell, on purpose.',{n:['app'],e:['sss-app']}],
     ['shellsel','Select the face',3,'A thin wall is a modifier. Select the sloped top as the face to remove.',{n:['dn','q','sh'],e:['app-dn','dn-no','q-sh']}],
-    ['shell','Shell',4.5,'Shell1 hollows the part to a 2.5 wall. It wraps every face, the hole included, so the hole keeps its own 2.5 wall. That wall is the screw boss.',{n:['sh'],e:['q-sh']}],
+    ['shell','Shell',4.5,'Shell1 leaves a uniform 2.5 mm wall. It wraps every face, the hole included, so the hole keeps its own 2.5 mm wall. That wall is the screw boss.',{n:['sh'],e:['q-sh']}],
     ['done','Done',3.5,'Is it done? Yes. Six features, each chosen by one pass through the flowchart. Try the sliders.',{n:['dn','done'],e:['sh-dn','dn-done']}]];
   const ids=beats.map(b=>b[0]),ix=id=>ids.indexOf(id);
   function pose(id,u,d,man){const i=ix(id);d.box=[[-48,-2,-38],[48,56,38]];d.view=ISO;
@@ -629,8 +629,8 @@ const SK=(()=>{
     ['plane','Select the plane',3,'Select the plane. Use a default plane first, then a planar face, and a new plane only when nothing else works. This sketch goes on the Front Plane.',{n:['s2'],e:['s1-s2'],note:'s2:0'}],
     ['draw','Draw it wonky',5,'Draw an approximate shape, deliberately wonky. Nothing looks horizontal or tangent, so SolidWorks adds no relations you did not choose. Blue means under defined.',{n:['s3'],e:['s2-s3'],note:'s3:2'}],
     ['hv','Horizontal and Vertical',3.5,'Apply relations in order. First, Horizontal and Vertical.',{n:['s4'],e:['s3-s4'],note:'s4:0'}],
-    ['tan','Tangency',3.5,'Second, Tangent. The arc now meets both slanted lines smoothly.',{n:['s4'],note:'s4:1'}],
-    ['par','Parallel and Perpendicular',3.5,'Third, Parallel and Perpendicular. The slanted lines are now parallel, so the bar keeps one width.',{n:['s4'],note:'s4:2'}],
+    ['tan','Tangency',3.5,'Second, Tangent. The arc is now tangent to both slanted lines.',{n:['s4'],note:'s4:1'}],
+    ['par','Parallel and Perpendicular',3.5,'Third, Parallel and Perpendicular. The slanted lines are now parallel, so the bar has a constant width.',{n:['s4'],note:'s4:2'}],
     ['drag','Everything else',5,'Fourth, everything else. Nothing else is needed here. Drag the sketch and it stretches, but every relation holds. Still no dimensions.',{n:['s4'],note:'s4:3'}],
     ['origin','Relate to the origin',3,'Relate one vertex to the origin in two directions. One Coincident does it, and that corner turns black.',{n:['s5'],e:['s4-s5'],note:'s5:0'}],
     ['v1','Bottom length',3,'Move to the next closest vertex. The length, 50, fully defines the bottom line.',{n:['s6','s7'],e:['s5-s6','s6-s7'],note:'s6:0'}],

@@ -246,12 +246,12 @@ const PC={name:'Pitch circle',tag:'The circle that sets the gear ratio',
 const FO={name:'Tooth force',tag:'Gears push in a straight line, they do not rub',
   beats:[
     ['myth','The wrong picture',5,'A common picture is two wheels rubbing, passing torque by friction at one point. Load the driven wheel and it slips. Gears do not work this way.'],
-    ['push','Teeth push',5,'Zoom into the mesh. A tooth on gear 1 presses on a tooth of gear 2. The force acts straight through the contact point, square to both tooth faces.'],
-    ['loa','Line of action',6,'Follow the contact points. Each one slides along the same straight line, the line of action. A new tooth pair picks up the load on that same line before the last pair lets go.'],
-    ['base','Base circles',5,'The line of action is tangent to both base circles, like a crossed belt wound between them. The involute tooth shape keeps the push on this line at every instant.'],
-    ['torque','Force times radius',6,'Each gear sees the same straight-line force F. Torque is F times that gear’s base radius. Gear 2 has the longer arm, so it gets more torque and turns slower.'],
+    ['push','Teeth push',5,'Zoom into the mesh. A tooth on gear 1 presses on a tooth of gear 2. The force acts straight through the contact point, normal to both tooth faces.'],
+    ['loa','Line of action',6,'Follow the contact points. Each one slides along the same straight line, the line of action. A new tooth pair picks up the load on that same line before the previous pair separates.'],
+    ['base','Base circles',5,'The line of action is tangent to both base circles, like a crossed belt wound between them. The involute tooth shape keeps the force on this line at every instant.'],
+    ['torque','Force times radius',6,'Each gear sees the same straight-line force F. Torque is F times that gear’s base radius. Gear 2 has the longer moment arm, so it carries more torque and turns slower.'],
     ['split','Force components',5,'The tooth force splits into a tangential part Wt that turns the gear and a radial part Wr = Wt tan φ that pushes the shafts apart. Your shafts, bearings and mounts carry Wr too.']],
-  rulesTitle:'What carries the load',rules:[{t:'A straight-line push between tooth faces',ok:1},{t:'Along the line of action, tilted at the pressure angle',ok:1},{t:'Friction between rolling pitch circles',ok:0}],
+  rulesTitle:'What carries the load',rules:[{t:'A straight-line force between tooth faces',ok:1},{t:'Along the line of action, tilted at the pressure angle',ok:1},{t:'Friction between rolling pitch circles',ok:0}],
   ideas:['Teeth transfer a linear force, tooth face to tooth face, not a rotational one.','The force always acts along the line of action, tangent to both base circles.','Torque = F × base radius on each gear. Same force, different arms.','A radial component always pushes the gears apart. A loose or flexible mount lets them walk out of mesh.','Two or more tooth pairs often share the load as one pair hands off to the next.'],
   sliders:[{id:'phi',t:'Pressure angle φ (°)',min:14.5,max:25,step:.5,f:1}],tryFrom:'base',
   pose(id,u,d,S,man){const phi=(man?man.phi:20)*D2R,o={N1:18,N2:36,m:1,phi};const k=pair(o,S),c=contacts(o,S);d.vals={phi:phi/D2R};
@@ -274,7 +274,7 @@ const FO={name:'Tooth force',tag:'Gears push in a straight line, they do not rub
       const sq=(T,O,s)=>{const L=Math.hypot(T[0]-O[0],T[1]-O[1]),ax=(O[0]-T[0])/L*s,ay=(O[1]-T[1])/L*s,bx=c.u[0]*s,by=c.u[1]*s;Gx.line(T[0]+ax,T[1]+ay,T[0]+ax+bx,T[1]+ay+by,{c:OP,w:1.2});Gx.line(T[0]+bx,T[1]+by,T[0]+ax+bx,T[1]+ay+by,{c:OP,w:1.2});};
       sq(c.T1,[0,0],1.1);sq(c.T2,[k.C,0],1.1);});
     if(id!=='split')d.ops.push(()=>{for(const p of c.pts){Gx.arrow(p[0],p[1],p[0]+F*c.u[0],p[1]+F*c.u[1],{c:OP,w:2.6});Gx.dot(p[0],p[1],4.2,INK);}});
-    if(id==='push'&&u>.3)d.labels.push({p:[k.r1+4.6,3.4],t:'Push, square to both faces',k:'op'});
+    if(id==='push'&&u>.3)d.labels.push({p:[k.r1+4.6,3.4],t:'Force, normal to both faces',k:'op'});
     if(id==='loa'&&u>.25)d.labels.push({p:[c.P[0]+c.sE*c.u[0]+.6,c.P[1]+c.sE*c.u[1]+.9],t:'Line of action',k:'op'});
     if(id==='base'){d.labels.push({p:[c.T1[0]-1,c.T1[1]-2.2],t:'Base circle 1',k:'dm'});d.labels.push({p:[c.T2[0]+.5,c.T2[1]+2.4],t:'Base circle 2',k:'dm'});}
     if(id==='torque'){d.labels.push({p:[c.T1[0]/2-2.2,c.T1[1]/2],t:'rb1',k:'op'});d.labels.push({p:[(k.C+c.T2[0])/2+1.6,c.T2[1]/2+1.5],t:'rb2',k:'op'});
@@ -322,9 +322,9 @@ const MP={name:'Module and pitch',tag:'Metric and inch gears are sized different
   beats:[
     ['module','Module (metric)',5,'Metric gears are sized by module, m = D / N, in millimeters of pitch diameter per tooth. This module 1 gear has 20 teeth, so D = 20 mm. Bigger module, bigger teeth.'],
     ['dp','Diametral pitch (inch)',5,'Inch gears use diametral pitch, P = N / D, in teeth per inch of pitch diameter. This 24 pitch gear has 20 teeth, so D = 0.833 in. It is the inverse idea, so a bigger pitch number means smaller teeth.'],
-    ['convert','Overlaid',6,'Lay one over the other. m = 25.4 / P, so 24 pitch works out to m = 1.058, not 1. The gears look alike, but every 24 pitch tooth is about 6% larger. Inch and metric sizes land close but almost never on the same value.'],
-    ['drift','Close is not a match',7,'Run a module 1 rack against a 24 pitch rack. The first teeth line up, but the 0.18 mm pitch error adds up with every tooth. Within a few teeth they collide.'],
-    ['rule','The rule',5,'Here a module 1 gear meets a 24 pitch gear. The pitch circles touch, yet the teeth collide. Gears mesh only when the module, or the diametral pitch, matches exactly.']],
+    ['convert','Overlaid',6,'Lay one over the other. m = 25.4 / P, so 24 pitch equals m = 1.058, not 1. The gears look alike, but every 24 pitch tooth is about 6% larger. Inch and metric sizes land close but almost never on the same value.'],
+    ['drift','Close is not a match',7,'Run a module 1 rack against a 24 pitch rack. The first teeth align, but the 0.18 mm pitch error accumulates with every tooth. Within a few teeth they interfere.'],
+    ['rule','The rule',5,'Here a module 1 gear meets a 24 pitch gear. The pitch circles touch, yet the teeth interfere. Gears mesh only when the module, or the diametral pitch, matches exactly.']],
   rulesTitle:'Rules',rules:[{t:'Same module, for metric gears',ok:1},{t:'Same diametral pitch, for inch gears',ok:1},{t:'A metric gear with an inch gear, even when the numbers look close',ok:0}],
   ideas:['Module m = D / N, in mm. Bigger module, bigger teeth.','Diametral pitch P = N / D, in teeth per inch. Bigger pitch, smaller teeth.','Convert with m = 25.4 / P. Compare the result, never the raw numbers.','Common pairs that look alike but never mesh: m 0.5 and 48 P, m 0.8 and 32 P, m 1 and 24 P, m 1.25 and 20 P.','Pick one system for the whole gear train. McMaster-Carr filters metric and inch gears separately.'],
   sliders:[{id:'m',t:'Module m (mm)',min:.3,max:3,step:.05,f:2},{id:'n',t:'Teeth N',min:10,max:60,step:1,f:0}],tryFrom:'module',
@@ -349,7 +349,7 @@ const MP={name:'Module and pitch',tag:'Metric and inch gears are sized different
       d.labels.push({p:[cx-6,4.3],t:'24 P rack',k:'ft'});d.labels.push({p:[cx+6,-2.6],t:'Module 1 rack',k:'ft'});
       d.read=[['Module 1 pitch','π × 1 = 3.142'],['24 P pitch','π × 1.058 = 3.325'],['Error per tooth','0.183 mm',1]];return;}
     const o={N1:18,N2:36,m:1,m2:25.4/24,phi:20*D2R},k=pair(o,S);d.box=fit(k.r1,k.r2,k.C,1);d.speed=1.5;drawPair(d,o,S,{overlap:true});
-    if(u>.25)d.labels.push({p:[k.r1,-(k.r2+3)],t:'Module 1 with 24 P: teeth collide',k:'bad'});
+    if(u>.25)d.labels.push({p:[k.r1,-(k.r2+3)],t:'Module 1 with 24 P: teeth interfere',k:'bad'});
     d.read=[['Gear 1','m 1, D 18.00'],['Gear 2','24 P, D 38.10'],['Match','No',1]];
   }};
 
@@ -358,7 +358,7 @@ const SPEC={N1:18,m:1,phi:20};
 const PR={name:'Choosing a pair',tag:'Match two numbers, then pick teeth for the ratio',
   beats:[
     ['need','Start from gear 1',4,'Gear 1 is a McMaster-Carr spur gear: module 1, 20° pressure angle, 18 teeth. Find a mate for a 2 : 1 reduction.'],
-    ['wrongm','Wrong module',5,'A module 1.5 gear with 36 teeth. The pitch circles touch, but the teeth are a different size and collide.'],
+    ['wrongm','Wrong module',5,'A module 1.5 gear with 36 teeth. The pitch circles touch, but the teeth are a different size and interfere.'],
     ['wronga','Wrong pressure angle',5,'Module 1 and 36 teeth, but 14.5°. The tooth size is right, the flank shape is wrong. The pair meshes roughly, with interference and uneven wear.'],
     ['right','A match',5,'Module 1, 20°, 36 teeth. Module and pressure angle match, and the tooth count sets the 2 : 1 ratio.'],
     ['ref','Design from the pitch circle',6,'McMaster-Carr lists the pitch diameter, and its CAD geometry carries the pitch circle. Use it as your reference. Make the two pitch circles tangent in your layout sketch and the shafts land at the correct center distance.']],
@@ -385,10 +385,10 @@ const PR={name:'Choosing a pair',tag:'Match two numbers, then pick teeth for the
   }};
 
 /* ================= 6. ADJUSTABLE MESH ================= */
-const AD={name:'Adjustable mesh',tag:'Your parts are not precise enough to fix it in place',
+const AD={name:'Adjustable mesh',tag:'Your parts are not precise enough for a fixed center distance',
   beats:[
     ['nominal','Nominal mesh',4,'In CAD the pitch circles touch exactly, and a small, even clearance between the teeth, the backlash, lets the gears run freely.'],
-    ['tight','Too tight',5,'Move the centers 0.3 mm closer. The teeth collide. The pair binds, wears fast or stalls the motor.'],
+    ['tight','Too tight',5,'Move the centers 0.3 mm closer. The teeth interfere. The pair binds, wears fast or stalls the motor.'],
     ['loose','Too loose',5,'Move them 0.6 mm apart. Backlash grows, the output rattles, and under load the teeth ride up and skip.'],
     ['stack','Your tolerances',7,'Each printed or cut feature carries about ±0.1 mm. Two hole positions, two hole fits and shaft play stack up, so the real center distance lands anywhere in a band wider than the mesh allows. The purple band shows where gear 2’s pitch circle can end up.'],
     ['slot','Make it adjustable',7,'Design in an adjustment. Slotted holes let the gear 2 plate slide along the line of centers. Push it into mesh, then tighten the screws.'],
