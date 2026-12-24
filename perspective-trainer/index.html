@@ -616,8 +616,8 @@ function assess(s, items){
         else if(best.ax < 0.95) say('warn', `${n} ellipse (${fc.name}): minor axis is ${best.axErr.toFixed(0)}° off the cylinder axis.`);
         if(best.c < 0.6) say('bad', `${n} ellipse (${fc.name}): the center is off. It belongs where the face diagonals cross.`);
         else if(best.c < 0.95) say('warn', `${n} ellipse (${fc.name}): center is a little off the diagonal crossing.`);
-        if(best.sh < 0.6) say('bad', `${n} ellipse (${fc.name}): wrong size or shape. It should touch the middle of each face edge.`);
-        else if(best.sh < 0.95) say('warn', `${n} ellipse (${fc.name}): size is close. Aim to touch the middle of each face edge.`);
+        if(best.sh < 0.6) say('bad', `${n} ellipse (${fc.name}): wrong size or shape. It should touch the midpoint of each face edge.`);
+        else if(best.sh < 0.95) say('warn', `${n} ellipse (${fc.name}): size is close. Aim to touch the midpoint of each face edge.`);
       } else {
         As.push(0); fc.res = null;
         say('bad', `Missing ellipse on the ${fc.name} face.`);
@@ -869,14 +869,14 @@ function howTo(){
               : 'The green front edge is given. Lines color themselves: blue when they run to the length VP (left), orange to the width VP (right), green when vertical, red when they miss.');
   st.push(`Draw lines from the top and bottom of the front edge ${eye ? 'toward' : 'to'} each VP: two blue, two orange.`);
   st.push(`Add a vertical on each side between those lines. Judge the depths by eye. Target size: ${f.L} long x ${f.W} wide x ${f.H} tall${f.H > 1 ? ' (the front edge is the full height)' : ''}.${eye ? '' : ' In ruled mode a nearly vertical line locks vertical.'}`);
-  if(f.L > 1 || f.W > 1 || f.H > 1) st.push('Tip: build one cube unit first, then step off more units with gray diagonals through the middle of a face.');
+  if(f.L > 1 || f.W > 1 || f.H > 1) st.push('Tip: build one cube unit first, then step off more units with gray diagonals through the center of a face.');
   st.push(face ? `Close the ${face} face. You can see it because the box is ${face === 'top' ? 'below' : 'above'} the horizon. Run a blue line from the right ${face} corner and an orange line from the left ${face} corner.`
                : 'This box straddles the horizon, so you see neither the top nor the bottom face. The two sides are all you need to close.');
   if(f.axis){
     const ax = {V:'vertical', L:'aimed at the length VP', W:'aimed at the width VP'}[f.axis];
     const ends = f.axis === 'V' ? 'top and bottom faces' : 'two end faces';
     st.push(`With gray construction lines, draw both diagonals on the ${ends}. They cross at each face's perspective center.`);
-    st.push(`Ellipse tool: click to drop a center dot and drag it onto the diagonal crossing. Swing the minor axis handle so it lines up with the cylinder axis (${ax}), then slide the degree until the ellipse touches the middle of each face edge. It sizes itself to the face you built.`);
+    st.push(`Ellipse tool: click to drop a center dot and drag it onto the diagonal crossing. Swing the minor axis handle so it aligns with the cylinder axis (${ax}), then slide the degree until the ellipse touches the midpoint of each face edge. It sizes itself to the face you built.`);
     st.push(`Draw the two side lines of the cylinder tangent to both ellipses, ${f.axis === 'V' ? 'vertical (green)' : f.axis === 'L' ? 'toward the length VP (blue)' : 'toward the width VP (orange)'}.`);
   }
   st.push('Press Check my work. You can keep editing and check again as often as you like.');
@@ -1558,7 +1558,7 @@ function ellHowTo(){
     'Each round is a random cylinder, vertical or horizontal. Its box and construction are drawn faded, and the vanishing points are off the page.',
     'The ellipse stays centered in the face (essentially where the diagonals cross) and is always sized to fit inside it. You control its angle and degree.',
     'Aim the minor axis by grabbing the white handle at the end of its construction line and swinging it in an arc. Set the degree with the slider under the face: thin on the left, round on the right. Arrow keys fine-tune (left and right rotate, up and down change degree), Shift for bigger steps.',
-    `Shape the ${n[0]} ellipse first. Line its minor axis up with the cylinder axis, then set the degree so it touches the middle of all four face edges (the gray dots). Press Set ellipse.`,
+    `Shape the ${n[0]} ellipse first. Align its minor axis with the cylinder axis, then set the degree so it touches the midpoints of all four face edges (the gray dots). Press Set ellipse.`,
     `The true ellipse appears in black dashes with your error. Then shape the ${n[1]} ellipse the same way. It starts from your first one.`,
     'When both are set, the true cylinder outline is drawn. Press Next round for another cylinder.'
   ];
@@ -1572,13 +1572,13 @@ function ellLine(i){
   }
   const c = ellCompare(fc, u), lvl = c.score >= 0.9 ? 'good' : (c.score >= 0.6 ? 'warn' : 'bad');
   const degTxt = Math.abs(c.dd) < 1 ? 'degree spot on' : `${Math.abs(c.dd).toFixed(0)}° ${c.dd > 0 ? 'too round' : 'too thin'}`;
-  const angTxt = Math.abs(c.dphi) < 1 ? 'axis lined up' : `axis ${Math.abs(c.dphi).toFixed(0)}° off, rotate it ${c.dphi > 0 ? 'clockwise' : 'counterclockwise'}`;
+  const angTxt = Math.abs(c.dphi) < 1 ? 'axis aligned' : `axis ${Math.abs(c.dphi).toFixed(0)}° off, rotate it ${c.dphi > 0 ? 'clockwise' : 'counterclockwise'}`;
   return `<li class="${lvl}">${nm} ellipse: <b>${u.deg.toFixed(0)}°</b>, true ${fc.fit.deg.toFixed(0)}°. ${degTxt.charAt(0).toUpperCase() + degTxt.slice(1)}, ${angTxt}.</li>`;
 }
 function ellMsg(i){
   const fc = ED.faces[i], u = ED.u[i], nm = fc.name.charAt(0).toUpperCase() + fc.name.slice(1), c = ellCompare(fc, u);
   const degTxt = Math.abs(c.dd) < 1 ? 'degree spot on' : `${Math.abs(c.dd).toFixed(0)}° ${c.dd > 0 ? 'too round' : 'too thin'}`;
-  const angTxt = Math.abs(c.dphi) < 1 ? 'axis lined up' : `axis ${Math.abs(c.dphi).toFixed(0)}° off, rotate it ${c.dphi > 0 ? 'clockwise' : 'counterclockwise'}`;
+  const angTxt = Math.abs(c.dphi) < 1 ? 'axis aligned' : `axis ${Math.abs(c.dphi).toFixed(0)}° off, rotate it ${c.dphi > 0 ? 'clockwise' : 'counterclockwise'}`;
   return {lvl: c.score >= 0.9 ? 'good' : (c.score >= 0.6 ? 'warn' : 'bad'), pct:c.score,
           text:`${nm} ellipse ${u.deg.toFixed(0)}°, true ${fc.fit.deg.toFixed(0)}°: ${degTxt}, ${angTxt}.`};
 }

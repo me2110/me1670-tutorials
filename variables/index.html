@@ -454,7 +454,7 @@ T.iif={name:'Equations that protect the model',tag:'IIF, min and max keep every 
   ['problem','The problem at 1/2 inch',6,'The 1 inch thread needs 0.70 of depth. With 0.70 fixed for every size, the 1/2 inch body is too short: each port cuts into the ball cavity, and the ball has nothing to seal against.'],
   ['minfix','Fix it with min',9,'Retype <code>ThreadDepth</code> with <code>min</code> so each port stops 0.12 short of the ball. At 1/2 inch it becomes 0.426 and at 3/4 it becomes 0.563. At 1 inch it stays 0.700.'],
   ['sup','Switch a feature off by size',10,'Add <code>"LockTab" = IIF ( "Nominal" &lt; 0.6 , "suppressed" , "unsuppressed" )</code>, then change Nominal to 0.5. The LockTab ear disappears.'],
-  ['reflect','Your turn',4,'What would break first if someone set Nominal to 2? Which equation would you add to catch it?']],
+  ['reflect','Your turn',4,'What would fail first if someone set Nominal to 2? Which equation would you add to catch it?']],
  pose(id,u,d){const v3=V('3/4'),vh=V('1/2'),vb=M.extra.nomin_vars;
   const nomPanel=(q,ts,hl,extra)=>{ts.forEach(t=>d.act.push([t,{c:'e-Nominal'},'click']));const j=ts.findIndex(t=>u>=t&&u<t+.04);
     const txt=j>=0?ty(NOMTXT[q.keys[j+1]],u,ts[j]+.01,ts[j]+.03):NOMTXT[q.size];return eqWin({v:q.v,alt:{Nominal:txt},car:j>=0?['Nominal']:[],hl});};
