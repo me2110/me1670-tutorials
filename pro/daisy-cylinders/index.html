@@ -81,20 +81,23 @@ function place(th, open) {
 }
 
 // ---------- the loop: two turns closed, one opening, one apart, one closing ----------
-const VIEWS = {front: {yaw: 0, pitch: 0, zoom: 1, c: [0, -1, 0]}, top: {yaw: 0, pitch: 90, zoom: .8, c: [0, 0, 0]}, right: {yaw: 90, pitch: 0, zoom: 1, c: [0, -1, 0]}}, HOME = {yaw: 28, pitch: 38, zoom: 1, c: [0, -.6, 0]}, WIDE = {yaw: 28, pitch: 30, zoom: .66, c: [0, 4.2, 0]};
+const VIEWS = {front: {yaw: 0, pitch: 0, zoom: 1, c: [0, -1, 0]}, top: {yaw: 0, pitch: 90, zoom: .8, c: [0, 0, 0]}, right: {yaw: 90, pitch: 0, zoom: 1, c: [0, -1, 0]}}, APART = {front: [.66, 4.2], top: [.62, 0], right: [.66, 4.2]}, HOME = {yaw: 28, pitch: 38, zoom: 1, c: [0, -.6, 0]}, WIDE = {yaw: 28, pitch: 30, zoom: .66, c: [0, 4.2, 0]};
 const opened = t => t < 10 ? 0 : t < 15 ? ease((t - 10) / 5) : t < 20 ? 1 : ease((25 - t) / 5), HALF = 10.6;
 const free = t => { const u = opened(t); return {yaw: mix(HOME.yaw, WIDE.yaw, u), pitch: mix(HOME.pitch, WIDE.pitch, u), zoom: mix(HOME.zoom, WIDE.zoom, u), c: HOME.c.map((x, i) => mix(x, WIDE.c[i], u))}; };
+for (const k in VIEWS) VIEWS[k].apart = APART[k];
+// a fixed view backs off as the parts spread, so nothing leaves the frame
+const fit = v => { if (!v.apart) return v; const u = opened(t), [z, y] = v.apart; return {...v, zoom: mix(v.zoom, z, u), c: [v.c[0], mix(v.c[1], y, u), v.c[2]]}; };
 let t = 0, on = false, last = 0, aim = null, mag = 1, pan = [0, 0], raf = 0;
 function draw() {
   place(20 + t / 5 * 360, opened(t));                        // a standard isometric start, crankpin a little past the first capsule
-  const w = st.clientWidth, h = st.clientHeight, v = aim || free(t), z = Math.min(w / (2 * HALF), h / (2 * HALF * .78)) * v.zoom * mag, y = v.yaw * rad, p = v.pitch * rad; if (!w || !h) return;
+  const w = st.clientWidth, h = st.clientHeight, v = aim ? fit(aim) : free(t), z = Math.min(w / (2 * HALF), h / (2 * HALF * .78)) * v.zoom * mag, y = v.yaw * rad, p = v.pitch * rad; if (!w || !h) return;
   if (cv.width !== Math.round(w * gl.getPixelRatio()) || cv.height !== Math.round(h * gl.getPixelRatio())) gl.setSize(w, h, false);
   cam.left = (-w / 2 - pan[0]) / z; cam.right = (w / 2 - pan[0]) / z; cam.top = (h / 2 - pan[1]) / z; cam.bottom = (-h / 2 - pan[1]) / z; cam.updateProjectionMatrix();
   cam.position.set(v.c[0] + Math.sin(y) * Math.cos(p), v.c[1] + Math.sin(p), v.c[2] + Math.cos(y) * Math.cos(p)); cam.up.set(-Math.sin(y) * Math.sin(p), Math.cos(p), -Math.cos(y) * Math.sin(p)); cam.lookAt(...v.c); gl.render(scene, cam);
 }
 const tick = n => { raf = 0; if (!on) return; t = (t + Math.min(.1, (n - last) / 1000)) % LOOP; last = n; draw(); raf = requestAnimationFrame(tick); };
 const pv = {poses, play(q) { on = q; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } if (!on) draw(); }, look(o = {}) {
-  if ('t' in o) t = o.t; if (o.mag) mag = o.mag; if (o.pan) pan = o.pan; if ('aim' in o) aim = o.aim; if (o.turn) { const v = aim || free(t); aim = {...v, yaw: v.yaw + o.turn[0], pitch: cl(v.pitch + o.turn[1], -90, 90)}; } if (Object.keys(o).length && !on) draw(); return {...(aim || free(t)), free: free(t)}; }};
+  if ('t' in o) t = o.t; if (o.mag) mag = o.mag; if (o.pan) pan = o.pan; if ('aim' in o) aim = o.aim; if (o.turn) { const v = aim || free(t); aim = {...v, yaw: v.yaw + o.turn[0], pitch: cl(v.pitch + o.turn[1], -90, 90)}; } if (Object.keys(o).length && !on) draw(); return {...(aim ? fit(aim) : free(t)), free: free(t)}; }};
 
 // ---------- controls ----------
 const btn = $('play'), time = $('time'), A = [...$('views').children], B = [...$('mode').children]; let mode = 'rotate', fly = 0;
@@ -104,7 +107,7 @@ const set = v => { btn.textContent = v ? 'Pause' : 'Play'; pv.play(v); };
 const zoomAt = (f, x, y) => { const R = cv.getBoundingClientRect(), n = cl(mag * f, .5, 8), g = n / mag, X = x == null ? 0 : x - R.left - R.width / 2, Y = y == null ? 0 : R.top + R.height / 2 - y; pv.look({mag: n, pan: [X - (X - pan[0]) * g, Y - (Y - pan[1]) * g]}); };
 const shift = (x, y) => { const R = cv.getBoundingClientRect(); pv.look({pan: [cl(pan[0] + x, -R.width * mag, R.width * mag), cl(pan[1] - y, -R.height * mag, R.height * mag)]}); };
 const go = name => { const a = pv.look(), m0 = mag, p0 = pan, id = ++fly, t0 = performance.now(), b = VIEWS[name]; press(A, A.find(x => x.dataset.v === name));   // turn to a view and hold it. Isometric hands the camera back to the loop
-  const f = n => { if (id !== fly) return; const q = RM.matches ? 1 : cl((n - t0) / 600, 0, 1), u = ease(q), z = b || pv.look().free, yaw = a.yaw + ((z.yaw - a.yaw) % 360 + 540) % 360 - 180;
+  const f = n => { if (id !== fly) return; const q = RM.matches ? 1 : cl((n - t0) / 600, 0, 1), u = ease(q), z = b ? fit(b) : pv.look().free, yaw = a.yaw + ((z.yaw - a.yaw) % 360 + 540) % 360 - 180;
     pv.look({mag: mix(m0, 1, u), pan: p0.map(x => mix(x, 0, u)), aim: q === 1 ? b || null : {yaw: mix(a.yaw, yaw, u), pitch: mix(a.pitch, z.pitch, u), zoom: mix(a.zoom, z.zoom, u), c: z.c.map((x, i) => mix(a.c[i], x, u))}}); if (q < 1) requestAnimationFrame(f); }; f(t0); };
 btn.onclick = () => set(!on); A.forEach(b => b.onclick = () => go(b.dataset.v)); B.forEach(b => b.onclick = () => { mode = b.dataset.m; press(B, b); st.classList.toggle('panning', mode === 'pan'); });
 $('inside').onclick = e => { const v = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', v); inside(v); if (!on) draw(); };
