@@ -169,6 +169,9 @@ function panelHTML(i){const L=tokensLeft(),used=S.tok[i.id];const choices=i.toke
   <p class="note">This page keeps your own notes in this browser only. It doesn't sync to other devices, and Canvas doesn't see it.</p></div>`}
 function sec(title,list,cls){return `<h2 class="${cls||''}">${title}<span class="n">${list.length?list.length+(list.length===1?' item':' items'):''}</span></h2>`+
   (list.length?`<ul class="items">${list.map(itemHTML).join('')}</ul>`:'<p class="empty">Nothing here.</p>')}
+// a folded section stays as the student left it when the list redraws, and opens if it holds the open token panel
+function fold(key,title,list){const was=document.querySelector(`#v-week details[data-k="${key}"]`);
+  return `<details class="more" data-k="${key}"${was?.open||list.some(i=>i.id===open)?' open':''}><summary>${title} (${list.length})</summary><ul class="items">${list.map(itemHTML).join('')}</ul></details>`}
 function renderWeek(){const v=document.getElementById('v-week');const all=DATA.items.slice().sort((a,b)=>dueOf(a).localeCompare(dueOf(b))||a.lane.localeCompare(b.lane));
   const t=iso(REF),w1=iso(W1),w2=iso(W2);
   const notDone=all.filter(i=>!S.done[i.id]);
@@ -184,8 +187,8 @@ function renderWeek(){const v=document.getElementById('v-week');const all=DATA.i
    (behind.length?sec('SolidWorks homework to catch up on',behind):'')+
    sec(T<START?'Week 1':`This week, ${fmt(iso(W0))} to ${fmt(iso(add(W1,-1)))}`,thisW)+
    sec(`Next week, ${fmt(iso(W1))} to ${fmt(iso(add(W2,-1)))}`,nextW)+
-   `<details class="more"><summary>Rest of the semester (${rest.length})</summary><ul class="items">${rest.map(itemHTML).join('')}</ul></details>`+
-   `<details class="more"><summary>Done (${done.length})</summary><ul class="items">${done.map(itemHTML).join('')}</ul></details>`+
+   fold('rest','Rest of the semester',rest)+
+   fold('done','Done',done)+
    `<p class="note">Tick what you've finished, here, for yourself. Your grades and submissions are in Canvas. Dates on this page come from the Canvas course build of ${esc(DATA.built||'this term')}.</p>`}
 document.getElementById('v-week').addEventListener('click',e=>{const li=e.target.closest('li.item');if(!li)return;const id=li.dataset.id;const i=DATA.items.find(x=>x.id===id);
   if(e.target.matches('.tokbtn')){open=open===id?null:id;renderWeek();focusIn(id,'.tokbtn');return}
