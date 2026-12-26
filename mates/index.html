@@ -247,7 +247,7 @@ const AN=(()=>{const L=40,R=7,T=4,rh=3;
       poly3(d,'arc',P,C.op,2.2,arcOp,{top:1});
       poly3(d,'r1',[pt(UP,0,0,z),pt(UP,-r-4,0,z)],C.op,1.2,arcOp*.8,{top:1});poly3(d,'r2',[pt(UP,0,0,z),pt(UP,(r+4)*Math.cos(phi*D2R),(r+4)*Math.sin(phi*D2R),z)],C.op,1.2,arcOp*.8,{top:1});
       const am=(a0+a1)/2;d.labels.push({p:pt(UP,(r+9)*Math.cos(am),(r+9)*Math.sin(am),z),t:'Angle1 = '+Math.round(180-Math.abs(phi))+'°',k:'op'});}
-    if(i===1){const r=30,P=[];for(let k=0;k<=24;k++){const a=(22+116*k/24)*D2R;P.push(pt(UP,r*Math.cos(a),r*Math.sin(a),2*T+1));}poly3(d,'swa',P,C.op,2,.9,{top:1});d.labels.push({p:pt(UP,r+8,r*.9,2*T+1),t:'Turns about the pin',k:'op'});}
+    if(i===1){const r=30,P=[];for(let k=0;k<=24;k++){const a=(22+116*k/24)*D2R;P.push(pt(UP,r*Math.cos(a),r*Math.sin(a),2*T+1));}poly3(d,'swa',P,C.op,2,.9,{top:1});d.labels.push({p:pt(UP,r+8,r*.9,2*T+1),t:'Rotates about the pin',k:'op'});}
     if(i===4&&u>.4&&u<.7)d.labels.push({p:pt(UP,-L*.55,R+16,0),t:'Flip Dimension',k:'op'});
   }
   return {name:'Angle',tag:'Holds two planes at a specified angle.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
@@ -257,18 +257,18 @@ const AN=(()=>{const L=40,R=7,T=4,rh=3;
 const PA=(()=>{const BW=72,BD=52,BH=6,KW=26,KD=18,KH=14;
   const BASE=[rect(-BW/2,-BD/2,BW/2,BD/2)],BLK=[rect(-KW/2,-KD/2,KW/2,KD/2)];
   const beats=[
-    ['intro','Parallel mate',2.6,'Parallel points two faces or axes the same way. It sets direction, never position.'],
-    ['free','Six degrees of freedom',3.6,'The block has no mates yet. It can slide along X, Y and Z and turn about X, Y and Z.'],
+    ['intro','Parallel mate',2.6,'Parallel holds two faces or axes in the same direction. It sets direction, never position.'],
+    ['free','Six degrees of freedom',3.6,'The block has no mates yet. It can translate along X, Y and Z and rotate about X, Y and Z.'],
     ['select','Select a face on each part',3,'Select the top face of the base (teal) and the top face of the block (orange).'],
-    ['mate','Parallel',3.4,'The block turns until its top face points the same way as the base. It stays where it was, at the same height.'],
-    ['still','What is still free',7,'Parallel removed only the two tilts. The block still slides along X, Y and Z and turns about the vertical axis.'],
+    ['mate','Parallel',3.4,'The block rotates until its top face is parallel to the base. Its position and height do not change.'],
+    ['still','What is still free',7,'Parallel removed only the two tilts. The block still translates along X, Y and Z and rotates about the vertical axis.'],
     ['coin','Coincident closes the gap',3.4,'Coincident on the same two faces would make them parallel and touching. Parallel never sets the gap.'],
     ['dist','Distance sets the gap',3.6,'Keep Parallel and add a Distance mate between the faces to set the gap you need.']];
   const tree=[{n:'Parallel1',a:'mate',ic:'par'},{n:'Coincident1',a:'coin',z:'coin',x:'dist',ic:'coin'},{n:'Distance1',a:'dist',ic:'dist'}];
   const rules=[{t:'Select two planar faces, planes, straight edges or axes.',ok:1},
     {t:'Add Coincident or Distance to set the gap. Parallel never does.',ok:1},
     {t:'Use Parallel when the faces must touch. That is Coincident.'}];
-  const ideas=['Parallel removes 2 degrees of freedom, the two tilts.','The part keeps all three slides and the turn about the face normal.','Coincident between two faces makes them parallel and closes the gap.','Use Parallel when direction matters and other mates set the position.'];
+  const ideas=['Parallel removes 2 degrees of freedom, the two tilts.','The part keeps all three translations and the rotation about the face normal.','Coincident between two faces makes them parallel and closes the gap.','Use Parallel when direction matters and other mates set the position.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
   function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-42,-2,-32],[42,48,32]];
     let tx=24,tz=-14,ry=0,cx=6,cy=28,cz=2,selOp=0,dof='';const drift=i===1?Math.sin(TAU*u):0;
@@ -278,7 +278,7 @@ const PA=(()=>{const BW=72,BD=52,BH=6,KW=26,KD=18,KH=14;
     else if(i>=4){tx=0;tz=0;selOp=.35;dof='<b>Block:</b> 4 free';}
     if(i===4){const s=u*4,ph=Math.floor(Math.min(s,3.999)),w=Math.sin(Math.PI*(s-ph));
       if(ph===0)cx=6+12*w;else if(ph===1)cz=2+10*w;else if(ph===2)cy=28+8*w;else ry=40*w;
-      const c=[cx,cy+KH/2,cz],L=['Slide X','Slide Z','Slide Y','Turn about Y'][ph];
+      const c=[cx,cy+KH/2,cz],L=['Translate X','Translate Z','Translate Y','Rotate about Y'][ph];
       if(ph===0)twoWay(d,'ax',[cx,cy+KH+4,cz],[KW/2+6,0,0]);else if(ph===1)twoWay(d,'az',[cx,cy+KH+4,cz],[0,0,KD/2+6]);else if(ph===2)twoWay(d,'ay',[cx+KW/2+6,cy+KH/2,cz],[0,KH/2+4,0]);
       else{const r=KW/2+5,P=[];for(let k=0;k<=30;k++){const a=-.6+1.6*k/30;P.push([cx+r*Math.cos(a),cy+KH+2,cz-r*Math.sin(a)]);}poly3(d,'ry',P,C.op,2.2,1,{top:1});}
       d.labels.push({p:[cx,cy+KH+12,cz],t:L,k:'op'});}
@@ -294,7 +294,7 @@ const PA=(()=>{const BW=72,BD=52,BH=6,KW=26,KD=18,KH=14;
     if(i>=1){d.labels.push({p:[-BW/2+8,BH,BD/2],t:'Base (fixed)',k:'ft',dy:16});d.labels.push({p:pt(MK,-KW/2,0,KH),t:'Block',k:'ft',dx:-30,dy:-12});}
     if(i===5&&u>.7)d.labels.push({p:[cx,BH+KH+8,cz],t:'Touching',k:'op'});
   }
-  return {name:'Parallel',tag:'Points two faces the same way. Position stays free.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
+  return {name:'Parallel',tag:'Holds two faces parallel. Position stays free.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
     sliders:[{id:'gap',t:'Distance1 (mm)',min:0,max:20,step:.5}],tryFrom:'dist'};})();
 
 /* ================= WIDTH: a tab in a clevis slot ================= */
@@ -305,10 +305,10 @@ const WI=(()=>{const OW=25,OH=30,FL=10,ZL=22,TL=12,TY0=12,TY1=40;
     ['intro','Width mate',2.6,'Width centers a tab between the two walls of a slot, using the faces you can see.'],
     ['setup','A tab and a slot',3,'The clevis is fixed. The tab has to sit centered in the slot, with the same clearance on both sides.'],
     ['plane','The plane mate',4,'One way: a Coincident mate between the Right Plane of each part. The tab is centered because both parts are drawn centered on their Right Planes.'],
-    ['clear','Clearance changes',5,'The slot opens up and the tab gets thinner, the way a tolerance or a design change would. The tab stays centered, with equal clearance on both sides.'],
-    ['offset','A slot off center',4,'Now the slot is not centered on the clevis Right Plane. The plane mate still holds the tab on the plane, so the tab runs into the wall.'],
+    ['clear','Clearance changes',5,'The slot widens and the tab thins, as a tolerance or a design change would cause. The tab stays centered, with equal clearance on both sides.'],
+    ['offset','A slot off center',4,'Now the slot is not centered on the clevis Right Plane. The plane mate still holds the tab on the plane, so the tab interferes with the wall.'],
     ['select','Width selections',3.4,'Delete the plane mate and add Width. Under Width selections pick the two slot walls (teal). Under Tab selections pick the two tab faces (orange).'],
-    ['width','Centered in the slot',3.4,'The tab centers between the walls it was mated to. Width found the middle of the slot itself, not a plane.'],
+    ['width','Centered in the slot',3.4,'The tab centers between the walls it was mated to. Width centers on the slot itself, not on a plane.'],
     ['size','Width follows the geometry',6,'Change the slot size or move it. The tab stays centered with equal clearance on both sides.'],
     ['free','What is still free',5,'Width removes 3 degrees of freedom, the same as the plane mate. The tab still slides along the slot, so add a mate to locate it.']];
   const tree=[{n:'Coincident1 (Right Planes)',a:'plane',z:'offset',x:'select',ic:'coin'},{n:'Width1',a:'width',ic:'wid'}];
@@ -330,7 +330,7 @@ const WI=(()=>{const OW=25,OH=30,FL=10,ZL=22,TL=12,TY0=12,TY1=40;
     if(i===6){xt=lerp(0,6,ease(seg(u,.1,.7)));yt=0;selOp=1;dof='<b>Tab:</b> 3 free';if(u>.7)d.labels.push({p:[c,TY1,-TL],t:'Width1: centered in the slot',k:'ok',dy:-40});}
     if(i===7){selOp=.6;yt=0;if(man){c=man.c;w=man.w;t=man.t;}else{const s=Math.sin(TAU*u);w=12+3*s;c=6+4*Math.sin(TAU*u+1.2);}xt=c;dof='<b>Tab:</b> 3 free';d.vals={w,c,t};}
     if(i===8){selOp=.6;yt=0;if(man){c=man.c;w=man.w;t=man.t;}xt=c;zt=9*Math.sin(TAU*u);dof='<b>Tab:</b> 3 free';
-      twoWay(d,'tz',[xt,TY1+4,zt],[0,0,TL+4]);d.labels.push({p:[xt,TY1+10,zt],t:'Slides along the slot',k:'op'});}
+      twoWay(d,'tz',[xt,TY1+4,zt],[0,0,TL+4]);d.labels.push({p:[xt,TY1+10,zt],t:'Translates along the slot',k:'op'});}
     d.dof=i===0?'':dof;
     const MT=TR(xt,yt,zt),P=prof(c,w),Tb=tab(t);
     const gl=(xt-t/2)-(c-w/2),gr=(c+w/2)-(xt+t/2),hit=gl<-.05||gr<-.05;
@@ -378,7 +378,7 @@ const blockLabels=(d,MK)=>{d.labels.push({p:[-BB.BW/2+8,BB.BH,BB.BD/2],t:'Base (
 const CO=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
   const beats=[
     ['intro','Coincident mate',2.6,'The Coincident mate places two entities in the same location. Two faces become one plane, two axes become one line and two points become one point.'],
-    ['free','Six degrees of freedom',3.6,'The block has no mates. It can slide along X, Y and Z and rotate about X, Y and Z.'],
+    ['free','Six degrees of freedom',3.6,'The block has no mates. It can translate along X, Y and Z and rotate about X, Y and Z.'],
     ['select','Select a face on each part',3,'Click Coincident. Select the bottom face of the block (orange) and the top face of the base (teal).'],
     ['mate','Coincident',3.4,'The block moves until the two faces lie in one plane. It keeps its position and rotation within that plane.'],
     ['still','What is still free',6,'Face to face, Coincident removes 3 degrees of freedom. The block still slides along X and Z and rotates about Y.'],
@@ -388,7 +388,7 @@ const CO=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
     {t:'Select each part\'s planes where you can. Feature edits do not rebuild planes.',ok:1},
     {t:'Use the Aligned and Anti-Aligned toggle when the part lands inside the other part.',ok:1},
     {t:'Select an edge in place of a face. An edge on a face leaves the part free to tip.'}];
-  const ideas=['Face to face removes 3. Axis to axis removes 4. Point to point removes only the 3 slides.','Coincident is the mate you will use most.','The Front, Top and Right Planes of two parts, mated Coincident in pairs, fully define a part.','A part keeps every motion that a mate does not remove.'];
+  const ideas=['Face to face removes 3. Axis to axis removes 4. Point to point removes only the 3 translations.','Coincident is the mate you will use most.','The Front, Top and Right Planes of two parts, mated Coincident in pairs, fully define a part.','A part keeps every motion that a mate does not remove.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
   function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-42,-2,-32],[42,46,32]];
     let s={tx:24,tz:-14,ry:20,cx:10,cy:28,cz:6,selOp:0},dof='',fp=0,rp=0;
@@ -397,7 +397,7 @@ const CO=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
     else if(i===3){const k=ease(seg(u,.15,.8));s.tx=lerp(24,0,k);s.tz=lerp(-14,0,k);s.cy=lerp(28,BH,k);s.selOp=1;dof=k>.99?'<b>Block:</b> 3 free':'<b>Block:</b> 6 free';}
     else if(i>=4){s.tx=0;s.tz=0;s.cy=BH;s.selOp=.35;dof='<b>Block:</b> 3 free';}
     if(i===4){const {ph,w}=cycle(u,3);if(ph===0)s.cx=10+12*w;else if(ph===1)s.cz=6+10*w;else s.ry=20+40*w;
-      const L=['Slide X','Slide Z','Rotate about Y'][ph],y=BH+KH+4;
+      const L=['Translate X','Translate Z','Rotate about Y'][ph],y=BH+KH+4;
       if(ph===0)twoWay(d,'ax',[s.cx,y,s.cz],[KW/2+6,0,0]);else if(ph===1)twoWay(d,'az',[s.cx,y,s.cz],[0,0,KD/2+6]);else spinArc(d,'ry',[s.cx,0,s.cz],KW/2+5,y-2);
       d.labels.push({p:[s.cx,y+8,s.cz],t:L,k:'op'});}
     if(i===5){fp=ease(seg(u,0,.15));const kz=ease(seg(u,.15,.45));s.cz=lerp(6,0,kz);s.ry=lerp(20,0,kz);rp=ease(seg(u,.45,.6));s.cx=lerp(10,0,ease(seg(u,.6,.9)));
@@ -416,7 +416,7 @@ const CO=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
 const PE=(()=>{const BW=72,BD=52,BH=6,PW=20,PH=30,PT=1.5;const BASE=[rect(-BW/2,-BD/2,BW/2,BD/2)],PAN=[rect(-PW,0,PW,PH)];
   const beats=[
     ['intro','Perpendicular mate',2.6,'The Perpendicular mate holds two entities at 90°. It is equivalent to an Angle mate with the parameter fixed at 90°.'],
-    ['free','Six degrees of freedom',3.6,'The panel has no mates. It leans over the base and can move in all six ways.'],
+    ['free','Six degrees of freedom',3.6,'The panel has no mates. It leans over the base and has all six degrees of freedom.'],
     ['select','Select a face on each part',3,'Click Perpendicular. Select the large face of the panel (orange) and the top face of the base (teal).'],
     ['mate','Perpendicular',3.4,'The panel rotates until its face is at 90° to the base. It keeps its height and position.'],
     ['still','What is still free',8,'Perpendicular removes 1 degree of freedom. The panel still rotates within its own plane, rotates about Y and slides in every direction, and stays at 90° throughout.'],
@@ -436,7 +436,7 @@ const PE=(()=>{const BW=72,BD=52,BH=6,PW=20,PH=30,PT=1.5;const BASE=[rect(-BW/2,
     else if(i>=4){lean=0;selOp=.35;dof='<b>Panel:</b> 5 free';}
     const M=()=>mul(TR(cx,cy,cz),RY(ry*D2R),RZ(rz*D2R),RX(lean*D2R));
     if(i===4){const {ph,w}=cycle(u,3);if(ph===0)rz=22*w;else if(ph===1)ry=18+40*w;else cy=BH+10+10*w;
-      const L=['Rotate within its plane','Rotate about Y','Slide Y'][ph],top=pt(M(),0,PH+6,0);
+      const L=['Rotate within its plane','Rotate about Y','Translate Y'][ph],top=pt(M(),0,PH+6,0);
       if(ph===0){const P=[];for(let k=0;k<=24;k++){const a=(70+40*k/24)*D2R;P.push(pt(mul(TR(cx,cy,cz),RY(ry*D2R)),PH*.8*Math.cos(a),PH*.8*Math.sin(a),PT+.5));}poly3(d,'rz',P,C.op,2.2,1,{top:1});}
       else if(ph===1)spinArc(d,'ry',[cx,0,cz],PW+4,cy+PH+3);else twoWay(d,'ay',[cx+PW+6,cy+PH/2,cz],[0,8,0]);
       d.labels.push({p:top,t:L,k:'op'});}
@@ -473,7 +473,7 @@ const TA=(()=>{const BW=72,BD=52,BH=6,R=8,HL=18;const BASE=[rect(-BW/2,-BD/2,BW/
     else if(i===3){const k=ease(seg(u,.15,.8));pitch=lerp(-20,0,k);cy=lerp(BH+R+16,BH+R,k);selOp=1;dof=k>.99?'<b>Roller:</b> 4 free':'<b>Roller:</b> 6 free';}
     else if(i>=4){pitch=0;cy=BH+R;selOp=.35;dof='<b>Roller:</b> 4 free';}
     if(i===4){const {ph,w}=cycle(u,4);if(ph===0)cx=6+12*w;else if(ph===1)cz=-2+12*w;else if(ph===2)roll=150*w;else ry=-25+45*w;
-      const L=['Slide X','Slide Z, along the axis','Roll about its axis','Rotate about Y'][ph],c=[cx,BH+2*R+5,cz];
+      const L=['Translate X','Translate Z, along the axis','Roll about its axis','Rotate about Y'][ph],c=[cx,BH+2*R+5,cz];
       if(ph===0)twoWay(d,'ax',c,[R+8,0,0]);else if(ph===1)twoWay(d,'az',c,[0,0,HL+4]);else if(ph===3)spinArc(d,'ry',[cx,0,cz],HL+3,BH+2*R+3);
       d.labels.push({p:[cx,BH+2*R+13,cz],t:L,k:'op'});}
     if(i===5){cx=6-18*Math.sin(Math.PI*u);roll=0;d.labels.push({p:[cx,BH+2*R+10,cz],t:'Slides, no rotation',k:'op'});twoWay(d,'sl',[cx,BH+2*R+4,cz],[R+8,0,0],.9);}
@@ -491,7 +491,7 @@ const TA=(()=>{const BW=72,BD=52,BH=6,R=8,HL=18;const BASE=[rect(-BW/2,-BD/2,BW/
 /* ================= CONCENTRIC: a bolt in a hole ================= */
 const CN=(()=>{const HR=6.5,SR=6,SL=30,HD=6;const BLK=[rect(-24,-18,24,18),circle(HR,48).reverse()],SH=[circle(SR,48)],HEAD=[circle(10,6)];
   const beats=[
-    ['intro','Concentric mate',2.6,'The Concentric mate lines up the axes of two cylindrical, conical or spherical faces.'],
+    ['intro','Concentric mate',2.6,'The Concentric mate aligns the axes of two cylindrical, conical or spherical faces.'],
     ['free','Six degrees of freedom',3.6,'The bolt has no mates. It floats beside the block, tilted.'],
     ['select','Select a face on each part',3,'Click Concentric. Select the cylindrical face of the bolt (orange) and the cylindrical face of the hole (teal).'],
     ['mate','Concentric',3.4,'The bolt moves onto the axis of the hole, shown as a blue dash-dot line. It keeps its height and rotation.'],
@@ -501,8 +501,8 @@ const CN=(()=>{const HR=6.5,SR=6,SL=30,HD=6;const BLK=[rect(-24,-18,24,18),circl
   const rules=[{t:'Select two cylindrical faces, or a cylindrical face and an axis.',ok:1},
     {t:'Coincident between temporary axes gives the same result and does not depend on a face.',ok:1},
     {t:'Add Coincident to stop the slide along the axis.',ok:1},
-    {t:'Select a circular edge of the hole. A chamfer or fillet on the hole replaces the edge and breaks the mate.'}];
-  const ideas=['Concentric removes 4 degrees of freedom.','Concentric plus Coincident is the standard joint for a bolt, pin or shaft.','An axis is a line, so it has fewer ways to move than a face.','The spin left on a round part is usually acceptable. Add a plane mate when its orientation matters.'];
+    {t:'Select a circular edge of the hole. A chamfer or fillet on the hole replaces the edge, and the mate fails.'}];
+  const ideas=['Concentric removes 4 degrees of freedom.','Concentric plus Coincident is the standard joint for a bolt, pin or shaft.','Aligning two axes removes 4, one more than mating two flat faces.','The spin left on a round part is usually acceptable. Add a plane mate when its orientation matters.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
   function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-30,-32,-24],[42,50,24]];
     let bx=28,by=12,bz=-14,rx=12,rz=-10,spin=0,selOp=0,dof='',axOp=0;
@@ -512,7 +512,7 @@ const CN=(()=>{const HR=6.5,SR=6,SL=30,HD=6;const BLK=[rect(-24,-18,24,18),circl
     else if(i>=4){bx=0;bz=0;rx=0;rz=0;selOp=.35;axOp=1;dof='<b>Bolt:</b> 2 free';}
     if(i===4){const {ph,w}=cycle(u,2);if(ph===0)by=12-24*w;else spin=120*w;
       if(ph===0)twoWay(d,'ay',[16,by+SL/2,0],[0,10,0]);else spinArc(d,'sp',[0,0,0],14,by+SL+HD+3);
-      d.labels.push({p:[0,by+SL+HD+11,0],t:['Slide along the axis','Spin about the axis'][ph],k:'op'});}
+      d.labels.push({p:[0,by+SL+HD+11,0],t:['Translate along the axis','Rotate about the axis'][ph],k:'op'});}
     if(i===5){by=lerp(12,-SL,ease(seg(u,.15,.7)));spin=u>.75?90*Math.sin(TAU*(u-.75)/.25*.5):0;dof=u>.7?'<b>Bolt:</b> 1 free, spin only':'<b>Bolt:</b> 2 free';}
     d.dof=i===0?'':dof;
     const MB=mul(TR(bx,by,bz),RX(rx*D2R),RZ(rz*D2R),UP,RZ(spin*D2R));
@@ -522,12 +522,12 @@ const CN=(()=>{const HR=6.5,SR=6,SL=30,HD=6;const BLK=[rect(-24,-18,24,18),circl
     if(axOp>.02)seg3(d,'ax',[0,-36,0],[0,52,0],C.axis,2,axOp,{dash:1,top:1});
     if(i>=1){d.labels.push({p:[-24,0,18],t:'Block (fixed)',k:'ft',dx:-10,dy:18});d.labels.push({p:pt(MB,10,0,SL+HD),t:'Bolt',k:'ft',dx:30,dy:-8});}
   }
-  return {name:'Concentric',tag:'Lines up the axes of two round faces.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose};})();
+  return {name:'Concentric',tag:'Aligns the axes of two round faces.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose};})();
 
 /* ================= LOCK: a block on a floating plate ================= */
 const LO=(()=>{const PL=[rect(-30,-22,30,22)],PH=6,BK=[rect(-10,-8,10,8)],KH=14,DV=[30,0,-16];
   const beats=[
-    ['intro','Lock mate',2.6,'The Lock mate freezes the position and orientation of two parts relative to each other. Nothing moves between them.'],
+    ['intro','Lock mate',2.6,'The Lock mate holds the position and orientation of two parts relative to each other. Nothing moves between them.'],
     ['before','Before the mate',4,'Both parts float. Dragging the block moves only the block.'],
     ['select','Select two components',3,'Click Lock. Select the block and the plate. Lock takes two components, not faces.'],
     ['after','After the mate',4,'Drag the block again. The plate moves with it, and nothing changes between them.'],
@@ -557,13 +557,13 @@ const LO=(()=>{const PL=[rect(-30,-22,30,22)],PH=6,BK=[rect(-10,-8,10,8)],KH=14,
     if(i>=1){d.labels.push({p:pt(MP,30,-22,PH),t:'Plate',k:'ft',dx:30,dy:14});d.labels.push({p:pt(MK,10,-8,KH),t:'Block',k:'ft',dx:30,dy:-10});}
     if(i===4)d.labels.push({p:pt(MK,-10,8,KH),t:'Which faces touch? Lock does not say.',k:'warn',dx:-40,dy:-44});
   }
-  return {name:'Lock',tag:'Freezes two parts to each other.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose};})();
+  return {name:'Lock',tag:'Holds two parts fixed relative to each other.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose};})();
 
 /* ================= DISTANCE: a block held off a base ================= */
 const DI=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
   const beats=[
     ['intro','Distance mate',2.6,'The Distance mate holds two faces apart at the value of its Distance parameter. The faces are also held parallel.'],
-    ['free','Six degrees of freedom',3.6,'The block has no mates. It can slide along X, Y and Z and rotate about X, Y and Z.'],
+    ['free','Six degrees of freedom',3.6,'The block has no mates. It can translate along X, Y and Z and rotate about X, Y and Z.'],
     ['select','Select a face on each part',3,'Click Distance. Select the bottom face of the block (orange) and the top face of the base (teal).'],
     ['mate','Set the Distance parameter',3.4,'Set the parameter to 12 mm. The block levels and moves to 12 mm above the base.'],
     ['flip','Flip Dimension',4.4,'A distance of 12 mm is satisfied on either side of the face. Flip Dimension moves the block below the face, into the base, shown in red. Flip it back.'],
@@ -587,7 +587,7 @@ const DI=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
     if(i===5){g=man?man.gap:12+10*Math.sin(TAU*u);s.cy=BH+g;d.vals={gap:g};}
     if(i===6){g=man?man.gap:12;s.cy=BH+g;const {ph,w}=cycle(u,3);if(ph===0)s.cx=10+12*w;else if(ph===1)s.cz=6+10*w;else s.ry=20+40*w;
       const y=s.cy+KH+4;if(ph===0)twoWay(d,'ax',[s.cx,y,s.cz],[KW/2+6,0,0]);else if(ph===1)twoWay(d,'az',[s.cx,y,s.cz],[0,0,KD/2+6]);else spinArc(d,'ry',[s.cx,0,s.cz],KW/2+5,y-2);
-      d.labels.push({p:[s.cx,y+8,s.cz],t:['Slide X','Slide Z','Rotate about Y'][ph],k:'op'});}
+      d.labels.push({p:[s.cx,y+8,s.cz],t:['Translate X','Translate Z','Rotate about Y'][ph],k:'op'});}
     s.bad=bad;d.dof=i===0?'':dof;
     const MK=blockOver(d,s);
     if(g!==null&&g>.5){const x=s.cx+KW/2+4,z=s.cz+KD/2,y0=BH,y1=s.cy;seg3(d,'dl',[x,Math.min(y0,y1),z],[x,Math.max(y0,y1),z],C.op,2,1,{top:1});seg3(d,'d1',[x-3,y0,z],[x+3,y0,z],C.op,1.2,1,{top:1});seg3(d,'d2',[x-3,y1,z],[x+3,y1,z],C.op,1.2,1,{top:1});
@@ -600,25 +600,25 @@ const DI=(()=>{const {BW,BD,BH,KW,KD,KH}=BB;
 /* ================= SCREW: a nut on a threaded rod ================= */
 const SC=(()=>{const BH=6,RR=8,RL=62,NH=13,Y0=BH+44;const BASE=[rect(-28,-28,28,28)],ROD=[circle(RR,48)],NUT=[circle(14,6),circle(RR+.2,48).reverse()];
   const beats=[
-    ['intro','Screw mate',2.6,'The Screw mate works like a nut on a thread. It lines up two axes and ties the slide along the axis to the rotation about it.'],
+    ['intro','Screw mate',2.6,'The Screw mate works like a nut on a thread. It aligns two axes and couples translation along the axis to rotation about it.'],
     ['free','Six degrees of freedom',3.6,'The nut has no mates. It floats beside the threaded rod.'],
     ['select','Select a face on each part',3,'Under Mechanical Mates, click Screw. Select the bore of the nut (orange) and the cylindrical face of the rod (teal).'],
     ['mate','Set Distance/revolution',3.6,'Set Distance/revolution to the thread pitch, 2 mm for an M16 x 2 thread. The nut moves onto the axis of the rod.'],
-    ['turn','Turn the nut',6,'Drag the nut to turn it. Each revolution moves it 2 mm along the rod, so three turns move it 6 mm. One degree of freedom remains, a rotation and a slide together.'],
-    ['conc','Concentric alone',4,'With Concentric alone, the nut slides straight off the thread with no rotation. Screw ties the two motions together.']];
+    ['turn','Turn the nut',6,'Drag the nut to turn it. Each revolution moves it 2 mm along the rod, so three turns move it 6 mm. One degree of freedom remains, a coupled rotation and translation.'],
+    ['conc','Concentric alone',4,'With Concentric alone, the nut slides straight off the thread with no rotation. Screw couples the two motions.']];
   const tree=[{n:'Screw1 (2 mm/rev)',a:'mate',ic:'scr'}];
   const rules=[{t:'Select two cylindrical faces or axes, such as the nut bore and the rod.',ok:1},
     {t:'Set Distance/revolution to the thread pitch.',ok:1},
     {t:'Add a Coincident or Distance mate to stop the nut at a set position.',ok:1},
     {t:'Use Concentric alone for a nut that must travel as it turns.'}];
-  const ideas=['Screw removes 5 degrees of freedom and leaves one combined motion.','Travel = turns × pitch. Three turns of an M16 x 2 nut move it 6 mm.','The preload nut on the QS Coilover uses a Screw mate at 3 mm per turn, an M54 x 3 thread.','Screw is under Mechanical Mates in the Mate PropertyManager.'];
+  const ideas=['Screw removes 5 degrees of freedom and leaves one coupled motion.','Travel = turns × pitch. Three turns of an M16 x 2 nut move it 6 mm.','The preload nut on the QS Coilover uses a Screw mate at 3 mm per turn, an M54 x 3 thread.','Screw is under Mechanical Mates in the Mate PropertyManager.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
   function pose(id,u,d,man){const i=ix(id);d.view=ISO;d.box=[[-30,-2,-30],[48,BH+RL+4,30]];
     let nx=30,ny=BH+30,nz=-14,rx=14,rz=-10,rot=0,selOp=0,dof='',p=man?man.p:2,turns=0,axOp=0;
     if(i===1){const w=Math.sin(TAU*u);rx=14+6*w;ny=BH+30+3*w;rot=25*w;dof='<b>Nut:</b> 6 free';}
     else if(i===2){selOp=ease(seg(u,0,.4));dof='<b>Nut:</b> 6 free';d.rule=0;}
-    else if(i===3){const k=ease(seg(u,.15,.8));nx=lerp(30,0,k);nz=lerp(-14,0,k);rx=lerp(14,0,k);rz=lerp(-10,0,k);ny=lerp(BH+30,Y0,k);selOp=1;axOp=seg(u,.75,.95);dof=k>.99?'<b>Nut:</b> 1 free, turn and slide together':'<b>Nut:</b> 6 free';d.rule=1;}
-    else if(i>=4){nx=0;nz=0;rx=0;rz=0;selOp=.3;axOp=1;dof='<b>Nut:</b> 1 free, turn and slide together';}
+    else if(i===3){const k=ease(seg(u,.15,.8));nx=lerp(30,0,k);nz=lerp(-14,0,k);rx=lerp(14,0,k);rz=lerp(-10,0,k);ny=lerp(BH+30,Y0,k);selOp=1;axOp=seg(u,.75,.95);dof=k>.99?'<b>Nut:</b> 1 free, rotation and translation coupled':'<b>Nut:</b> 6 free';d.rule=1;}
+    else if(i>=4){nx=0;nz=0;rx=0;rz=0;selOp=.3;axOp=1;dof='<b>Nut:</b> 1 free, rotation and translation coupled';}
     if(i===4){turns=man?man.turns:3*ease(seg(u,.1,.85));ny=Y0-p*turns;rot=-360*turns;d.vals={turns,p};
       const cy=Y0+NH+5;const P=[];for(let k=0;k<=30;k++){const a=(-30-200*k/30)*D2R;P.push([18*Math.cos(a),ny+NH+3,-18*Math.sin(a)]);}poly3(d,'tr',P,C.op,2.2,1,{top:1});
       if(turns>.05){const x=20,z=0;seg3(d,'t0',[x-3,Y0,z],[x+3,Y0,z],C.op,1.2,1,{top:1});seg3(d,'t1',[x-3,ny,z],[x+3,ny,z],C.op,1.2,1,{top:1});seg3(d,'tl',[x,ny,z],[x,Y0,z],C.op,2,1,{top:1});
@@ -636,7 +636,7 @@ const SC=(()=>{const BH=6,RR=8,RL=62,NH=13,Y0=BH+44;const BASE=[rect(-28,-28,28,
     if(i>=1){d.labels.push({p:[-28,BH,28],t:'Rod (fixed)',k:'ft',dx:-10,dy:18});d.labels.push({p:pt(MN,14,0,NH),t:'Nut',k:'ft',dx:26,dy:-8});}
     if(i===3&&u>.8)d.labels.push({p:[0,BH+RL,0],t:'Distance/revolution = 2 mm',k:'op',dy:-16});
   }
-  return {name:'Screw',tag:'Ties a slide along an axis to a turn about it.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
+  return {name:'Screw',tag:'Couples translation along an axis to rotation about it.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
     sliders:[{id:'turns',t:'Nut rotation (turns)',min:0,max:8,step:.25},{id:'p',t:'Distance/revolution (mm)',min:1,max:4,step:.5}],tryFrom:'turn'};})();
 
 /* ================= GEAR: two spur gears, mated by their pitch circles ================= */
@@ -652,20 +652,20 @@ const GE=(()=>{const m=2,N1=20,N2=30,r1=m*N1/2,r2=m*N2/2,CD=r1+r2,BH=6,G0=BH+2,G
   const G1=[gearPts(N1),circle(SR+.1,32).reverse()],G2=[gearPts(N2),circle(SR+.1,32).reverse()];
   const BASE=[rect(-r1-10,-r2-8,CD+r2+10,r2+8)],SHAFT=[circle(SR,32)];
   const beats=[
-    ['intro','Gear mate',2.6,'The Gear mate ties the rotation of one part to the rotation of another at a set ratio. Define it from the pitch circle of each gear.'],
+    ['intro','Gear mate',2.6,'The Gear mate couples the rotation of one part to the rotation of another at a set ratio. Define it from the pitch circle of each gear.'],
     ['setup','Two gears on shafts',4,'Concentric and Coincident mates locate each gear on its shaft. Each gear still rotates freely. The shafts are 50 mm apart, half the sum of the pitch diameters, 40 mm and 60 mm.'],
     ['sketch','Show the pitch circle sketch',4.4,'Each gear part needs a sketch of its pitch circle, a construction circle at the pitch diameter, module × teeth. It is usually hidden. Expand each gear in the FeatureManager design tree, click the Pitch Circle sketch and click Show.'],
     ['mesh','Rotate the teeth into mesh',4,'Drag one gear until the teeth mesh with no interference. The Gear mate keeps the relative rotation the gears have when you add it.'],
     ['select','Select the pitch circles',3.6,'Under Mechanical Mates, click Gear. Select the pitch circle of Gear 1 (teal) and the pitch circle of Gear 2 (orange). Ratio fills in from their diameters, 40 mm : 60 mm.'],
     ['turn','The gears turn together',6,'Drag Gear 1. Gear 2 turns the opposite way, two thirds of a turn for every turn of Gear 1. One degree of freedom remains for the pair.'],
-    ['wrong','Outside faces give the wrong ratio',6,'Selecting the outside of the teeth fills in the outside diameters, 44 mm : 64 mm. That ratio does not match 20 : 30 teeth, so the teeth drift into each other as the gears turn.']];
+    ['wrong','Outside faces give the wrong ratio',6,'Selecting the outside of the teeth fills in the outside diameters, 44 mm : 64 mm. That ratio does not match 20 : 30 teeth, so the teeth drift into interference as the gears turn.']];
   const tree=[{n:'Concentric1, Coincident1',a:'setup',ic:'conc'},{n:'Concentric2, Coincident2',a:'setup',ic:'conc'},{n:'Gear1 (40 : 60)',a:'turn',x:'wrong',ic:'gear'},{n:'Gear1 (44 : 64)',a:'wrong',ic:'gear'}];
   const rules=[{t:'Show the Pitch Circle sketch in each gear part and select the two pitch circles.',ok:1},
     {t:'If a gear part has no pitch circle sketch, open the part and add a construction circle at module × teeth.',ok:1},
     {t:'Space the shafts at half the sum of the pitch diameters, and rotate the teeth into mesh before you add the mate.',ok:1},
     {t:'Turn on Reverse if both gears turn the same way. External gears turn in opposite directions.',ok:1},
     {t:'Select the outside faces of the teeth. Ratio fills in from the wrong diameters.'}];
-  const ideas=['Gears mesh at their pitch circles. Pitch diameter = module × teeth: 2 × 20 = 40 mm and 2 × 30 = 60 mm.','The ratio is the same from pitch diameters or tooth counts, 40 : 60 = 20 : 30.','The Gear mate removes 1 degree of freedom. It ties two rotations together, it does not locate the gears.','Hide the pitch circle sketches again after the mate is added. See the <a href="https://me1670.martinjacobson.com/gears/">Gears explainer</a> for pitch circles and module.'];
+  const ideas=['Gears mesh at their pitch circles. Pitch diameter = module × teeth: 2 × 20 = 40 mm and 2 × 30 = 60 mm.','The ratio is the same from pitch diameters or tooth counts, 40 : 60 = 20 : 30.','The Gear mate removes 1 degree of freedom. It couples two rotations. It does not locate the gears.','Hide the pitch circle sketches again after the mate is added. See the <a href="https://me1670.martinjacobson.com/gears/">Gears explainer</a> for pitch circles and module.'];
   const ix=id=>beats.findIndex(b=>b[0]===id);
   function pose(id,u,d,man){const i=ix(id);d.view={yaw:30,pitch:38};d.box=[[-r1-10,-2,-r2-8],[CD+r2+10,G0+GT+2,r2+8]];
     let s=0,off=Math.PI/N2,pc=0,sel=0,wrong=false,dof='',rat=r1/r2,a1x=0,a2x=0;
@@ -698,7 +698,7 @@ const GE=(()=>{const m=2,N1=20,N2=30,r1=m*N1/2,r2=m*N2/2,CD=r1+r2,BH=6,G0=BH+2,G
       d.labels.push({p:pt(UP,0,0,z),t:'Gear 1: '+Math.round(s/D2R)+'°',k:'op',dy:44});d.labels.push({p:pt(UP,CD,0,z),t:'Gear 2: '+Math.round(s/D2R*r1/r2)+'° the other way',k:'op',dy:44});}
     if(i>=1){d.labels.push({p:pt(UP,-r1,r1+2,G0),t:'Gear 1, 20 teeth',k:'ft',dx:-40,dy:20});d.labels.push({p:pt(UP,CD+r2*.8,-r2*.8,G0+GT),t:'Gear 2, 30 teeth',k:'ft',dx:30,dy:-24});}
   }
-  return {name:'Gear',tag:'Ties two rotations together at the pitch circle ratio.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
+  return {name:'Gear',tag:'Couples two rotations at the pitch circle ratio.',beats,tree,rules,rulesTitle:'Selection rules',ideas,pose,
     sliders:[{id:'rot',t:'Gear 1 rotation (degrees)',min:0,max:360,step:1}],tryFrom:'turn'};})();
 
 const FEATS={coincident:CO,parallel:PA,perpendicular:PE,tangent:TA,concentric:CN,lock:LO,distance:DI,angle:AN,width:WI,screw:SC,gear:GE};

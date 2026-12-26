@@ -64,6 +64,7 @@ html:fullscreen .wrap{max-width:none}
 #ov{position:absolute;inset:0;pointer-events:none;font-size:13px;color:#1E2329;overflow:hidden}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#5E6773;font-size:14px}#load[hidden]{display:none}
 .lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.92);line-height:1.35;font-variant-numeric:tabular-nums}
+.lb .gl{position:absolute;inset:-5px;border-radius:9px;border:2.5px solid #E86100;background:rgba(255,138,31,.26);box-shadow:0 0 0 5px rgba(255,154,60,.35),0 0 16px 4px rgba(255,154,60,.55)}
 .lb.dim{color:#7B3FBF;font-weight:600;border:1px solid #E3E6EA}
 .lb.dumb{color:#1E2329;font-weight:600;border:1px solid #E3E6EA}
 .lb.bad{color:#C00000;font-weight:600;border:1.5px solid #D33A2C}
@@ -265,6 +266,14 @@ function dimPort(d,v,txt,k='dim'){const {L,AF}=bodyPts(v);d.labels.push({p:[L/2+
 function lead(d,p,t,k,c){d.labels.push({p,t,k,c});}
 function pdim(d,v,x,t,k){const z=-v.BodyAF*.43,y=-.02;d.dims.push({a:[0,y,z],b:[x,y,z],ext:[[0,y,z+.08],[x,y,z+.08]],t,k,dy:26,c:'d-pl'});lead(d,[0,y,z+.16],'Right Plane','nm');}
 function ring(d,v,x,R){const r=Math.sqrt(Math.max(0,R*R-x*x));if(r>0)for(const s of [1,-1])d.rings.push({x:s*x,r});}
+/* selection highlight (Marty, Dec 26): the cursor rests on a dimension or plane, the item glows orange, then the click selects it.
+   Every click on a target named d-... gets it, and so does a click on Plane1 in the tree (x is the plane's offset). hot: how long the
+   cursor rests, in step time. glow: strength now, 0 to 1 */
+const HOV=.95;
+const hot=(d,a)=>a[2]!=='move'&&(a[1].c.startsWith('d-')||a[1].x!=null)?HOV/d.dur:0;
+const glow=(d,a)=>{const h=hot(d,a);return h?seg(d.u,a[0]-h,a[0]-h*.75)*(1-seg(d.u,a[0]+.1/d.dur,a[0]+.5/d.dur)):0;};
+const glowOf=(d,c)=>c&&!RM?Math.max(0,...d.act.filter(a=>a[1].c===c).map(a=>glow(d,a))):0;
+const glTag=q=>q>.02?`<span class="gl" style="opacity:${q.toFixed(2)}"></span>`:'';
 /* a Modify box that pops up beside a dimension on the model */
 const pop=(d,c,html)=>{d.pop={c,html};};
 const T={};
@@ -376,8 +385,8 @@ T.sigma={name:'The Σ check',tag:'Linked once is not linked',
  ideas:['The Σ is the only sign that a dimension is linked. The number on screen looks the same either way.','A missed link stays hidden until the next size change, often after the part is in an assembly or on a drawing.','The Features section of the Equations manager lists every linked dimension. A dimension missing from it is not linked.'],
  beats:[['intro','Linked once is not linked',3.5,'A dimension that shows the right number can still be disconnected from its variable. The Σ tells them apart.'],
   ['three','Three ways to type it',12,'Type each entry into the Modify box and accept it. Only <code>="BodyLength"</code>, with both the equals sign and the quotation marks, comes back with a Σ.'],
-  ['good','Linked: Σ shows',4,'Double-click the linked length. The Modify box shows Σ 2.310.'],
-  ['bad','Not linked: no Σ',4,'Double-click a length entered without the equals sign and quotation marks. It reads 2.310 with no Σ. It looks correct.'],
+  ['good','Linked: Σ shows',5.4,'Double-click the linked length. The Modify box shows Σ 2.310.',1.4],
+  ['bad','Not linked: no Σ',5.4,'Double-click a length entered without the equals sign and quotation marks. It reads 2.310 with no Σ. It looks correct.',1.4],
   ['grow','Change Nominal to 1',7,'At 1 inch the body grows across flats to 1.841, but the unlinked length stays at 2.310. The ports now cut into the ball cavity.'],
   ['check','Check every link',5,'Read the Features section. <b>D1@Boss-Extrude1</b> is missing, so it was never linked.'],
   ['reflect','Your turn',4,'In your last part with global variables, how would you prove that every dimension is linked before you hand it in?']],
@@ -405,24 +414,24 @@ T.modify={name:'Planes and mates',tag:'Some fields only take a variable through 
   {ok:1,t:'In the Modify box type <code>=</code>, pick the variable, and confirm the Σ.'},
   {t:'Leave a plane or mate at a typed value inside a part family. It is the dimension most likely to be missed.'}],
  ideas:['A plane offset is a dimension like any other. It just hides inside the plane until you click the plane.','Clicking a feature in the tree shows its dimensions on the model. Double-clicking one opens the Modify box, which always accepts a Σ link.','Mates in an assembly work the same way, and an assembly has its own Equations manager.'],
- beats:[['intro','Plane1 places the ports',4,'Each port is sketched on <b>Plane1</b>, offset from the Right Plane to the end of the body, then cut inward.'],
+ beats:[['intro','Plane1 places the ports',5.4,'Each port is sketched on <b>Plane1</b>, offset from the Right Plane to the end of the body, then cut inward.',1.2],
   ['nofld','The Offset field takes no variable',5,'In the Plane1 PropertyManager, typing <code>=</code> in the Offset field brings up no Global Variables list.'],
   ['any','Enter any value, then close',5,'Type any value, here 1.000, and click OK to close the PropertyManager.'],
-  ['show','Click the plane',4,'Click <b>Plane1</b> in the design tree. Its offset shows on the model as a dimension.'],
-  ['dbl','Double-click the dimension',8,'Double-click the 1.000 on the model. In the Modify box type <code>="BodyLength"/2</code> and accept. The Σ shows and the plane moves to the end of the body.'],
+  ['show','Click the plane',5.4,'Click <b>Plane1</b> in the design tree. Its offset shows on the model as a dimension.',1.4],
+  ['dbl','Double-click the dimension',9.6,'Double-click the 1.000 on the model. In the Modify box type <code>="BodyLength"/2</code> and accept. The Σ shows and the plane moves to the end of the body.',1.6],
   ['skip','If you skip it',7,'Change Nominal to 1. The body grows to 2.893, but an unlinked Plane1 stays at 1.155. Each port ends short of the face, so the ends are closed.'],
   ['fixed','Linked: the plane follows',5,'With Plane1 linked, it moves to 1.447 and the ports open at both ends.'],
-  ['mate','Mates work the same way',10,'In the assembly, double-click the handle Angle mate and type <code>="HandleAngle"</code>. Then change HandleAngle from 0 to 90 and the valve closes.'],
+  ['mate','Mates work the same way',11.8,'In the assembly, double-click the handle Angle mate and type <code>="HandleAngle"</code>. Then change HandleAngle from 0 to 90 and the valve closes.',1.8],
   ['reflect','Your turn',4,'Which planes or mates in your current assembly hold typed values that should follow a variable?']],
  pose(id,u,d){const v3=V('3/4'),v1=V('1');const pl=(v,x,ok=true)=>{d.planes.push({x,AF:v.BodyAF*1.15,ok});};const sec=k=>{d.parts.push({k});d.sec=1;};
   const PMP=(val,o={})=>pm('Plane1','<p class="cap" style="margin:5px 6px">Right Plane</p>'+fld('Offset',val,Object.assign({c:'off'},o))+(o.extra||''),{icon:'reference_geometry__plane',group:'First Reference'});
-  if(id==='intro'){sec('3/4.sec');d.size='3/4';d.act.push([.3,{c:'t-Plane1'},'click']);d.panel=TREE(u>=.3?'Plane1':'');
+  if(id==='intro'){sec('3/4.sec');d.size='3/4';d.act.push([.3,{c:'t-Plane1',x:v3.BodyLength/2},'click']);d.panel=TREE(u>=.3?'Plane1':'');
    if(u>=.3){pl(v3,v3.BodyLength/2);lead(d,[v3.BodyLength/2,0,v3.BodyAF*.78],'Plane1','pl');}return;}
   if(id==='nofld'){sec('3/4.sec');d.size='3/4';pl(v3,v3.BodyLength/2);d.act.push([.2,{c:'off'},'click']);
    d.panel=PMP(u<.2?'1.155in':u<.35?E(ty('=',u,.28,.3)):'=',{act:u>=.2,caret:u>=.2,chip:u>=.4?['no','no list']:null});return;}
   if(id==='any'){sec('3/4.sec');d.size='3/4';d.act.push([.1,{c:'off'},'click'],[.6,{c:'pm-ok'},'click']);const x=u<.4?v3.BodyLength/2:1;pl(v3,x);
    if(u<.62)d.panel=PMP(u<.12?'=':E(ty('1.000',u,.14,.32))+(u>=.32?'in':''),{act:1,caret:u<.6});else d.panel=TREE('');return;}
-  if(id==='show'){sec('3/4.sec');d.size='3/4';pl(v3,1);d.act.push([.25,{c:'t-Plane1'},'click']);if(u>=.27)pdim(d,v3,1,'1.000','dumb');d.panel=TREE(u>=.25?'Plane1':'');return;}
+  if(id==='show'){sec('3/4.sec');d.size='3/4';pl(v3,1);d.act.push([.25,{c:'t-Plane1',x:1},'click']);if(u>=.27)pdim(d,v3,1,'1.000','dumb');d.panel=TREE(u>=.25?'Plane1':'');return;}
   if(id==='dbl'){const x=lerp(1,v3.BodyLength/2,ease(seg(u,.56,.82)));sec('3/4.sec');d.size='3/4';pl(v3,x);const late=u>=.54;
    pdim(d,v3,x,late?S+f3(x):'1.000',late?'dim':'dumb');d.act.push([.1,{c:'d-pl'},'dbl'],[.5,{c:'mod-ok'},'click']);
    if(u>=.1&&u<.52){d.sel='d-pl';pop(d,'d-pl',modify('D1@Plane1',u<.16?'1.000in':E(ty('="BodyLength"/2',u,.16,.42)),{c:'mod',act:1,caret:u>=.16}));}
@@ -454,7 +463,7 @@ T.iif={name:'Equations that protect the model',tag:'IIF, min and max keep every 
   ['problem','The problem at 1/2 inch',6,'The 1 inch thread needs 0.70 of depth. With 0.70 fixed for every size, the 1/2 inch body is too short: each port cuts into the ball cavity, and the ball has nothing to seal against.'],
   ['minfix','Fix it with min',9,'Retype <code>ThreadDepth</code> with <code>min</code> so each port stops 0.12 short of the ball. At 1/2 inch it becomes 0.426 and at 3/4 it becomes 0.563. At 1 inch it stays 0.700.'],
   ['sup','Switch a feature off by size',10,'Add <code>"LockTab" = IIF ( "Nominal" &lt; 0.6 , "suppressed" , "unsuppressed" )</code>, then change Nominal to 0.5. The LockTab ear disappears.'],
-  ['reflect','Your turn',4,'What would break first if someone set Nominal to 2? Which equation would you add to catch it?']],
+  ['reflect','Your turn',4,'What would fail first if someone set Nominal to 2? Which equation would you add to catch it?']],
  pose(id,u,d){const v3=V('3/4'),vh=V('1/2'),vb=M.extra.nomin_vars;
   const nomPanel=(q,ts,hl,extra)=>{ts.forEach(t=>d.act.push([t,{c:'e-Nominal'},'click']));const j=ts.findIndex(t=>u>=t&&u<t+.04);
     const txt=j>=0?ty(NOMTXT[q.keys[j+1]],u,ts[j]+.01,ts[j]+.03):NOMTXT[q.size];return eqWin({v:q.v,alt:{Nominal:txt},car:j>=0?['Nominal']:[],hl});};
@@ -484,7 +493,7 @@ T.names={name:'Every dimension is a variable',tag:'Pro tip: you already have the
  ideas:['Nothing has to be set up in advance. Every dimension you have ever made is already a variable you can reference.','Right-click <b>Annotations</b> in the tree and choose <b>Show Feature Dimensions</b> to see every dimension at once. <b>View &gt; Hide/Show &gt; Dimension Names</b> labels them.','Global variables are best for inputs you plan for. Direct references are best for relationships you discover while building.'],
  beats:[['intro','The biggest pro tip in SOLIDWORKS',4,'You do not have to create a global variable to reference a dimension. Every dimension already is one.'],
   ['names','Every number has a name',7,'Right-click <b>Annotations</b> and show the feature dimensions, then turn on dimension names. Each name is the dimension number and the feature or sketch that owns it.'],
-  ['find','Find the name',5,'Click a dimension. The Primary Value box in the Dimension PropertyManager shows its full name and value.'],
+  ['find','Find the name',6.2,'Click a dimension. The Primary Value box in the Dimension PropertyManager shows its full name and value.',1.2],
   ['ref','Reference it directly',9,'Start an equation for Plane1, click the length dimension on the model to insert its name, and finish with <code>/ 2</code>. No global variable is needed.'],
   ['rename','Rename for clarity',7,'Click the name in the Primary Value box and type <code>Length</code>. The dimension becomes <code>Length@Boss-Extrude1</code>, and the equation follows.'],
   ['reflect','Your turn',4,'Pick one dimension in your current part that should depend on another. What are the two names, and what is the equation?']],
@@ -514,7 +523,7 @@ T.configure={name:'Configure Feature',tag:'Build first, wire it up after',
  ideas:['This is the best route for a novice. You focus on geometry while you build, and on the family afterward.','Every value is visible in one table, so a missed dimension shows up as a blank or a wrong number in a row you can read.','Delete a feature and its column leaves the table. Equations instead turn red and wait for you to delete them.'],
  beats:[['intro','A different route',4,'Here is the same valve family with no equations. Every size is a row in a configuration table.'],
   ['menu','Right-click, Configure Feature',5,'Right-click Boss-Extrude1 in the design tree and choose <b>Configure Feature</b>.'],
-  ['table','Add the dimensions you need',8,'The table opens with this feature\'s dimensions. Click each dimension on the model you want to add, and type one row per size.'],
+  ['table','Add the dimensions you need',12,'The table opens with this feature\'s dimensions. Click each dimension on the model you want to add, and type one row per size.'],
   ['sup','Suppress by row',5,'Add a suppression column for LockTab and check it for the 1/2 inch row. The ear disappears from that size.'],
   ['cycle','Switch configurations',8,'Double-click each configuration to activate it. The whole valve changes, and the table shows every value that changed.'],
   ['delete','Delete a feature',7,'Right-click Cut-Extrude2 and delete it. Its equation turns red in the Equations manager, while its column simply leaves the configuration table.'],
@@ -524,8 +533,8 @@ T.configure={name:'Configure Feature',tag:'Build first, wire it up after',
   if(id==='menu'){asm(d,'3/4',0,{noInt:1});d.act.push([.15,{c:'t-Boss-Extrude1'},'right'],[.55,{c:'m-Configure Feature'},'click']);
    d.panel=(u>=.17&&u<.6?menu(['Edit Feature','Edit Sketch','Suppress','-','Configure Feature','Rename tree item'],u>=.5?'Configure Feature':'','Boss-Extrude1','t-Boss-Extrude1'):'')+(u>=.6?cfgTable(1,{cols:2,add:1}):'')+TREE(u>=.15?'Boss-Extrude1':'');return;}
   if(id==='table'){asm(d,'3/4',0,{noInt:1});dimBore(d,v3,'Ø0.525','dumb');dimPort(d,v3,'0.563','dumb');
-   d.act.push([.15,{c:'addcol'},'click'],[.25,{c:'d-bore'},'click'],[.5,{c:'addcol'},'click'],[.6,{c:'d-port'},'click']);
-   d.panel=cfgTable(1,{cols:u<.27?2:u<.62?3:4,add:1});return;}
+   d.act.push([.1,{c:'addcol'},'click'],[.31,{c:'d-bore'},'click'],[.5,{c:'addcol'},'click'],[.71,{c:'d-port'},'click']);
+   d.panel=cfgTable(1,{cols:u<.32?2:u<.72?3:4,add:1});return;}
   if(id==='sup'){const on=u>=.3;const v=tw(V('1/2'),Object.assign({},V('1/2'),{LockTab:'unsuppressed'}),1-ease(seg(u,.32,.5)));v.lockK=1-ease(seg(u,.32,.5));asm(d,'1/2',0,{noInt:1,v});d.frameSize='3/4';
    d.act.push([.28,{c:'cb-1/2'},'click']);d.panel=cfgTable(0,{sup:1,supOn:[on,false,false]});return;}
   if(id==='cycle'){const ts=[.3,.63],q=nomSeq(u,SZ,ts);asm(d,q.size,0,{noInt:1,v:q.v});d.frameSize='1';
@@ -642,6 +651,9 @@ function buildModel(v,int){const lk=v.lockK??(v.LockTab==='suppressed'?0:1);
     grp.add(rot);grp.userData.rot=rot;}
   mcache.set(key,grp);return grp;}
 
+const GLOW=[[0xFF9A3C,10,.38,8],[0xE86100,3.2,1,9]].map(([c,w,o,z])=>({m:new LineMaterial({color:c,linewidth:w*R.getPixelRatio(),transparent:true,opacity:o,depthTest:false,depthWrite:false}),o,z}));
+lineMats.push(...GLOW.map(g=>g.m));
+function glowLines(pts,q){if(q>.02)for(const g of GLOW){g.m.opacity=g.o*q;const l=segObj(pts,g.m);l.renderOrder=g.z;dyn.add(l);}}
 function segObj(pts,mat){const g=new LineSegmentsGeometry().setPositions(pts.flat());return new LineSegments2(g,mat);}
 function frameBox(size,withInt,rot=0){const v=V(size),L=v.BodyLength,AF=v.BodyAF,hl=v.HandleLength+.4;const x1=withInt?Math.max(L/2,hl*Math.cos(rot*D2R)):L/2;const y1=withInt?Math.max(AF/2,hl*Math.sin(rot*D2R)):AF/2;const zb=AF/2+v.BossHeight+(withInt?.5+.35*v.PipeOD:.4);
   return new THREE.Box3(new THREE.Vector3(-L/2-.2,-AF/2-.55,-AF/2-.1),new THREE.Vector3(x1+.2,y1+.2,zb));}
@@ -667,7 +679,9 @@ function render(d){
     const g=new THREE.PlaneGeometry(2*y,2*h);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));m.rotation.y=Math.PI/2;m.position.x=pl.x;dyn.add(m);
     dyn.add(segObj([[pl.x,-y,-h],[pl.x,y,-h],[pl.x,y,-h],[pl.x,y,h],[pl.x,y,h],[pl.x,-y,h],[pl.x,-y,h],[pl.x,-y,-h]],pl.ok?PURP:RED));}
   for(const dm of d.dims){const mat=dm.k==='bad'?RED:dm.k==='nm'||dm.k==='dumb'?EDGE:PURP;const pts=[dm.a,dm.b];for(const e of dm.ext||[]){}
-    const ext=[];(dm.ext||[]).forEach((e,i)=>{const end=i?dm.b:dm.a;ext.push(e,end);});dyn.add(segObj([...pts,...ext],mat));}
+    const ext=[];(dm.ext||[]).forEach((e,i)=>{const end=i?dm.b:dm.a;ext.push(e,end);});dyn.add(segObj([...pts,...ext],mat));glowLines([...pts,...ext],glowOf(d,dm.c));}
+  for(const a of d.act)if(a[1].x!=null&&!RM){const q=glow(d,a),h=V('3/4').BodyAF*.575,x=a[1].x;if(q>.02){const C=[[x,-h,-h],[x,h,-h],[x,h,h],[x,-h,h]];glowLines(C.flatMap((c,i)=>[c,C[(i+1)%4]]),q);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2*h,2*h),new THREE.MeshBasicMaterial({color:0xFF8A1F,transparent:true,opacity:.42*q,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));m.rotation.y=Math.PI/2;m.position.x=x;m.renderOrder=7;dyn.add(m);}}
   for(const rg of d.rings){const P=[];const N=32;for(let i=0;i<N;i++){const a0=Math.PI*i/N,a1=Math.PI*(i+1)/N;P.push([rg.x,rg.r*Math.sin(a0)-.005,rg.r*Math.cos(a0)],[rg.x,rg.r*Math.sin(a1)-.005,rg.r*Math.cos(a1)]);}dyn.add(segObj(P,RED));}
   if(d.arc){const P=[];for(let i=0;i<24;i++){const a0=d.arc.a*i/24*D2R,a1=d.arc.a*(i+1)/24*D2R;P.push([d.arc.r*Math.cos(a0),d.arc.r*Math.sin(a0),d.arc.z],[d.arc.r*Math.cos(a1),d.arc.r*Math.sin(a1),d.arc.z]);}if(P.length)dyn.add(segObj(P,PURP));
     dyn.add(segObj([[0,0,d.arc.z],[d.arc.r+.3,0,d.arc.z]],GRAY));}
@@ -682,8 +696,8 @@ function render(d){
   R.render(scene,cam);
   let h='';
   if(d.size)h+=`<div class="sizetag">Nominal <b>${d.size}</b> NPT${d.sec?' · section':''}</div>`.replace(' · ',', ');
-  for(const dm of d.dims){const m=[(dm.a[0]+dm.b[0])/2,(dm.a[1]+dm.b[1])/2,(dm.a[2]+dm.b[2])/2];const [x,yy]=proj(m);h+=`<div class="lb ${dm.k} ${dm.c&&dm.c===d.sel?'sel':''}" data-c="${dm.c||''}" style="left:${x+(dm.dx||0)}px;top:${yy+(dm.dy||0)}px">${dm.t}</div>`;}
-  for(const lb of d.labels){const [x,yy]=proj(lb.p);h+=`<div class="lb ${lb.k} ${lb.c&&lb.c===d.sel?'sel':''}" data-c="${lb.c||''}" style="left:${x}px;top:${yy}px">${lb.t}</div>`;}
+  for(const dm of d.dims){const m=[(dm.a[0]+dm.b[0])/2,(dm.a[1]+dm.b[1])/2,(dm.a[2]+dm.b[2])/2];const [x,yy]=proj(m);h+=`<div class="lb ${dm.k} ${dm.c&&dm.c===d.sel?'sel':''}" data-c="${dm.c||''}" style="left:${x+(dm.dx||0)}px;top:${yy+(dm.dy||0)}px">${dm.t}${glTag(glowOf(d,dm.c))}</div>`;}
+  for(const lb of d.labels){const [x,yy]=proj(lb.p);h+=`<div class="lb ${lb.k} ${lb.c&&lb.c===d.sel?'sel':''}" data-c="${lb.c||''}" style="left:${x}px;top:${yy}px">${lb.t}${glTag(glowOf(d,lb.c))}</div>`;}
   for(const mk of d.marks){let x,yy;if(mk.abs){x=mk.abs[0]*VW;yy=mk.abs[1]*VH;}else[x,yy]=proj(mk.p);h+=`<div class="mk" style="left:${x+(mk.dx||0)}px;top:${yy+(mk.dy||0)}px">${mk.n}</div>`;}
   if(d.intro)h+=`<div class="intro" style="opacity:${d.intro.op}"><b>${d.intro.t}</b><span>${d.intro.s}</span></div>`;
   ov.innerHTML=h;
@@ -706,11 +720,11 @@ function drawCursor(d){const c=$('cur');const A=(d.act||[]).slice().sort((a,b)=>
     const k=key+':'+i;if(p)posCache.set(k,p);else p=posCache.get(k)||null;return p;});
   for(let i=1;i<pos.length;i++)if(!pos[i])pos[i]=pos[i-1];for(let i=pos.length-2;i>=0;i--)if(!pos[i])pos[i]=pos[i+1];
   if(!pos[0]){c.hidden=true;return;}
-  const start=[pos[0][0]+80,pos[0][1]+70],mvT=g=>Math.min(.09,Math.max(.02,g*.6));let i=-1;while(i+1<A.length&&u>=A[i+1][0])i++;let p;
-  if(i<0){const mv=mvT(A[0][0]),k=ease(seg(u,A[0][0]-mv,A[0][0]));p=[lerp(start[0],pos[0][0],k),lerp(start[1],pos[0][1],k)];}
-  else if(i<A.length-1){const mv=mvT(A[i+1][0]-A[i][0]),k=ease(seg(u,A[i+1][0]-mv,A[i+1][0]));p=[lerp(pos[i][0],pos[i+1][0],k),lerp(pos[i][1],pos[i+1][1],k)];}
+  const start=[pos[0][0]+80,pos[0][1]+70],mvT=g=>Math.min(.09,Math.max(.02,g*.6)),arr=A.map(a=>a[0]-hot(d,a));let i=-1;while(i+1<A.length&&u>=A[i+1][0])i++;let p;
+  if(i<0){const mv=hot(d,A[0])?.7/d.dur:mvT(A[0][0]),k=ease(seg(u,arr[0]-mv,arr[0]));p=[lerp(start[0],pos[0][0],k),lerp(start[1],pos[0][1],k)];}
+  else if(i<A.length-1){const mv=mvT(arr[i+1]-A[i][0]),k=ease(seg(u,arr[i+1]-mv,arr[i+1]));p=[lerp(pos[i][0],pos[i+1][0],k),lerp(pos[i][1],pos[i+1][1],k)];}
   else p=pos[i];
-  let fx='';if(i>=0){const a=A[i],dt=(u-a[0])*T[cur].beats[bi][2];if(a[2]!=='move'&&dt<.9){const n=a[2]==='dbl'?2:1;
+  let fx='';if(i>=0){const a=A[i],dt=(u-a[0])*d.dur;if(a[2]!=='move'&&dt<.9){const n=a[2]==='dbl'?2:1;
     for(let j=0;j<n;j++){const q=cl((dt-j*.18)/.45);if(q>0&&q<1)fx+=`<span class="rg" style="width:${10+28*q}px;height:${10+28*q}px;opacity:${1-q}"></span>`;}
     if(a[2]!=='click')fx+=`<span class="bdg">${a[2]==='dbl'?'Double-click':'Right-click'}</span>`;}}
   c.hidden=false;c.style.transform=`translate(${p[0]}px,${p[1]}px)`;
@@ -725,7 +739,7 @@ function syncUI(){const F=T[cur],B=F.beats[bi];
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
   [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*cl(t/B[2]))+'%');
   const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;$('play').setAttribute('aria-label',playing?'Pause':atEnd?'Replay':'Play');}
-function draw(){const F=T[cur],B=F.beats[bi],u=RM?1:cl(t/B[2]);const d={parts:[],dims:[],labels:[],marks:[],planes:[],rings:[],act:[],panel:'',u};
+function draw(){const F=T[cur],B=F.beats[bi],pre=B[4]||0,dur=B[2]-pre,u=RM?1:pre?Math.min(1,(t-pre)/dur):cl(t/B[2]);const d={dur,parts:[],dims:[],labels:[],marks:[],planes:[],rings:[],act:[],panel:'',u};
   if(man){const k=SZ[man.size],tv=V(k);if(!man.v)man.v=tw(tv,tv,1);if(man.a==null)man.a=man.ang;const f=RM?1:.14;let moving=false;
     for(const x in tv)if(typeof tv[x]==='number'){const dv=tv[x]-man.v[x];if(Math.abs(dv)>1e-4){man.v[x]+=dv*f;moving=true;}else man.v[x]=tv[x];}
     const lt=tv.LockTab==='suppressed'?0:1;man.v.lockK+=(lt-man.v.lockK)*f;if(Math.abs(lt-man.v.lockK)>1e-3)moving=true;else man.v.lockK=lt;
@@ -734,7 +748,7 @@ function draw(){const F=T[cur],B=F.beats[bi],u=RM?1:cl(t/B[2]);const d={parts:[]
   else F.pose(B[0],u,d);
   {const fm=[];let mn=null;d.panel=d.panel.replace(/<!--FM-->([\s\S]*?)<!--\/FM-->/g,(m,x)=>{fm.push(x);return '';}).replace(/<!--MENU (\S+)-->([\s\S]*?)<!--\/MENU-->/g,(m,a,x)=>{mn={at:a,html:x};return '';});
    d.fm=fm.length?fm[fm.length-1]:TREE('',{size:d.size||'3/4',lockSup:d.size==='1/2'}).replace(/<!--\/?FM-->/g,'');d.menu=mn;}
-  if(bi===0&&!man){const k=RM?0:ease(seg(u,.75,1));d.intro={t:F.name,s:F.tag,op:(RM?1:ease(seg(u,0,.2)))*(1-k)};}
+  if(bi===0&&!man){const k=RM?0:ease(seg(u,.75,1));d.intro={t:F.name,s:F.tag,op:(RM?1:ease(seg(t/B[2],0,.2)))*(1-k)};}
   render(d);syncUI();$('load').hidden=true;if(d.model){lastV=d.model.v;lastA=d.model.ang||0;}
   if(!man){const v=d.size?SZ.indexOf(d.size):1;$('s_size').value=v<0?1:v;$('o_size').textContent=SZ[v<0?1:v]+' NPT';const a=d.model&&d.model.ang||0;$('s_ang').value=a;$('o_ang').textContent=a.toFixed(0)+'°';}}
 function go(i){const n=T[cur].beats.length;bi=cl(i,0,n-1);t=RM?T[cur].beats[bi][2]:0;playing=!RM;man=null;dirty=true;}
@@ -760,7 +774,8 @@ if(document.fullscreenEnabled||document.webkitFullscreenEnabled){$('fs').hidden=
   const fsSync=()=>{const on=!!fsEl();$('fsl').textContent=on?'Exit full screen':'Full screen';$('fs').setAttribute('aria-label',on?'Exit full screen':'Full screen');dirty=true;};
   document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);}
 new ResizeObserver(()=>{dirty=true;}).observe($('gfx'));
-window.__vx={go,setTab,get state(){return {cur,bi,n:T[cur].beats.length}},pause(){playing=false;auto=false;$('auto').checked=false;},seek(u){t=T[cur].beats[bi][2]*u;dirty=true;}};
+window.__vx={tabs:TABS.map(x=>x[0]),picks(){return TABS.flatMap(([n])=>T[n].beats.flatMap((b,i)=>{const pre=b[4]||0,dur=b[2]-pre,mk=u=>({parts:[],dims:[],labels:[],marks:[],planes:[],rings:[],act:[],panel:'',u,dur});const seen={};for(let k=0;k<=60;k++){const d=mk(k/60);T[n].pose(b[0],k/60,d);for(const a of d.act)if(a[2]!=='move')seen[a[0]+a[1].c]=[a,!!hot(d,a)];}
+  let last=-pre;return Object.values(seen).sort((x,y)=>x[0][0]-y[0][0]).map(([a,h])=>{const g=(a[0]*dur-last).toFixed(2);last=a[0]*dur;return [n,i,(a[0]*dur+pre)/b[2],a[1].c,h,+g];});}));},go,setTab,get state(){return {cur,bi,n:T[cur].beats.length}},pause(){playing=false;auto=false;$('auto').checked=false;},seek(u){t=T[cur].beats[bi][2]*u;dirty=true;}};
 const h0=location.hash.slice(1);cur=T[h0]?h0:'globals';buildTab();go(0);requestAnimationFrame(tick);
 }
 </script>

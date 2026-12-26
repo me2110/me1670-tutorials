@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Why parametric CAD</title>
-<meta name="claude:search" content="An animated, step-through explainer for students new to CAD. A customer orders a quadcopter, then changes it to a hexacopter. In traditional CAD every solid and the drawing are made again. In parametric CAD one number changes and the model and drawing update. A third tab explains why the course teaches parametric modeling. Sliders change the drone live.">
+<meta name="claude:search" content="An animated, step-through explainer for students new to CAD. A customer orders a quadcopter, then changes it to a hexacopter. In traditional CAD every solid body and the drawing are created again. In parametric CAD one parameter is edited, and the model, dimensions and bill of materials update. A third tab explains why the course teaches parametric modeling, and a table converts customer language to engineering requirements. Sliders edit the drone live.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
 <style>
@@ -101,9 +101,13 @@ html:fullscreen .wrap{max-width:none}
 .try label{display:block;font-size:13.5px;color:var(--ink2);margin:8px 0 2px}
 .try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .try input{width:100%;accent-color:#7B3FBF;height:28px;margin:0}
+.lang{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:8px}.lang p{margin:0 0 8px;font-size:14.5px;color:#4A525D;max-width:96ch}
+.lang table{width:100%;border-collapse:collapse;font-size:14.5px}.lang th{text-align:left;font-weight:600;font-size:13.5px;color:var(--ink2);padding:6px 16px 6px 0;border-bottom:1px solid #CDD2D9}
+.lang td{padding:8px 16px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top;width:40%}.lang td+td{width:60%;font-weight:550}.lang td:first-child{color:#4A525D}.lang td:first-child::before{content:"\201C"}.lang td:first-child::after{content:"\201D"}
+.req span{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #4A525D;color:#D9C4F2;font-weight:600;font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--ink2);margin:6px 0 0}
 @media (max-width:820px){.body{grid-template-columns:minmax(0,1fr);height:auto!important;min-height:0}
- .view{height:auto;overflow:visible}.cvb{position:relative;inset:auto;height:340px;overflow:hidden}
+ .cards{gap:8px!important}.req{font-size:14px;padding:8px 12px;line-height:1.35}.req span{margin-top:5px;padding-top:5px}.view{height:auto;overflow:visible}.cvb{position:relative;inset:auto;height:340px;overflow:hidden}
  .params{position:static;width:auto;margin:0 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.params h2{grid-column:1/-1}
  .side{border-left:0;border-top:1px solid var(--rule);height:min(112vw,520px)}.below{grid-template-columns:minmax(0,1fr)}.hint{min-height:6.4em}}
 @media (max-width:640px){.wrap{padding:8px}.strip .lbl,.sw{display:none}.step{flex-basis:90px}.strip .primary{width:100%;justify-content:center}.seg{flex-wrap:nowrap}.seg button{padding:6px 9px;font-size:13px}.hint{font-size:15px}.brief p{font-size:21px}.msg{font-size:15px}.tally{left:10px;gap:12px}.tally b{font-size:24px}.card p{font-size:16px}}
@@ -132,8 +136,17 @@ html:fullscreen .wrap{max-width:none}
   <div class="below">
     <section><h2 id="h_a"></h2><ul id="l_a"></ul></section>
     <section><h2 id="h_b"></h2><ul id="l_b"></ul></section>
-    <section class="try" id="try" hidden><h2>Try it</h2><div id="sl"></div>
-      <p class="note">Change any number. The model and the drawing follow. Replay to hand control back to the animation.</p></section>
+    <section class="lang"><h2>From customer language to engineering requirements</h2>
+      <p>Customers describe what they want in everyday words. An engineer converts each statement into a requirement that names the feature, the quantity and the unit, so it can be modeled and verified.</p>
+      <table><thead><tr><th scope="col">The customer says</th><th scope="col">The engineer specifies</th></tr></thead><tbody>
+      <tr><td data-voice="customer">Can you design us a quadcopter?</td><td>Number of arms: 4, equally spaced at 90°</td></tr>
+      <tr><td data-voice="customer">Something with 10 inch props.</td><td>Propeller diameter: 254 mm</td></tr>
+      <tr><td data-voice="customer">The props can't hit each other.</td><td>Tip clearance between adjacent propellers: 25 mm</td></tr>
+      <tr><td data-voice="customer">Don't let the battery scrape the ground.</td><td>Leg height: 90 mm, for 52 mm of ground clearance below the battery</td></tr>
+      <tr><td data-voice="customer">We need a 3D model and some drawings.</td><td>Deliverables: one solid model and one dimensioned assembly drawing with a bill of materials (BOM)</td></tr>
+      </tbody></table></section>
+    <section class="try" id="try" hidden><h2>Edit the design parameters</h2><div id="sl"></div>
+      <p class="note">Edit any design parameter. The model, dimensions and BOM update. Select Replay to return to the animation.</p></section>
   </div>
 </main>
 
@@ -143,7 +156,7 @@ import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const $=id=>document.getElementById(id);
 const D2R=Math.PI/180,TAU=Math.PI*2;
@@ -158,28 +171,68 @@ const armA=(N,k)=>Math.PI/2+Math.PI/N+k*TAU/N;
 function spec(N,D=254,gap=25,H=90,L){return {N,D,gap,H,L:L??armL(N,D,gap),Rh:40+5*N,arms:Array.from({length:N},(_,k)=>({a:armA(N,k),s:1}))};}
 function morph(A,B,e){if(e<=0)return A;if(e>=1)return B;const o={N:e<.5?A.N:B.N,arms:[]};for(const k of ['D','gap','H','L','Rh'])o[k]=mix(A[k],B[k],e);
   const n=Math.max(A.N,B.N),g=(S,k)=>k<S.N?{a:S.arms[k].a,s:1}:{a:S.arms[S.N-1].a,s:0};
-  for(let k=0;k<n;k++){const p=g(A,k),q=g(B,k);o.arms.push({a:mix(p.a,q.a,e),s:mix(p.s,q.s,e)});}return o;}
+  for(let k=0;k<n;k++){const p=g(A,k),q=g(B,k);o.arms.push({a:mix(p.a,q.a,e),s:mix(p.s,q.s,e)});}o.sc=mix(sheetSc(A),sheetSc(B),e);return o;}
 const reach=s=>s.L+s.D/2;
 const QUAD=spec(4),HEX=spec(6);
 const TYPES=['arm','mount','motor','leg','prop'],CORE=['batt','hub','cover'];
 const solidCount=N=>CORE.length+TYPES.length*N;
-const COL={batt:0x5E6773,hub:0xCBD3DC,cover:0xDDE3EA,arm:0xCBD3DC,mount:0xB9C3CE,motor:0x5E6773,leg:0xB9C3CE,prop:0x9CC3F5};
-const NEWC=new THREE.Color(0x0E9F8E);
+/* new geometry is blue while it is being added, the course color for added material (Marty, Dec 22) */
+const NEWC=new THREE.Color(0x1F6FD6),WHITE=new THREE.Color(0xffffff);
 
-/* ---------- part geometry, unit size where a parameter scales it ---------- */
-const cyl=(r,y0,y1)=>{const g=new THREE.CylinderGeometry(r,r,y1-y0,48);g.translate(0,(y0+y1)/2,0);return g;};
+/* ---------- part geometry, unit size where a parameter scales it ----------
+   Each part is {g mesh, h the same mesh with averaged normals for the outline, e hard edges}. */
+const TMP=new THREE.Color();
+function tint(g,f){const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i+=3){const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,r=(Math.hypot(p.getX(i),p.getZ(i))+Math.hypot(p.getX(i+1),p.getZ(i+1))+Math.hypot(p.getX(i+2),p.getZ(i+2)))/3;TMP.setHex(typeof f==='function'?f(y,r):f);for(let k=0;k<3;k++)TMP.toArray(c,(i+k)*3);}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;}
+/* outward faces, creased shading and an outline copy */
+function solid(g0,col,e,crease=.6){let g=g0.index?g0.toNonIndexed():g0;const p=g.attributes.position,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let v=0;
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);v+=a.dot(b.cross(c));}
+  if(v<0)for(let i=0;i<p.count;i+=3){b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);p.setXYZ(i+1,c.x,c.y,c.z);p.setXYZ(i+2,b.x,b.y,b.z);}
+  const raw=new THREE.BufferGeometry();raw.setAttribute('position',p.clone());const h=mergeVertices(raw,1e-4);h.computeVertexNormals();
+  return {g:tint(toCreasedNormals(raw,crease),col),h,e};}
 const ringP=(r,y,o,n=48)=>{for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;o.push(r*Math.cos(a),y,r*Math.sin(a),r*Math.cos(b),y,r*Math.sin(b));}};
-function cylPart(list){const E=[],L=[];for(const [r,a,b] of list){ringP(r,a,E);ringP(r,b,E);L.push(r,a,0,r,b,0,-r,a,0,-r,b,0);}
-  return {g:mergeGeometries(list.map(c=>cyl(...c))),e:E,l:L};}
-function boxPart(x0,x1,y0,y1,z0,z1){const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return {g,e:[...new THREE.EdgesGeometry(g).attributes.position.array]};}
-const bladeHalf=[[.035,.028],[.09,.026],[.16,.046],[.26,.05],[.38,.04],[.47,.026],[.497,.01],[.497,-.004],[.46,-.018],[.3,-.022],[.12,-.02],[.06,-.03],[.035,-.028]];
-/* every propeller turns clockwise seen from above (Marty, Dec 17): the curved edge leads, on the -y side of the +x blade */
-const bladePts=(()=>{const a=bladeHalf.map(([x,y])=>[x,-y]).reverse();return [...a,...a.map(([x,y])=>[-x,-y])];})();
-function propPart(){const g=new THREE.ExtrudeGeometry(new THREE.Shape(bladePts.map(p=>new THREE.Vector2(...p))),{depth:1,bevelEnabled:false});g.rotateX(-Math.PI/2);return {g,e:[...new THREE.EdgesGeometry(g,25).attributes.position.array]};}
-/* y positions are measured from the arm's underside, at the top of the legs */
-const DEF={batt:boxPart(-46,46,-38,-6,-20,20),hub:cylPart([[1,-6,18]]),cover:cylPart([[.75,18,38],[.22,38,45]]),arm:boxPart(0,1,0,12,-11,11),
-  mount:cylPart([[20,-4,15]]),motor:cylPart([[15,15,46],[4,46,56]]),leg:cylPart([[5,0,1]]),prop:propPart()};
-for(const k in DEF){const d=DEF[k];d.eg=new LineSegmentsGeometry().setPositions(d.e);if(d.l)d.lg=new LineSegmentsGeometry().setPositions(d.l);}
+/* revolve a closed half profile [radius, height, 1 = hard edge] about the vertical axis */
+function revolve(P,col){const e=[];for(const [r,y,k] of P)if(k)ringP(r,y,e);return solid(new THREE.LatheGeometry(P.map(([r,y])=>new THREE.Vector2(r,y)),48),col,e);}
+function boxPart(x0,x1,y0,y1,z0,z1,col){const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return solid(g,col,[...new THREE.EdgesGeometry(g).attributes.position.array]);}
+const arcP=(r0,y0,r1,y1,n=8)=>Array.from({length:n-1},(_,i)=>{const t=(i+1)/n*Math.PI/2;return [r1+(r0-r1)*Math.cos(t),y0+(y1-y0)*Math.sin(t)];});
+
+/* ---------- the propeller: a loft through airfoil sections, 254 x 114 mm (10 x 4.5 in) proportions ----------
+   Unit diameter. The +x blade runs along x and moves toward +z, so this is the clockwise propeller seen from above. The leading edge is on the +z side and is the higher edge, so the blade pushes air down. */
+/* adjacent propellers counter-rotate (Marty, Dec 23): odd arms carry the mirrored, counterclockwise propeller */
+const hand=k=>k%2?-1:1;
+const PITCH=.45,curve=(T,x)=>{let i=0;while(i<T.length-2&&x>T[i+1][0])i++;const [x0,y0]=T[i],[x1,y1]=T[i+1],h=x1-x0,t=cl((x-x0)/h),m=k=>k<=0||k>=T.length-1?0:(T[k+1][1]-T[k-1][1])/(T[k+1][0]-T[k-1][0]),t2=t*t,t3=t2*t;
+  return (2*t3-3*t2+1)*y0+(t3-2*t2+t)*h*m(i)+(-2*t3+3*t2)*y1+(t3-t2)*h*m(i+1);};
+const CHORD=[[.022,.05],[.05,.05],[.09,.07],[.15,.1],[.21,.106],[.3,.094],[.38,.077],[.45,.058],[.48,.043],[.495,.024],[.5,.005]];
+const THICK=[[.022,.5],[.05,.42],[.1,.2],[.2,.13],[.35,.1],[.5,.08]];
+const sect=(r,m=14)=>{const c=curve(CHORD,r),tk=curve(THICK,r),b=Math.min(28*D2R,Math.atan(PITCH/(TAU*r))),z0=-.03*Math.pow(r/.5,2.5)*.6,P=[];
+  const naca=q=>5*tk*(.2969*Math.sqrt(q)-.126*q-.3516*q*q+.2843*q**3-.1036*q**4),cam=q=>.05*4*q*(1-q)*seg(r,.05,.14);
+  for(let i=0;i<2*m;i++){const up=i<=m,q=(1-Math.cos((up?i:2*m-i)/m*Math.PI))/2,A=(.42-q)*c,n=(cam(q)+(up?1:-1)*naca(q))*c;P.push([r,A*Math.sin(b)+n*Math.cos(b),z0+A*Math.cos(b)-n*Math.sin(b)]);}return P;};
+const RST=[.022,.035,.05,.065,.08,.1,.12,.145,.17,.2,.23,.26,.29,.32,.35,.38,.41,.435,.455,.47,.48,.488,.494,.498,.5];
+const SECT=RST.map(r=>sect(r)),spin2=([x,y,z])=>[-x,y,-z];
+const HUBR=.034,HUBH=.0165;
+function propPart(){const T=[],q=(a,b,c)=>T.push(...a,...b,...c),n=SECT[0].length;
+  for(const f of [p=>p,spin2]){for(let i=0;i<SECT.length-1;i++)for(let j=0;j<n;j++){const a=f(SECT[i][j]),b=f(SECT[i+1][j]),c=f(SECT[i+1][(j+1)%n]),d=f(SECT[i][(j+1)%n]);q(a,b,c);q(a,c,d);}
+    for(const [S,w] of [[SECT[0],1],[SECT.at(-1),0]])for(let j=1;j<n-1;j++){const a=f(S[0]),b=f(S[j]),c=f(S[j+1]);w?q(a,b,c):q(a,c,b);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T),3));const blade=solid(g,0x8FB8EA,[],1.1);
+  const hub=revolve([[0,-HUBH],[HUBR,-HUBH,1],[HUBR,HUBH-.004],[HUBR-.004,HUBH,1],[0,HUBH]],0x6E9BD6);
+  /* trailing edge, the one hard edge on the blade */
+  const e=[...hub.e],m=n/2;for(const f of [p=>p,spin2])for(let i=2;i<SECT.length-1;i++)e.push(...f(SECT[i][m]),...f(SECT[i+1][m]));
+  const nc=x=>{x.deleteAttribute('uv');return x;};return {g:mergeGeometries([nc(blade.g),nc(hub.g)]),h:mergeGeometries([nc(blade.h),nc(hub.h)]),e};}
+/* the loft profiles, shown when the drone comes apart */
+const PROF=(()=>{const o=[];for(const r of [.07,.14,.23,.32,.41,.475]){const S=sect(r);S.forEach((p,j)=>o.push(...p,...S[(j+1)%S.length]));}return new LineSegmentsGeometry().setPositions(o);})();
+/* blade planform for the drawing, seen from above: leading edge out, trailing edge back, then the other blade */
+const bladePts=(()=>{const A=[],B=[];SECT.slice(1).forEach(S=>{const z=S.map(p=>p[2]);A.push([S[0][0],Math.max(...z)]);B.unshift([S[0][0],Math.min(...z)]);});const a=[...A,...B];return [...a,...a.map(([x,z])=>[-x,-z])];})();
+/* blade side view for the drawing: [r, lowest, highest] */
+const bladeSide=SECT.map(S=>[S[0][0],Math.min(...S.map(p=>p[1])),Math.max(...S.map(p=>p[1]))]);
+
+/* y positions are measured from the arm's underside, at the top of the legs. The propeller sits at PY, the nut tops out at 56 */
+const PY=48,STEEL=0xC6D0DB,LIGHT=0xD3DBE4,DARK=0x515B68;
+const DOME=[[.76,18,1],[.76,23],...arcP(.76,23,.24,38),[.24,38,1],[.24,43],[.2,45,1]];
+const DEF={batt:boxPart(-46,46,-38,-6,-20,20,(y)=>DARK),hub:revolve([[0,-6],[.97,-6,1],[1,-4],[1,15],[.96,18,1],[0,18]],STEEL),
+  cover:revolve([[0,18],...DOME,[0,45]],(y)=>y>38?DARK:LIGHT),arm:boxPart(0,1,0,12,-11,11,STEEL),
+  mount:revolve([[0,0],[18.5,0,1],[20,1.5],[20,13.5],[18.5,15,1],[0,15]],0xB2BDC9),
+  motor:revolve([[0,15],[13.5,15,1],[13.5,18.5,1],[11,18.5],[11,22.5],[15,22.5,1],[15,36],[12.5,39.5,1],[3.2,39.5],[3.2,52,1],[6.5,52,1],[6.5,54.5],[5,56,1],[0,56]],(y,r)=>y>18.4&&y<22.6&&r<13?0xC08A4E:y>39.6?0x8A95A3:y>22&&y<40?0x5A6573:0x3C4551),
+  leg:revolve([[0,0],[6.2,0,1],[7,.02],[7,.1,1],[4.6,.13,1],[4.6,1],[0,1]],(y)=>y<.12?0x3C4551:0xB2BDC9),prop:propPart()};
+for(const k in DEF){const d=DEF[k];d.eg=new LineSegmentsGeometry().setPositions(d.e);}
 const RING=(dash=>{const o=[];for(let i=0;i<120;i++){if(dash&&i%3===2)continue;const a=i/120*TAU,b=(i+1)/120*TAU;o.push(Math.cos(a),0,Math.sin(a),Math.cos(b),0,Math.sin(b));}return new LineSegmentsGeometry().setPositions(o);})(1);
 const GRID=(()=>{const o=[];for(let i=-5;i<=5;i++){o.push(i*100,0,-500,i*100,0,500,-500,0,i*100,500,0,i*100);}return new LineSegmentsGeometry().setPositions(o);})();
 const CROSS=new LineSegmentsGeometry().setPositions([-16,0,0,16,0,0,0,0,-16,0,0,16]);
@@ -187,26 +240,32 @@ const CROSS=new LineSegmentsGeometry().setPositions([-16,0,0,16,0,0,0,0,-16,0,0,
 /* ---------- renderer ---------- */
 const cv=$('cv'),ov=$('ov');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setClearColor(0xffffff,1);
-const scene=new THREE.Scene();scene.add(new THREE.AmbientLight(0xffffff,1.5));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.35,1,.6);scene.add(dl);
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x8894A4,1.55));const dl=new THREE.DirectionalLight(0xffffff,2.0);scene.add(dl,dl.target);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);dl.shadow.bias=-.0006;dl.shadow.normalBias=1.2;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.ShadowMaterial({color:0x1E2329,opacity:.13}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.5;floor.receiveShadow=true;scene.add(floor);
+/* outline: the back faces of each part grown a fixed number of pixels, so every silhouette reads as one heavier line */
+const OUT={px:{value:1.5},res:{value:new THREE.Vector2(1,1)}};
+const outM=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:OUT,vertexShader:'uniform float px;uniform vec2 res;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec2 n=(projectionMatrix*vec4(normalMatrix*normal,0.)).xy*res;p.xy+=normalize(n+1e-6)*px*2./res*p.w;gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.0130,.0168,.0222,1.);\n#include <colorspace_fragment>\n}'});
 const world=new THREE.Group();scene.add(world);const cam=new THREE.OrthographicCamera();
 const pools={},mats=new Set();
 const mkL=(g,w=1.3)=>{const m=new LineMaterial({color:0x1E2329,linewidth:w,transparent:true});mats.add(m);return new LineSegments2(g,m);};
 function take(t,make){const p=pools[t]||(pools[t]={a:[],i:0});if(p.i>=p.a.length)p.a.push(make());const o=p.a[p.i++];world.add(o);return o;}
-function mkPart(t){const D=DEF[t],n=new THREE.Group();const m=new THREE.Mesh(D.g,new THREE.MeshLambertMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:THREE.DoubleSide}));
-  const e=mkL(D.eg);n.add(m,e);n.userData={m,e};if(D.lg){const l=mkL(D.lg);n.add(l);n.userData.l=l;}return n;}
-function part(t,x,y,z,ry,sx,sy,sz,st,yaw){if(st.op<=.01)return;const n=take(t,()=>mkPart(t)),{m,e,l}=n.userData;
-  n.position.set(x,y+(st.dy||0),z);n.rotation.y=ry;n.scale.set(Math.max(sx,.001),sy,Math.max(sz,.001));
-  m.material.color.setHex(COL[t]).lerp(NEWC,st.hl||0);m.material.transparent=st.op<.99;m.material.opacity=st.op;m.material.depthWrite=st.op>.6;
-  e.material.opacity=st.op;if(l){l.rotation.y=yaw-ry;l.material.opacity=st.op;}}
+function mkPart(t){const D=DEF[t],n=new THREE.Group();const m=new THREE.Mesh(D.g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.08,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  const e=mkL(D.eg,1);if(t==='prop')e.material.side=THREE.DoubleSide;const o=new THREE.Mesh(D.h,outM);n.add(m,e,o);n.userData={m,e,o};return n;}
+function part(t,x,y,z,ry,sx,sy,sz,st){if(st.op<=.01)return;const n=take(t,()=>mkPart(t)),{m,e,o}=n.userData,hl=st.hl||0,full=st.op>.97;
+  n.position.set(x,y+(st.dy||0),z);n.rotation.y=ry;n.scale.set(Math.max(sx,.001),sy,(sz<0?-1:1)*Math.max(Math.abs(sz),.001));
+  m.material.color.copy(WHITE).lerp(NEWC,hl*.75);m.material.emissive.copy(NEWC).multiplyScalar(hl*.35);if(m.material.transparent===full){m.material.transparent=!full;m.material.needsUpdate=true;}m.material.opacity=st.op;m.material.depthWrite=st.op>.6;
+  m.castShadow=st.op>.6;m.receiveShadow=full;o.visible=full;e.material.opacity=st.op;}
 const FULL={op:1};
 /* one drone. o: {sp, x, z, st(type,k) -> {op,dy,hl}, spin, ex explode of arm 0} */
-function drone(o,yaw){const s=o.sp,X=o.x||0,Z=o.z||0,st=o.st||(()=>FULL),H=s.H;
-  part('batt',X,H,Z,0,1,1,1,st('batt',0),yaw);part('hub',X,H,Z,0,s.Rh,1,s.Rh,st('hub',0),yaw);part('cover',X,H,Z,0,s.Rh,1,s.Rh,st('cover',0),yaw);
+function drone(o){const s=o.sp,X=o.x||0,Z=o.z||0,st=o.st||(()=>FULL),H=s.H;
+  part('batt',X,H,Z,0,1,1,1,st('batt',0));part('hub',X,H,Z,0,s.Rh,1,s.Rh,st('hub',0));part('cover',X,H,Z,0,s.Rh,1,s.Rh,st('cover',0));
   s.arms.forEach((A,k)=>{if(A.s<.02)return;const c=Math.cos(A.a),n=-Math.sin(A.a),L=s.L,q=A.s,x=X+L*c,z=Z+L*n,r0=s.Rh*.8;
     const ex=(t)=>(k===0&&o.ex)?o.ex[t]||0:0;
-    const P=(t,px,py,pz,ry,sx,sy,sz)=>{const b=st(t,k);part(t,px,py+ex(t),pz,ry,sx,sy,sz,{...b,op:b.op*Math.min(1,q*1.5)},yaw);};
-    P('arm',X+r0*c,H,Z+r0*n,A.a,L-r0,1,1);P('mount',x,H,z,0,q,1,q);P('motor',x,H,z,0,q,1,q);P('leg',x,0,z,0,q,H-4,q);
-    P('prop',x,H+52,z,A.a+.9-(o.spin||0),s.D*q,3.5,s.D*q);});}
+    const P=(t,px,py,pz,ry,sx,sy,sz)=>{const b=st(t,k);part(t,px,py+ex(t),pz,ry,sx,sy,sz,{...b,op:b.op*Math.min(1,q*1.5)});};
+    P('arm',X+r0*c,H,Z+r0*n,A.a,L-r0,1,1);P('mount',x,H,z,0,q,1,q);P('motor',x,H,z,0,q,1,q);P('leg',x,0,z,0,q,H,q);
+    const hd=hand(k),ry=A.a+hd*(.9-(o.spin||0)),D=s.D*q;P('prop',x,H+PY,z,ry,D,D,hd*D);
+    if(k===0&&o.prof>.01){const f=take('prof',()=>mkL(PROF,2.6));f.position.set(x,H+PY+ex('prop'),z);f.rotation.y=ry;f.scale.set(D,D,D);f.material.color.setHex(0x7B3FBF);f.material.opacity=o.prof;f.material.depthTest=false;f.renderOrder=5;}});}
 function flat(t,g,x,y,z,s,c,w,op){if(op<=.01)return;const o=take(t,()=>mkL(g,w));o.position.set(x,y,z);o.scale.set(s,1,s);o.material.color.setHex(c);o.material.linewidth=w;o.material.opacity=op;}
 let VP={w:1,h:1};
 function proj(p){const v=new THREE.Vector3(...p).project(cam);return [(v.x+1)/2*VP.w,(1-v.y)/2*VP.h];}
@@ -214,78 +273,120 @@ function proj(p){const v=new THREE.Vector3(...p).project(cam);return [(v.x+1)/2*
 /* ================= THE DRAWING SHEET (SVG) ================= */
 const IK='#1E2329',G2='#5E6773',PU='#7B3FBF',RD='#C00000',BD='#1F5FBF';
 const f1=v=>Math.abs(v-Math.round(v))<.05?String(Math.round(v)):v.toFixed(1),n2=v=>v.toFixed(2);
-const SH={w:500,h:560,cx:250,cy:182,fy:446};
+const SH={w:500,h:596,cx:250,cy:182,fy:432};
+/* the sheet stands for a page 216 mm wide, so a scale of 1:n is U / n drawing units per mm */
+const U=500/216,sheetDen=s=>Math.max(6,Math.ceil(reach(s)*U/150-1e-9)),sheetSc=s=>s.sc??U/sheetDen(s);
 const tx=(x,y,t,o={})=>`<text x="${n2(x)}" y="${n2(y)}" font-size="${o.fs||12}" fill="${o.c||IK}" text-anchor="${o.a||'start'}" font-weight="${o.w||450}" ${o.bg===0?'':'style="paint-order:stroke;stroke:#fff;stroke-width:4px"'}>${t}</text>`;
 const ln=(x1,y1,x2,y2,c=IK,w=1,x='')=>`<path d="M${n2(x1)} ${n2(y1)}L${n2(x2)} ${n2(y2)}" stroke="${c}" stroke-width="${w}" fill="none" ${x}/>`;
 const arr=(x,y,a,c)=>{const p=(r,t)=>n2(x+r*Math.cos(t))+' '+n2(y+r*Math.sin(t));return `<path d="M${n2(x)} ${n2(y)}L${p(9,a+Math.PI+.17)}L${p(9,a+Math.PI-.17)}Z" fill="${c}"/>`;};
 const poly=(P,fill='#fff',w=1.2)=>`<path d="M${P.map(p=>n2(p[0])+' '+n2(p[1])).join('L')}Z" fill="${fill}" stroke="${IK}" stroke-width="${w}" stroke-linejoin="round"/>`;
-/* items of the sheet, in the order a person would make them. hot colors the values that just changed */
-function sheetItems(s,hot){const it=[],c=hot?PU:BD,N=s.N,sc=Math.min(150/406,150/reach(s)),{cx,cy,fy}=SH,tw=hot?700:500,A=s.arms.filter(a=>a.s>.02);
-  const add=(x,y,g)=>it.push({x,y,g});
+/* convex outline of a set of points */
+function hull(P){P=[...P].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=Q=>{const r=[];for(const p of Q){while(r.length>1&&c(r.at(-2),r.at(-1),p)<=0)r.pop();r.push(p);}r.pop();return r;};return [...h(P),...h([...P].reverse())];}
+/* isometric view for orientation, no dimensions. cx, cy center, r the radius it may fill */
+function isoItems(s,cx,cy,r){const k=r/reach(s),c=Math.SQRT1_2,P=(x,y,z)=>[cx+(x-z)*c*k,cy+((x+z)*c*.57735-(y-60)*.8165)*k],I=[],nn=20;
+  const disc=(x,y,z,q)=>Array.from({length:nn},(_,i)=>P(x+q*Math.cos(i/nn*TAU),y,z+q*Math.sin(i/nn*TAU)));
+  const cy3=(x,z,q,y0,y1,f)=>poly(hull([...disc(x,y0,z,q),...disc(x,y1,z,q)]),f,.7)+poly(disc(x,y1,z,q),'#F1F4F8',.6);
+  I.push([-60,poly(hull([[-46,-20],[46,-20],[46,20],[-46,20]].flatMap(([x,z])=>[P(x,s.H-38,z),P(x,s.H-6,z)])),'#C3CCD6',.7)]);
+  I.push([0,cy3(0,0,s.Rh,s.H-6,s.H+18,'#D7DEE6')+cy3(0,0,s.Rh*.7,s.H+18,s.H+34,'#D7DEE6')]);
+  s.arms.forEach((a,k0)=>{if(a.s<.05)return;const hd=hand(k0),C=Math.cos(a.a),S=-Math.sin(a.a),x=s.L*C,z=s.L*S,q=[[s.Rh*.8,11],[s.L,11],[s.L,-11],[s.Rh*.8,-11]].map(([u,v])=>[u*C-v*S,u*S+v*C]);
+    const d=x+z;I.push([d/2,poly(hull(q.flatMap(([u,v])=>[P(u,s.H,v),P(u,s.H+12,v)])),'#D7DEE6',.7)+poly(q.map(([u,v])=>P(u,s.H+12,v)),'#F1F4F8',.6)]);
+    const t=a.a+hd*.9,ct=Math.cos(t),st=Math.sin(t);
+    I.push([d,cy3(x,z,5,0,s.H,'#C3CCD6')+cy3(x,z,20,s.H,s.H+15,'#D7DEE6')+cy3(x,z,15,s.H+15,s.H+40,'#9AA6B4')+poly(bladePts.map(([u,w])=>[u,hd*w]).map(([u,v])=>P(x+(u*ct+v*st)*s.D,s.H+PY,z+(-u*st+v*ct)*s.D)),'#CFE0F6',.7)]);});
+  return I.sort((a,b)=>a[0]-b[0]).map(i=>i[1]).join('');}
+/* items of the sheet, in the order a person would make them. u is drawn under everything (the heavy outline).
+   hot colors the values that just changed */
+const itemCache=new WeakMap();
+function sheetItems(s,hot){const key=hot?'h':'n',m=itemCache.get(s)||{};if(!m[key]){m[key]=makeItems(s,hot);itemCache.set(s,m);}return m[key];}
+function makeItems(s,hot){const it=[],c=hot?PU:BD,N=s.N,sc=sheetSc(s),{cx,cy,fy}=SH,tw=hot?700:500,A=s.arms.filter(a=>a.s>.02);
+  const add=(x,y,g,u='')=>it.push({x,y,g,u});
   const pos=a=>[Math.cos(a.a)*s.L,-Math.sin(a.a)*s.L];
-  const circ=(x,y,r,fill='#fff',w=1.2,ex='')=>`<circle cx="${n2(cx+x*sc)}" cy="${n2(cy+y*sc)}" r="${n2(r*sc)}" fill="${fill}" stroke="${IK}" stroke-width="${w}" ${ex}/>`;
+  /* visible lines 1.1, outline against the background about 1.5 times that, everything else thin */
+  const VW=1.1,OW=2.3,heavy=g=>g.replace(/stroke-width="[\d.]+"/g,`stroke-width="${OW}"`);
+  const vis=(x,y,g)=>add(x,y,g,heavy(g));
+  const circ=(x,y,r,fill='#fff',w=VW)=>`<circle cx="${n2(cx+x*sc)}" cy="${n2(cy+y*sc)}" r="${n2(r*sc)}" fill="${fill}" stroke="${IK}" stroke-width="${w}"/>`;
+  const thin=(x,y,r)=>`<circle cx="${n2(cx+x*sc)}" cy="${n2(cy+y*sc)}" r="${n2(r*sc)}" fill="none" stroke="${G2}" stroke-width=".8" stroke-dasharray="12 3 3 3 3 3"/>`;
+  const CL='stroke-dasharray="12 3 3 3"',cl2=(x1,y1,x2,y2)=>ln(x1,y1,x2,y2,G2,.8,CL);
+  const cmark=(x,y,r)=>ln(x-r,y,x-4,y,G2,.8)+ln(x+4,y,x+r,y,G2,.8)+ln(x-2,y,x+2,y,G2,.8)+ln(x,y-r,x,y-4,G2,.8)+ln(x,y+4,x,y+r,G2,.8)+ln(x,y-2,x,y+2,G2,.8);
   const rot=(P,a,x,y)=>P.map(([u,v])=>[cx+(x+u*Math.cos(a)+v*Math.sin(a))*sc,cy+(y-u*Math.sin(a)+v*Math.cos(a))*sc]);
   /* top view */
-  for(const a of A){const [x,y]=pos(a);add(cx+x*sc/2,cy+y*sc/2,poly(rot([[0,-11],[s.L,-11],[s.L,11],[0,11]],a.a,0,0)));}
-  add(cx,cy,circ(0,0,s.Rh)+circ(0,0,s.Rh*.75,'#fff',1)+circ(0,0,s.Rh*.22,'#fff',1));
-  for(const a of A){const [x,y]=pos(a);add(cx+x*sc,cy+y*sc,circ(x,y,20)+circ(x,y,15,'#fff',.8));}
-  A.forEach((a,k)=>{const [x,y]=pos(a);add(cx+x*sc,cy+y*sc,poly(rot(bladePts.map(p=>[p[0]*s.D,-p[1]*s.D]),a.a+.9,x,y),'#fff',1)+circ(x,y,s.D/2,'none',.9,`stroke-dasharray="10 3 2 3"`));});
+  for(const a of A){const [x,y]=pos(a);vis(cx+x*sc/2,cy+y*sc/2,poly(rot([[0,-11],[s.L,-11],[s.L,11],[0,11]],a.a,0,0),'#fff',VW));}
+  vis(cx,cy,circ(0,0,s.Rh)+circ(0,0,s.Rh*.76)+circ(0,0,s.Rh*.24));
+  for(const a of A){const [x,y]=pos(a);vis(cx+x*sc,cy+y*sc,circ(x,y,20)+circ(x,y,15));}
+  A.forEach((a,k)=>{const [x,y]=pos(a),hd=hand(k);const X=cx+x*sc,Y=cy+y*sc;vis(X,Y,poly(rot(bladePts.map(p=>[p[0]*s.D,hd*p[1]*s.D]),a.a+hd*.9,x,y),'#fff',VW)+circ(x,y,s.D*HUBR));it.at(-1).g+=thin(x,y,s.D/2)+cmark(X,Y,11);});
+  add(cx,cy,cmark(cx,cy,s.Rh*sc+7));
   /* front view, painted back to front */
-  const F=[],fx=x=>cx+x*sc,fyy=y=>fy-y*sc,rc=(x0,x1,y0,y1)=>poly([[fx(x0),fyy(y0)],[fx(x1),fyy(y0)],[fx(x1),fyy(y1)],[fx(x0),fyy(y1)]],'#fff',1);
-  const H=s.H;F.push([0,rc(-46,46,H-38,H-6)]);F.push([1,rc(-s.Rh,s.Rh,H-6,H+18)+rc(-s.Rh*.75,s.Rh*.75,H+18,H+38)+rc(-s.Rh*.22,s.Rh*.22,H+38,H+45)]);
+  const F=[],fx=x=>cx+x*sc,fyy=y=>fy-y*sc,rc=(x0,x1,y0,y1)=>poly([[fx(x0),fyy(y0)],[fx(x1),fyy(y0)],[fx(x1),fyy(y1)],[fx(x0),fyy(y1)]],'#fff',.9);
+  const H=s.H,dome=DOME.map(([r,y])=>[fx(r*s.Rh),fyy(H+y)]);
+  F.push([0,rc(-46,46,H-38,H-6)]);F.push([1,rc(-s.Rh,s.Rh,H-6,H+18)+poly([...dome,...dome.map(([x,y])=>[2*cx-x,y]).reverse()],'#fff',.9)+ln(fx(-.24*s.Rh),fyy(H+38),fx(.24*s.Rh),fyy(H+38),IK,.9)]);
   for(const a of A){const C=Math.cos(a.a),S=-Math.sin(a.a),x=s.L*C,z=s.L*S,r0=s.Rh*.8;
     const q=[[r0,11],[s.L,11],[s.L,-11],[r0,-11]].map(([u,v])=>[u*C-v*S,u*S+v*C]);let g='';
     for(let i=0;i<4;i++){const p=q[i],r=q[(i+1)%4];const mx=(p[0]+r[0])/2-(r0+s.L)/2*C,mz=(p[1]+r[1])/2-(r0+s.L)/2*S,nx=r[1]-p[1],nz=-(r[0]-p[0]);const nn=(nx*mx+nz*mz>0?1:-1)*nz;if(nn>1e-3)g+=rc(p[0],r[0],H,H+12);}
     F.push([z/2,g]);
-    const w=s.D/2*Math.abs(Math.cos(a.a+.9));F.push([z,rc(x-5,x+5,0,H-4)+rc(x-20,x+20,H-4,H+15)+rc(x-15,x+15,H+15,H+46)+rc(x-4,x+4,H+46,H+52)+rc(x-w,x+w,H+52,H+56)]);}
-  F.sort((a,b)=>a[0]-b[0]);for(const [,g] of F)add(cx,fyy(H),g);
+    const k=Math.cos(a.a+hand(A.indexOf(a))*.9),B=[...bladeSide.map(b=>[b[0],b[2]]),...[...bladeSide].reverse().map(b=>[b[0],b[1]])],bl=f=>poly(B.map(([r,y])=>[fx(x+f*r*s.D*k),fyy(H+PY+y*s.D)]),'#fff',.8);
+    F.push([z,rc(x-4.6,x+4.6,8,H)+rc(x-7,x+7,0,8)+rc(x-20,x+20,H,H+15)+rc(x-15,x+15,H+15,H+39.5)+rc(x-3.2,x+3.2,H+39.5,H+52)+bl(1)+bl(-1)+rc(x-HUBR*s.D,x+HUBR*s.D,H+PY-HUBH*s.D,H+PY+HUBH*s.D)+rc(x-5,x+5,Math.max(H+52,H+PY+HUBH*s.D),H+56)]);}
+  F.sort((a,b)=>a[0]-b[0]);for(const [,g] of F)vis(cx,fyy(H),g);
+  /* centerlines on the hub axis and on each motor axis nearest the viewer */
+  {const seen=new Set();let g=cl2(cx,fyy(H+45)-8,cx,fyy(H-38)+8);for(const a of A){const x=fx(s.L*Math.cos(a.a)),k=Math.round(x);if(seen.has(k)||Math.abs(x-cx)<2)continue;seen.add(k);g+=cl2(x,fyy(H+56)-7,x,fy+6);}add(cx,fyy(H),g);}
+  /* isometric view for orientation */
+  const iso=isoItems(s,70,66,53);add(70,66,iso,heavy(iso).replaceAll(`stroke-width="${OW}"`,'stroke-width="1.7"'));
   /* dimensions */
   const RR=reach(s)*sc,a0=A[0].a,a1=a0-TAU/N,ar=RR+12,pt=(r,a)=>[cx+r*Math.cos(a),cy-r*Math.sin(a)];
-  {const p=pt(ar,a0),q=pt(ar,a1),e0=pt(ar+5,a0),e1=pt(ar+5,a1),b0=pt(s.L*sc+8,a0),b1=pt(s.L*sc+8,a1);
-   add(cx,cy-ar,ln(...b0,...e0,c,.8,'stroke-dasharray="12 3 3 3"')+ln(...b1,...e1,c,.8,'stroke-dasharray="12 3 3 3"')+`<path d="M${n2(p[0])} ${n2(p[1])}A${n2(ar)} ${n2(ar)} 0 0 1 ${n2(q[0])} ${n2(q[1])}" fill="none" stroke="${c}" stroke-width=".9"/>`+arr(...p,Math.atan2(-Math.cos(a0),-Math.sin(a0)),c)+arr(...q,Math.atan2(Math.cos(a1),Math.sin(a1)),c)+tx(cx,cy-ar+4,`${N}X ${f1(360/N)}°`,{a:'middle',c,w:tw,fs:13}));}
-  {const P=pt(s.L*sc,A[N-1]?.a??0),q=[P[0]+s.D/2*sc*.866,P[1]-s.D/2*sc*.5],t=[q[0]+16,q[1]-14];add(...q,ln(...q,...t,c,.9)+ln(...t,t[0]+8,t[1],c,.9)+arr(...q,Math.atan2(14,-16),c)+tx(t[0]+11,t[1]+4,`Ø${f1(s.D)}`,{c,w:tw,fs:13}));}
-  {const y0=cy+s.L*sc,y1=cy+RR+13;add(cx,y0,`<circle cx="${cx}" cy="${cy}" r="${n2(s.L*sc)}" fill="none" stroke="${c}" stroke-width=".8" stroke-dasharray="12 3 3 3"/>`+ln(cx,y0,cx+22,y1-4,c,.9)+arr(cx,y0,Math.atan2(y0-y1+4,-22),c)+tx(cx+26,y1,`Ø${f1(2*s.L)} motor circle`,{c,w:tw,fs:13}));}
-  const hd=(x0,x1,ye,y,t)=>ln(x0,ye,x0,y+(y>ye?4:-4),c,.8)+ln(x1,ye,x1,y+(y>ye?4:-4),c,.8)+ln(x0,y,x1,y,c,.9)+arr(x0,y,Math.PI,c)+arr(x1,y,0,c)+tx((x0+x1)/2,y+4,t,{a:'middle',c,w:tw,fs:13});
-  const vd=(y0,y1,xe,x,t)=>ln(xe,y0,x+(x>xe?4:-4),y0,c,.8)+ln(xe,y1,x+(x>xe?4:-4),y1,c,.8)+ln(x,y0,x,y1,c,.9)+arr(x,y0,Math.PI/2,c)+arr(x,y1,-Math.PI/2,c)+tx(x+(x>xe?7:-7),(y0+y1)/2+4,t,{a:x>xe?'start':'end',c,w:tw,fs:13});
-  const mx=Math.max(...A.map(a=>Math.abs(Math.cos(a.a)*s.L)))+20,xl=mx*sc,ww=mx-20+s.D/2*1;
-  add(cx,fy+20,hd(cx-xl,cx+xl,fy+3,fy+18,f1(2*mx)));
-  add(cx-xl,fy-30,vd(fy,fyy(H),cx-xl-3,cx-ww*sc-18,f1(H)));
-  add(cx+xl,fy-30,vd(fy,fyy(H+56),cx+xl+3,cx+ww*sc+18,f1(H+56)));
-  /* parts list and title block */
-  const rows=[['Item','Qty'],['Hub',1],['Arm',N],['Motor',N],['Propeller',N],['Leg',N]],bx=12,by=478,rh=11.6;
-  rows.forEach((r,i)=>add(bx+60,by+i*rh+9,(i?'':`<rect x="${bx}" y="${by}" width="150" height="${n2(rh*6)}" fill="#fff" stroke="${IK}" stroke-width="1"/><path d="M${bx+112} ${by}v${n2(rh*6)}" stroke="${IK}" stroke-width=".7"/>`)+(i?ln(bx,by+i*rh,bx+150,by+i*rh,G2,.5):'')+tx(bx+6,by+i*rh+9.4,r[0],{fs:10,bg:0,w:i?450:650})+tx(bx+131,by+i*rh+9.4,r[1],{fs:10,bg:0,a:'middle',c:i>1?c===PU?PU:IK:IK,w:i>1&&hot?700:i?450:650})));
-  const nx=176;add(nx+150,by+30,`<rect x="${nx}" y="${by}" width="312" height="${n2(rh*6)}" fill="#fff" stroke="${IK}" stroke-width="1"/><path d="M${nx} ${by+44}h312M${nx+104} ${by+44}v${n2(rh*6-44)}M${nx+208} ${by+44}v${n2(rh*6-44)}" stroke="${IK}" stroke-width=".7" fill="none"/>`
-    +tx(nx+12,by+30,NAMES[N],{fs:22,w:700,bg:0,c:hot?PU:IK})+tx(nx+12,by+60,'Units mm',{fs:11,bg:0})+tx(nx+116,by+60,'Third angle',{fs:11,bg:0})+tx(nx+220,by+60,'Sheet 1 of 1',{fs:11,bg:0}));
+  {const p=pt(ar,a0),q=pt(ar,a1),e0=pt(ar+5,a0),e1=pt(ar+5,a1),b0=pt(s.Rh*sc+4,a0),b1=pt(s.Rh*sc+4,a1);
+   add(cx,cy-ar,ln(...b0,...e0,c,.8,CL)+ln(...b1,...e1,c,.8,CL)+`<path d="M${n2(p[0])} ${n2(p[1])}A${n2(ar)} ${n2(ar)} 0 0 1 ${n2(q[0])} ${n2(q[1])}" fill="none" stroke="${c}" stroke-width=".9"/>`+arr(...p,Math.atan2(-Math.cos(a0),-Math.sin(a0)),c)+arr(...q,Math.atan2(Math.cos(a1),Math.sin(a1)),c)+tx(cx,cy-ar+4,`${N}X ${f1(360/N)}°`,{a:'middle',c,w:tw,fs:13}));}
+  {const P=pt(s.L*sc,A[N-1]?.a??0),q=[P[0]+s.D/2*sc*.866,P[1]-s.D/2*sc*.5],t=[q[0]+19,q[1]-11];add(...q,ln(...q,...t,c,.9)+ln(...t,t[0]+8,t[1],c,.9)+arr(...q,Math.atan2(11,-19),c)+tx(t[0]+11,t[1]+4,`${N}X Ø${f1(s.D)}`,{c,w:tw,fs:13}));}
+  /* diameter leaders run radially out between two propellers. t is the direction they should be nearest, in degrees */
+  const free=t=>{let b=0,e=1e9;for(let k=0;k<N;k++){const a=90+360/N*k,d=Math.abs(((a-t)%360+540)%360-180);if(d<e-1e-6){e=d;b=a;}}return b*D2R;};
+  const lead=(r,t,txt)=>{const a=free(t),p=pt(r*sc,a),e=pt(RR+10,a),d=Math.cos(a)<-.3?-1:1;add(...e,ln(...p,...e,c,.9)+ln(...e,e[0]+9*d,e[1],c,.9)+arr(...p,Math.atan2(e[1]-p[1],e[0]-p[0])+Math.PI,c)+tx(e[0]+12*d,e[1]+4,txt,{c,w:tw,fs:13,a:d<0?'end':'start'}));};
+  add(cx,cy+s.L*sc,`<circle cx="${cx}" cy="${cy}" r="${n2(s.L*sc)}" fill="none" stroke="${c}" stroke-width=".8" ${CL}/>`);
+  lead(s.L,285,`Ø${f1(2*s.L)}`);lead(s.Rh,195,`Ø${f1(2*s.Rh)}`);
+  const hd=(x0,x1,ye,y,t)=>ln(x0,ye,x0,y+4,c,.8)+ln(x1,ye,x1,y+4,c,.8)+ln(x0,y,x1,y,c,.9)+arr(x0,y,Math.PI,c)+arr(x1,y,0,c)+tx((x0+x1)/2,y+4,t,{a:'middle',c,w:tw,fs:13});
+  const vd=(y0,y1,xe,x,t,xe1=xe)=>ln(xe,y0,x+(x>xe?4:-4),y0,c,.8)+ln(xe1,y1,x+(x>xe?4:-4),y1,c,.8)+ln(x,y0,x,y1,c,.9)+arr(x,y0,Math.PI/2,c)+arr(x,y1,-Math.PI/2,c)+tx(x+(x>xe?7:-7),(y0+y1)/2+4,t,{a:x>xe?'start':'end',c,w:tw,fs:13});
+  const mx=Math.max(...A.map(a=>Math.abs(Math.cos(a.a)*s.L))),ww=mx+s.D/2;
+  add(cx-mx*sc,fy-30,vd(fy,fyy(H),fx(-mx-7)-4,fx(-ww)-16,f1(H),fx(-mx-20)-4));
+  add(cx+mx*sc,fy-30,vd(fy,fyy(H+56),fx(mx+7)+4,fx(ww)+16,f1(H+56),fx(mx+5)+4));
+  /* overall width follows from the other diameters, so it is a reference dimension */
+  add(cx,fy+20,hd(fx(-ww),fx(ww),fyy(H+PY)+7,fy+17,`(${f1(2*ww)})`));
+  /* bill of materials and title block */
+  const rows=[['Description','Qty'],['Hub',1],['Cover',1],['Battery',1],['Arm',N],['Motor mount',N],['Motor',N],['Propeller, CW',Math.ceil(N/2)],['Propeller, CCW',Math.floor(N/2)],['Leg',N]],bx=12,by=466,rh=11.8,bh=rh*rows.length;
+  rows.forEach((r,i)=>add(bx+60,by+i*rh+9,(i?'':`<rect x="${bx}" y="${by}" width="150" height="${n2(bh)}" fill="#fff" stroke="${IK}" stroke-width="1.2"/><path d="M${bx+114} ${by}v${n2(bh)}" stroke="${IK}" stroke-width=".7"/>`)+(i?ln(bx,by+i*rh,bx+150,by+i*rh,i>1?G2:IK,i>1?.5:1):'')+tx(bx+6,by+i*rh+9.3,r[0],{fs:10,bg:0,w:i?450:650})+tx(bx+132,by+i*rh+9.3,r[1],{fs:10,bg:0,a:'middle',c:i>3&&hot?PU:IK,w:i>3&&hot?700:i?450:650})));
+  const nx=174,tw2=314,cell=(x,y,h,v,o={})=>tx(nx+x+7,by+y+13,h,{fs:9.5,bg:0,c:G2})+tx(nx+x+7,by+y+(o.dy||30),v,{fs:o.fs||13,w:o.w||550,bg:0,c:o.c||IK}),hc=hot?PU:IK;
+  add(nx+150,by+30,`<rect x="${nx}" y="${by}" width="${tw2}" height="${n2(bh)}" fill="#fff" stroke="${IK}" stroke-width="1.2"/><path d="M${nx} ${by+50}h${tw2}M${nx} ${by+84}h${tw2}M${nx+104} ${by+50}v${n2(bh-50)}M${nx+208} ${by+50}v${n2(bh-50)}" stroke="${IK}" stroke-width=".7" fill="none"/>`
+    +cell(0,0,'Title',NAMES[N]+' assembly',{fs:21,w:700,dy:37,c:hc})+cell(0,50,'Drawing no.',`1670-0${N}`,{c:hc,dy:28})+cell(104,50,'Scale',`1:${sc===U/sheetDen(s)?sheetDen(s):Math.round(U/sc)}`,{dy:28})+cell(208,50,'Sheet','1 of 1',{dy:28})
+    +cell(0,84,'Units','mm',{dy:28})+cell(104,84,'Drawn by','ME1670',{dy:28})+cell(208,84,'Projection','')
+    /* third-angle symbol: the end view sits on the side it is seen from, here the small end on the left */
+    +`<g fill="none" stroke="${IK}" stroke-width="1"><path d="M${nx+288} ${by+103}l18 -4v18l-18 -4z"/><circle cx="${nx+272}" cy="${by+108}" r="8.5"/><circle cx="${nx+272}" cy="${by+108}" r="4.6"/></g>`+ln(nx+284,by+108,nx+310,by+108,G2,.7,'stroke-dasharray="7 2 2 2"')+ln(nx+261,by+108,nx+282,by+108,G2,.7,'stroke-dasharray="7 2 2 2"')+ln(nx+272,by+97.5,nx+272,by+117.5,G2,.7,'stroke-dasharray="7 2 2 2"'));
   return it;}
 /* d: {sp, p progress 0..1, hot, scr scribble 0..1, drop 0..1, pen} */
 const SCR='M40 70C180 30 420 60 455 95C300 120 90 150 45 200C200 170 440 180 460 235C300 245 80 270 50 330C210 300 430 310 455 365C300 375 90 395 60 450C220 430 400 440 450 490';
-function sheetSVG(d){let o='',pen='';const p=d.p??1;
-  if(d.sp&&p>0){const it=sheetItems(d.sp,d.hot),n=it.length,q=p*n;it.forEach((x,i)=>{const a=cl(q-i);if(a>0)o+=a<1?`<g opacity="${n2(a)}">${x.g}</g>`:x.g;});
+function sheetSVG(d){let o='',un='',pen='';const p=d.p??1;
+  if(d.sp&&p>0){const it=sheetItems(d.sp,d.hot),n=it.length,q=p*n;it.forEach((x,i)=>{const a=cl(q-i),w=g=>a<1?`<g opacity="${n2(a)}">${g}</g>`:g;if(a>0){if(x.u)un+=w(x.u);o+=w(x.g);}});o=un+o;
     if(p<1){const k=Math.min(n-1,Math.floor(q)),a=it[Math.max(0,k-1)],b=it[k],t=ease(q-k),x=mix(a.x,b.x,t),y=mix(a.y,b.y,t);pen=`<g stroke="${PU}" stroke-width="1.8" fill="none"><path d="M${n2(x-13)} ${n2(y)}h26M${n2(x)} ${n2(y-13)}v26"/><rect x="${n2(x-4)}" y="${n2(y-4)}" width="8" height="8" fill="#fff"/></g>`;}}
-  else if(!d.blank)o=tx(250,276,d.note||'The drawing goes here',{a:'middle',fs:17,c:G2});
+  else if(!d.blank)o=tx(250,290,d.note||'No drawing yet',{a:'middle',fs:17,c:G2});
   if(d.scr>0)o+=`<path d="${SCR}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${n2(1-d.scr)}" fill="none" stroke="#D33A2C" stroke-width="9" stroke-linecap="round" opacity=".85"/>`;
   const dr=d.drop||0,T=dr>0?` style="transform-origin:50% 100%;transform:translateY(${n2(120*dr)}%) rotate(${n2(14*dr)}deg)"`:'';
-  return `<svg viewBox="0 0 500 560" role="img" aria-label="${d.sp&&p>0?NAMES[d.sp.N]+' engineering drawing':'Blank drawing sheet'}"${T}><rect x="1" y="1" width="498" height="558" fill="#fff" stroke="#CDD2D9"/><rect x="7" y="7" width="486" height="546" fill="none" stroke="${IK}" stroke-width="1.2"/>${o}${pen}</svg>`;}
+  return `<svg viewBox="0 0 500 596" role="img" aria-label="${d.sp&&p>0?NAMES[d.sp.N]+' engineering drawing':'Blank drawing sheet'}"${T}><rect x="1" y="1" width="498" height="594" fill="#fff" stroke="#CDD2D9"/><rect x="7" y="7" width="486" height="582" fill="none" stroke="${IK}" stroke-width="1.2"/>${o}${pen}</svg>`;}
 
 /* ---------- diagrams for the third tab ---------- */
 function boxT(x,y,w,h,t,on,kind){const F={req:['#1E2329','#fff'],par:['#7B3FBF','#fff'],eq:['#0B7A6E','#fff'],res:['#fff',IK]}[kind],L=t.split('\n');
   return `<g opacity="${n2(.16+.84*on)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${F[0]}" stroke="${kind==='res'?IK:F[0]}" stroke-width="1.6"/>${L.map((s,i)=>tx(x+w/2,y+h/2+5+(i-(L.length-1)/2)*17,s,{a:'middle',fs:14,c:F[1],w:550,bg:0})).join('')}</g>`;}
-function mapSVG(q){const R1=[['Lift the\npayload',8,146],['Propellers\nnever touch',177,146],['Battery clears\nthe ground',346,146]],P=[['Arms',8],['Propeller',131],['Clearance',254],['Leg height',377]],E=[['Arm angle',30,130],['Arm length',186,130]],Z=[['Model',70,160],['Drawing',270,160]];
+function mapSVG(q){const R1=[['Lift the\npayload',8,146],['Separate the\npropellers',177,146],['Elevate the\nbattery',346,146]],P=[['Number of\narms',8],['Propeller\ndiameter',131],['Tip\nclearance',254],['Leg\nheight',377]],E=[['Hub\ndiameter',8,115],['Arm\nangle',131,115],['Arm\nlength',254,115]],Z=[['Model',70,160],['Drawing',270,160]];
   const y=[54,186,318,450],L=(a,ya,b,yb,o)=>`<path d="M${a} ${ya}C${a} ${ya+34} ${b} ${yb-34} ${b} ${yb-3}" fill="none" stroke="${G2}" stroke-width="1.8" opacity="${n2(o)}"/>`;
   const px=i=>P[i][1]+57.5,o=i=>es(q,i,i+1);let s='';
   for(const [r,p] of [[0,0],[0,1],[1,2],[2,3]])s+=L(R1[r][1]+73,y[0]+52,px(p),y[1],o(1));
-  for(const [p,e] of [[0,0],[0,1],[1,1],[2,1]])s+=L(px(p),y[1]+44,E[e][1]+65,y[2],o(2));
-  for(const e of E)s+=L(e[1]+65,y[2]+44,150,y[3],o(3));s+=L(px(3),y[1]+44,222,y[3],o(3));s+=`<path d="M230 ${y[3]+24}H267" stroke="${G2}" stroke-width="1.8" opacity="${n2(o(3))}"/>`;
+  for(const [p,e] of [[0,0],[0,1],[0,2],[1,2],[2,2]])s+=L(px(p),y[1]+48,E[e][1]+57.5,y[2],o(2));
+  for(const e of E)s+=L(e[1]+57.5,y[2]+48,150,y[3],o(3));s+=`<path d="M${px(3)} ${y[1]+48}C${px(3)} 420 300 400 222 ${y[3]-3}" fill="none" stroke="${G2}" stroke-width="1.8" opacity="${n2(o(3))}"/>`;s+=`<path d="M230 ${y[3]+24}H267" stroke="${G2}" stroke-width="1.8" opacity="${n2(o(3))}"/>`;
   const cap=(t,k)=>tx(8,y[k]-13,t,{fs:13,c:G2,w:550}).replace('#fff','#EEF0F3');
-  return `<svg viewBox="0 0 500 540" role="img" aria-label="Requirements set the parameters, the parameters set the arm angle and arm length, and those set the model and the drawing">`+s+cap('What the design has to do',0)+cap('The numbers you choose',1)+cap('The numbers the model works out',2)+cap('What updates by itself',3)
-    +R1.map(r=>boxT(r[1],y[0],r[2],52,r[0],o(0),'req')).join('')+P.map(r=>boxT(r[1],y[1],115,44,r[0],o(1),'par')).join('')+E.map(r=>boxT(r[1],y[2],r[2],44,r[0],o(2),'eq')).join('')+Z.map(r=>boxT(r[1],y[3],r[2],48,r[0],o(3),'res')).join('')+'</svg>';}
-function loopSVG(q){const S=['Understand\nthe need','Choose what\nmatters','Build the\nmodel','Check it\nagainst the need','Change\na number'],cx=250,cy=270,r=175;let s='';const on=i=>{const k=((q-i)%5+5)%5;return q>=i||q>=5?(k<1?1:.38):.12;};
+  return `<svg viewBox="0 0 500 540" role="img" aria-label="Functions set the design parameters. Equations calculate hub diameter, arm angle and arm length from the parameters. The dimensions control the model, and the drawing updates from the model">`+s+cap('Functions',0)+cap('Design parameters',1)+cap('Calculated dimensions',2)+cap('Updated geometry',3)
+    +R1.map(r=>boxT(r[1],y[0],r[2],52,r[0],o(0),'req')).join('')+P.map(r=>boxT(r[1],y[1],115,48,r[0],o(1),'par')).join('')+E.map(r=>boxT(r[1],y[2],r[2],48,r[0],o(2),'eq')).join('')+Z.map(r=>boxT(r[1],y[3],r[2],48,r[0],o(3),'res')).join('')+'</svg>';}
+function loopSVG(q){const S=['Define the\nrequirements','Set the\nparameters','Model the\ngeometry','Verify against\nrequirements','Revise a\nparameter'],cx=250,cy=270,r=175;let s='';const on=i=>{const k=((q-i)%5+5)%5;return q>=i||q>=5?(k<1?1:.38):.12;};
   for(let i=0;i<5;i++){const a=(-90+72*i+25)*D2R,b=(-90+72*(i+1)-25)*D2R;const p=[cx+r*Math.cos(a),cy+r*Math.sin(a)],e=[cx+r*Math.cos(b),cy+r*Math.sin(b)];s+=`<path d="M${n2(p[0])} ${n2(p[1])}A${r} ${r} 0 0 1 ${n2(e[0])} ${n2(e[1])}" fill="none" stroke="${G2}" stroke-width="2"/>`+`<path d="M0 0L-13 5.5V-5.5Z" fill="${G2}" transform="translate(${n2(e[0])} ${n2(e[1])}) rotate(${n2(b/D2R+90)})"/>`;}
   for(let i=0;i<5;i++){const a=(-90+72*i)*D2R,x=cx+r*Math.cos(a)-66,y=cy+r*Math.sin(a)-29;s+=`<rect x="${n2(x)}" y="${n2(y)}" width="132" height="58" rx="9" fill="#EEF0F3"/>`+boxT(+n2(x),+n2(y),132,58,S[i],on(i)===.38?1:on(i),on(i)===.38?'res':i===4||i===1?'par':'req');}
-  return `<svg viewBox="0 0 500 540" role="img" aria-label="The design loop: understand the need, choose what matters, build the model, check it against the need, change a number, and repeat">${s}${tx(250,266,'The design',{a:'middle',fs:20,w:650,bg:0})}${tx(250,290,'process',{a:'middle',fs:20,w:650,bg:0})}</svg>`;}
-function shapesSVG(q){const ic=[`<ellipse cx="0" cy="-14" rx="26" ry="9"/><path d="M-26 -14v26a26 9 0 0 0 52 0v-26"/>`,`<path d="M-32 -4l10 -10h54v14l-10 10h-54zM-32 -4h54v14M22 -4l10 -10"/>`,`<ellipse cx="0" cy="-18" rx="16" ry="6"/><path d="M-16 -18v34a16 6 0 0 0 32 0v-34"/>`,`<path d="M-36 2C-28 -14 -12 -8 0 -3C12 2 28 6 36 -2C28 14 12 8 0 3C-12 -2 -28 -6 -36 2Z"/>`,`<ellipse cx="0" cy="-24" rx="6" ry="2.5"/><path d="M-6 -24v46a6 2.5 0 0 0 12 0v-46"/>`,`<circle r="24" stroke-dasharray="5 4"/><circle cy="-24" r="5"/><circle cx="21" cy="12" r="5"/><circle cx="-21" cy="12" r="5"/>`];
-  const T=[['Hub','A circle, extruded'],['Arm','A rectangle, extruded'],['Motor','A circle, extruded'],['Propeller','One blade outline, extruded'],['Leg','A circle, extruded'],['All the other arms','A pattern around the center']];
-  return `<svg viewBox="0 0 500 540" role="img" aria-label="Each part of the drone is one simple shape, and a pattern repeats the arm">`+T.map((t,i)=>{const o=es(q,i,i+1);return `<g opacity="${n2(o)}" transform="translate(0 ${n2(10+i*88+14*(1-o))})"><rect x="2" y="0" width="496" height="78" rx="11" fill="#fff" stroke="#E3E6EA"/><g transform="translate(66 39)" fill="${i===5?'none':'#DDE3EA'}" stroke="${i===5?PU:IK}" stroke-width="1.8" stroke-linejoin="round">${ic[i]}</g>${tx(132,34,t[0],{fs:18,w:650,bg:0,c:i===5?PU:IK})}${tx(132,57,t[1],{fs:15,c:'#4A525D',bg:0})}</g>`;}).join('')+'</svg>';}
+  return `<svg viewBox="0 0 500 540" role="img" aria-label="The design process as a loop: define the requirements, set the parameters, model the geometry, verify against requirements, revise a parameter, and repeat">${s}${tx(250,266,'Engineering',{a:'middle',fs:20,w:650,bg:0})}${tx(250,290,'design process',{a:'middle',fs:20,w:650,bg:0})}</svg>`;}
+function shapesSVG(q){const ic=[`<ellipse cx="0" cy="-10" rx="28" ry="9"/><path d="M-28 -10v18a28 9 0 0 0 56 0v-18"/><ellipse cx="0" cy="-10" rx="28" ry="9"/>`,`<path d="M-27 12C-27 -8 -14 -18 0 -18S27 -8 27 12"/><ellipse cx="0" cy="12" rx="27" ry="8"/><path d="M0 -26V26" stroke="${PU}" stroke-dasharray="9 3 2 3"/>`,`<path d="M-32 -4l10 -10h54v14l-10 10h-54zM-32 -4h54v14M22 -4l10 -10"/>`,`<path d="M-9 22v-6h-5v-20a14 5 0 0 1 28 0v20h-5v6z"/><path d="M-14 -4a14 5 0 0 0 28 0"/><path d="M0 -27V28" stroke="${PU}" stroke-dasharray="9 3 2 3"/>`,
+  `<path d="M-38 5C-32 -11 -18 -13 0 -9C18 -5 32 -4 39 0C30 5 12 8 -8 10C-24 12 -34 12 -38 5Z"/>`+[[-26,11,24],[-6,9,14],[14,6,7],[29,3.6,4]].map(([x,h,a])=>`<ellipse cx="${x}" cy="0" rx="3" ry="${h}" transform="rotate(${a} ${x} 0)" fill="none" stroke="${PU}"/>`).join(''),
+  `<ellipse cx="0" cy="-24" rx="6" ry="2.5"/><path d="M-6 -24v46a6 2.5 0 0 0 12 0v-46"/>`,`<circle r="24" stroke-dasharray="5 4"/><circle cy="-24" r="5"/><circle cx="21" cy="12" r="5"/><circle cx="-21" cy="12" r="5"/>`];
+  const T=[['Hub','Extrude, circular profile'],['Cover','Revolve, profile and axis'],['Arm','Extrude, rectangular profile'],['Motor','Revolve, profile and axis'],['Propeller blade','Loft, airfoil profiles from root to tip'],['Leg','Extrude, circular profile'],['Remaining arms','Circular pattern about the hub axis']];
+  return `<svg viewBox="0 0 500 540" role="img" aria-label="The feature that creates each part: extrude for the hub, arm and leg, revolve for the cover and motor, loft for the propeller blade, and a circular pattern for the remaining arms">`+T.map((t,i)=>{const o=es(q,i,i+1);return `<g opacity="${n2(o)}" transform="translate(0 ${n2(6+i*76+14*(1-o))})"><rect x="2" y="0" width="496" height="68" rx="11" fill="#fff" stroke="#E3E6EA"/><g transform="translate(66 34) scale(.92)" fill="${i===6?'none':'#DDE3EA'}" stroke="${i===6?PU:IK}" stroke-width="1.8" stroke-linejoin="round">${ic[i]}</g>${tx(132,30,t[0],{fs:17,w:650,bg:0,c:i===6?PU:IK})}${tx(132,51,t[1],{fs:14.5,c:'#4A525D',bg:0})}</g>`;}).join('')+'</svg>';}
 
 /* ================= STORY ================= */
 const CUST='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#fff"/><circle cx="17" cy="13" r="5.5" fill="#1E2329"/><path d="M6.5 27a10.5 9 0 0 1 21 0" fill="#1E2329"/></svg>';
@@ -297,24 +398,24 @@ const V0={yaw:28,pitch:33};
 const orbit=(u,a=-20)=>({yaw:28+a*Math.sin(u*Math.PI*.5),pitch:33});
 const NQ=solidCount(4),NH=solidCount(6);
 const brief=(o)=>({op:1,k:1,scr:0,...o});
-const tH=(n,d)=>[[n,'solids placed<br>by hand'],[d,d===1?'drawing made<br>from scratch':'drawings made<br>from scratch']];
+const tH=(n,d)=>[[n,'solid bodies<br>placed'],[d,d===1?'drawing<br>created':'drawings<br>created']];
 const coord=(s,k)=>`X ${f1(s.L*Math.cos(s.arms[k].a))}, Y ${f1(s.L*Math.sin(s.arms[k].a))}`;
 
 const TRAD={beats:[
- ['brief','The design brief',5,'A customer sends you a design brief. They need a quadcopter, a drone with four arms.'],
- ['plan','Work out every position',6,'Start with traditional CAD, such as AutoCAD. Every solid goes straight into its final position, so you have to work out the finished design before you draw anything.'],
- ['build','Place every solid',11,'Then you place the solids, one by one, each at its exact coordinates. Copying an arm saves time, but the copy is one more solid locked in one position.'],
- ['draw','Make the drawing',8,'A shop can\'t build from a model alone, so next comes the engineering drawing. Every view, dimension and quantity is one more thing you add.'],
- ['show','Show the customer',4,'A solid model, specifications and a fully dimensioned drawing. You send it all to the customer.'],
- ['change','The customer replies',7,'They like it. They also changed their minds. The quadcopter is now a hexacopter, with six arms.'],
- ['wrong','Nothing lines up',6,'Six arms need six new positions, shown in red. None of the four arms you placed is in the right spot, and the model has no idea how to move them.'],
- ['scrap','Back to the drawing board',4.5,'The positions are wrong, so the model goes. The drawing shows the old design, so it goes too.'],
- ['build2','Place every solid again',8,'You work out new positions and place the solids again. This time there are 33.'],
- ['draw2','Make the drawing again',6,'Then you make the drawing again. Every view, every dimension, every quantity.'],
- ['end','Two designs, twice the work',6,'One changed word in the brief cost you the whole job a second time. What happens if the customer changes their mind again?']],
- a:['What to notice',['Every position was decided before the first solid was placed.','The model is a set of finished shapes. It does not know why a motor sits where it sits.','The drawing is separate work. When the design changes, it has to be made again.']],
- b:['Where traditional CAD still fits',['Quick concepts and one-off shapes that will never change.','Editing a model that came from another program with no history.','SOLIDWORKS includes direct modeling tools too, for exactly these jobs.']]};
-TRAD.pose=(id,u,d)=>{d.view=V0;d.grid=1;d.R=reach(QUAD);d.tally=tH(0,0);const ring=(s,k,c,op,r=s.D/2)=>d.rings.push([s.L*Math.cos(s.arms[k].a),s.H+54,-s.L*Math.sin(s.arms[k].a),r,c,op]);
+ ['brief','The design brief',6,'A customer needs a quadcopter, a drone with four arms. The deliverables are a solid model and an engineering drawing.'],
+ ['plan','Calculate every position',7,'Traditional CAD, such as AutoCAD, stores each solid body at fixed coordinates. Calculate the position of every body before you model anything.'],
+ ['build','Place every solid body',11,'Place 23 solid bodies, each at its calculated coordinates. Copying an arm saves time, but the copy has no link to the original.'],
+ ['draw','Create the drawing',8,'The shop works from the engineering drawing. Lay out the orthographic views, add the dimensions, and enter each quantity in the bill of materials (BOM).'],
+ ['show','Submit the design',5,'Submit the solid model and the dimensioned assembly drawing to the customer for review.'],
+ ['change','The customer changes a requirement',7,'The customer accepts the design, then changes one requirement. The number of arms increases from four to six.'],
+ ['wrong','Every motor position changes',7.5,'Six equally spaced arms need six new motor positions, shown in red. None matches an existing motor, and nothing in the model relates motor position to the number of arms.'],
+ ['scrap','Discard the model and drawing',5,'The model and the drawing both define a quadcopter. Discard both and start again.'],
+ ['build2','Place every solid body again',8,'Calculate six new arm positions, then place 33 solid bodies.'],
+ ['draw2','Create the drawing again',6,'Create new views, new dimensions and a new BOM. Nothing carries over from the quadcopter drawing.'],
+ ['end','The cost of one change',7,'One changed requirement repeated the entire job, for a total of 56 solid bodies and two drawings. What would the next change cost?']],
+ a:['What to notice',['Every position was fixed before the first solid body was placed.','The model records where each motor is. It does not record why.','The drawing has no link to the model, so a design change requires a new drawing.']],
+ b:['Where traditional CAD is the right tool',['Concept models and one-off parts that will not be revised.','Edits to imported geometry, such as a STEP file, that has no feature history.','SOLIDWORKS includes direct editing tools, such as Move Face, for these tasks.']]};
+TRAD.pose=(id,u,d)=>{d.view=V0;d.grid=1;d.R=reach(QUAD);d.tally=tH(0,0);const ring=(s,k,c,op,r=s.D/2)=>d.rings.push([s.L*Math.cos(s.arms[k].a),s.H+PY,-s.L*Math.sin(s.arms[k].a),r,c,op]);
  const none={kind:'sheet'};d.side=none;
  const pts=(s,f,c)=>s.arms.forEach((A,k)=>{const o=es(f,k/s.N,(k+.7)/s.N);const x=s.L*Math.cos(A.a),z=-s.L*Math.sin(A.a);d.cross.push([x,0,z,c,o]);if(o>.5)d.labels.push({p:[x,0,z],t:coord(s,k),dy:20});});
  if(id==='brief')d.brief=brief({k:es(u,0,.16)}),d.tally=null;
@@ -328,32 +429,32 @@ TRAD.pose=(id,u,d)=>{d.view=V0;d.grid=1;d.R=reach(QUAD);d.tally=tH(0,0);const ri
   if(u>.42)d.brief=brief({k:es(u,.42,.54),scr:seg(u,.58,.76),neu:es(u,.78,.88),low:1});}
  if(id==='wrong'){d.side={kind:'sheet',sp:QUAD};d.tally=tH(NQ,1);d.R=mix(reach(QUAD),reach(HEX),es(u,0,.25));d.drones=[{sp:QUAD}];
   for(let k=0;k<6;k++){const o=es(u,.15+k*.08,.25+k*.08);ring(HEX,k,0xD33A2C,o);ring(HEX,k,0xD33A2C,o,12);}
-  if(u>.7)d.labels.push({p:[0,HEX.H+54,-HEX.L],t:'6 new positions, 0 already filled',k:'red',dy:-34});}
+  if(u>.7)d.labels.push({p:[0,HEX.H+PY,-HEX.L],t:'6 new motor positions, 0 reused',k:'red',dy:-34});}
  if(id==='scrap'){const a=es(u,.35,.8);d.R=reach(HEX);d.tally=tH(NQ,1);d.side={kind:'sheet',sp:QUAD,scr:seg(u,.02,.35),drop:es(u,.45,.95)};
   d.drones=[{sp:QUAD,st:(t,k)=>{const i=1-seqIdx(t,k,4)/NQ,q=es(u,.2+i*.4,.5+i*.4);return {op:1-q,dy:-90*q};}}];}
  if(id==='build2'){d.R=reach(HEX);const p=seg(u,.12,.97)*(NH+1);d.drones=[{sp:HEX,st:byHand(6,p)}];if(u<.2)pts(HEX,seg(u,0,.12),0x7B3FBF);d.tally=tH(NQ+Math.min(NH,Math.ceil(p)),1);}
  if(id==='draw2'){d.R=reach(HEX);d.drones=[{sp:HEX}];d.side={kind:'sheet',sp:HEX,p:seg(u,.02,.95)};d.tally=tH(NQ+NH,u>.95?2:1);}
  if(id==='end'){d.R=reach(HEX);d.drones=[{sp:HEX,spin:u*18}];d.view=orbit(u);d.side={kind:'sheet',sp:HEX};d.tally=tH(NQ+NH,2);}
- if(id==='build2')d.side.note='The new drawing goes here';};
+ if(id==='build2')d.side.note='No hexacopter drawing yet';};
 
 /* ---------- parametric ---------- */
-const tP=(s,n,dr)=>[[s,'solids modeled'],[dr,'drawing made'],[n,n===1?'number changed':'numbers changed',n>0]];
+const tP=(s,n,dr)=>[[s,'solid bodies<br>modeled'],[dr,(dr===1?'drawing':'drawings')+'<br>created'],[n,(n===1?'parameter':'parameters')+'<br>edited',n>0]];
 const CFG=[['Scout',spec(3,200,25,70)],['Standard',spec(4)],['Heavy lift',spec(6)],['Cargo',spec(8,230,30,130)]];
 const PARA={beats:[
- ['brief','The same brief',3.5,'Same customer, same brief. This time you use parametric CAD, such as SOLIDWORKS.'],
- ['params','Decide what matters',8,'You start with the numbers that define the design: how many arms, how big the propellers are, how much space goes between them. Then you write down how everything else follows from those numbers.'],
- ['one','Model one arm',7,'You model the hub and one arm. Each dimension reads from the table, so nothing is locked to a fixed position.'],
- ['pat','Repeat it with a pattern',5,'A circular pattern makes the other arms. It reads the number of arms from the table, so right now it makes four.'],
- ['draw','Make the drawing once',7,'You still lay out the drawing yourself. The difference is that every view and dimension reads from the model.'],
- ['change','The customer replies',5.5,'You send it off, and the customer changes their mind again. The quadcopter is now a hexacopter.'],
- ['num','Change one number',4,'You change one number. Arms goes from 4 to 6.'],
- ['upd','The model updates',6,'The model rebuilds itself. Two arms appear, all six space themselves evenly, and every arm gets longer so the propellers still have 25 mm between them.'],
- ['dupd','The drawing updates',6,'The drawing follows. The views, the dimensions, the parts list and the title all match the new design, and you did not redraw a line.'],
- ['cfg','Offer some options',8.5,'Now you can do more than answer the customer. Each set of numbers is a configuration, a complete design with its own drawing, so you can offer them four.'],
- ['end','What the change cost',7,'Traditional CAD took 33 solids and a new drawing to make this change. Parametric CAD took one number, because you planned for change at the start. Try the sliders below.']],
- a:['What to notice',['The first step was deciding which numbers matter. No geometry yet.','One arm was modeled. The pattern made the rest.','Arm length is an equation, not a typed number. That is why the propellers never touch, no matter how many arms there are.']],
- b:['What it takes',['The first model is not faster. Planning how the design should change takes thought.','The payoff comes with the first change, and every change after it.','A parametric model built without a plan breaks when you change it. Learning to plan is most of what you will practice here.']],
- sliders:[['N','Arms',3,8,1,''],['D','Propeller diameter',150,380,1,' mm'],['gap','Clearance between propellers',5,80,1,' mm'],['H','Leg height',60,160,1,' mm']]};
+ ['brief','The same design brief',4.5,'The customer, the brief and the deliverables are identical. This time, use parametric CAD, such as SOLIDWORKS.'],
+ ['params','Define the design parameters',9.5,'Start with the design parameters, the counts and dimensions that control the geometry. The requirements set the number of arms, propeller diameter, tip clearance and leg height. Equations calculate the arm angle, arm length and hub diameter.'],
+ ['one','Model one arm',7,'Model the hub and one arm. Each controlling dimension is linked to a parameter, so no position is a fixed coordinate.'],
+ ['pat','Pattern the arm',9,'A circular pattern about the hub axis creates the other arms, with its instance count linked to the Arms parameter. Alternate arms carry a mirrored propeller, so adjacent propellers counter-rotate.'],
+ ['draw','Create the drawing once',8,'Lay out the drawing once. Its views, dimensions and BOM are associative, which means they reference the model and update with it.'],
+ ['change','The customer changes a requirement',5.5,'The customer makes the same change. The number of arms increases from four to six.'],
+ ['num','Edit one parameter',4,'Change Arms from 4 to 6. No other input changes.'],
+ ['upd','The model rebuilds',7.5,'The circular pattern updates to six instances at 60°. The equation increases arm length from 197.3 mm to 279 mm, which maintains the 25 mm tip clearance.'],
+ ['dupd','The drawing updates',6,'The views, dimensions, BOM and title block update from the model. No line was redrawn.'],
+ ['cfg','Create configurations',8.5,'A configuration is a saved set of parameter values in one model. Offer the customer four configurations, each with its own drawing.'],
+ ['end','The cost of the same change',8,'Traditional CAD required 33 solid bodies and a new drawing. Parametric CAD required one parameter edit, because the model was planned for change. Use the sliders below to edit it yourself.']],
+ a:['What to notice',['The parameters were defined before any geometry was modeled.','One arm was modeled, plus one mirrored propeller. The circular pattern created the other arms.','Adjacent propellers turn in opposite directions, clockwise (CW) and counterclockwise (CCW). With an even number of arms, their reaction torques cancel, so the drone does not spin about its vertical axis.','Arm length = (propeller diameter + tip clearance) ÷ (2 × sin(180° ÷ number of arms)). The equation maintains the tip clearance for any number of arms.']],
+ b:['What it requires',['The first model is not faster. Defining parameters and equations takes planning time.','That time is recovered at the first design change and at every change after it.','A parametric model built without a plan can fail to rebuild when a parameter changes. This course teaches you to plan for the change.']],
+ sliders:[['N','Number of arms',3,8,1,''],['D','Propeller diameter',150,380,1,' mm'],['gap','Tip clearance',5,80,1,' mm'],['H','Leg height',60,160,1,' mm']]};
 const oneArm=(p)=>(t,k)=>{if(k>0)return {op:0};const a=p-seqIdx(t,0,1);return drop(a,(a-1)/2);};
 PARA.pose=(id,u,d,man)=>{d.view=V0;d.grid=1;d.R=reach(QUAD);d.side={kind:'sheet'};d.tally=tP(0,0,0);d.par={sp:QUAD,k:1,eq:1};const drawn={kind:'sheet',sp:QUAD};
  if(man){const s=spec(man.N,man.D,man.gap,man.H);d.drones=[{sp:s}];d.R=Math.max(reach(s),300);d.par={sp:s,k:1,eq:1};d.side={kind:'sheet',sp:s};d.tally=null;gapMark(d,s,1);return;}
@@ -364,64 +465,64 @@ PARA.pose=(id,u,d,man)=>{d.view=V0;d.grid=1;d.R=reach(QUAD);d.side={kind:'sheet'
   if(u>.4)gapMark(d,QUAD,es(u,.4,.5),0);}
  if(id==='one'){const p=seg(u,.04,.95)*9;d.drones=[{sp:QUAD,st:oneArm(p)}];d.tally=tP(Math.min(8,Math.ceil(p)),0,0);d.par.upd=u>.35&&u<.6?[1]:null;}
  if(id==='pat'){const q=es(u,.1,.8)*3,s={...QUAD,arms:QUAD.arms.map((A,k)=>({a:armA(4,Math.min(k,q)),s:1}))};
-  d.drones=[{sp:s,st:(t,k)=>({op:k===0||q>k-1+.02?1:0,hl:k?1-es(u,.8,1):0})}];d.tally=tP(8,0,0);d.par.hot=0;if(u>.3)d.labels.push({p:[0,QUAD.H+54,0],t:`Circular pattern, ${Math.min(4,1+Math.floor(q+.02))} of 4`,dy:-64,k:'pur'});}
- if(id==='draw'){d.drones=[{sp:QUAD}];d.side={...drawn,p:seg(u,.02,.95)};d.tally=tP(8,0,u>.95?1:0);}
- if(id==='change'){d.drones=[{sp:QUAD,spin:u*14}];d.side=drawn;d.tally=tP(8,0,1);d.par=null;d.msg={t:u<.2?'Looks great.':'Looks great. While you were designing, we decided to make it a hexacopter.',k:es(u,0,.1)};}
- if(id==='num'){d.drones=[{sp:QUAD}];d.side=drawn;const on=u>.55;d.tally=tP(8,on?1:0,1);d.par={sp:QUAD,k:4,eq:3,hot:0,N:u<.35?'4':u<.55?'|':'6',big:es(u,.05,.25)};}
- if(id==='upd'){const e=es(u,.06,.6),s=morph(QUAD,HEX,e);d.drones=[{sp:s,st:(t,k)=>({op:1,hl:k>3?1-es(u,.7,1):0})}];d.R=reach(s);d.side=drawn;d.tally=tP(8,1,1);d.par={sp:s,N:'6',k:4,eq:3,hot:0,upd:[0,1,2]};if(u>.62)gapMark(d,HEX,es(u,.62,.72));}
- if(id==='dupd'){const e=es(u,.08,.5);d.R=reach(HEX);d.drones=[{sp:HEX}];d.side={kind:'sheet',sp:morph(QUAD,HEX,e),hot:u>.08&&u<.93};d.tally=tP(8,1,1);d.par={sp:HEX,k:4,eq:3};}
+  d.drones=[{sp:s,st:(t,k)=>({op:k===0||q>k-1+.02?1:0,hl:k?1-es(u,.8,1):0})}];d.tally=tP(q>.1?9:8,0,0);d.par.hot=0;if(u>.3)d.labels.push({p:[0,QUAD.H+PY,0],t:`Circular pattern, instance ${Math.min(4,1+Math.floor(q+.02))} of 4`,dy:-64,k:'pur'});}
+ if(id==='draw'){d.drones=[{sp:QUAD}];d.side={...drawn,p:seg(u,.02,.95)};d.tally=tP(9,0,u>.95?1:0);}
+ if(id==='change'){d.drones=[{sp:QUAD,spin:u*14}];d.side=drawn;d.tally=tP(9,0,1);d.par=null;d.msg={t:u<.2?'Looks great.':'Looks great. While you were designing, we decided to make it a hexacopter.',k:es(u,0,.1)};}
+ if(id==='num'){d.drones=[{sp:QUAD}];d.side=drawn;const on=u>.55;d.tally=tP(9,on?1:0,1);d.par={sp:QUAD,k:4,eq:3,hot:0,N:u<.35?'4':u<.55?'|':'6',big:es(u,.05,.25)};}
+ if(id==='upd'){const e=es(u,.06,.6),s=morph(QUAD,HEX,e);d.drones=[{sp:s,st:(t,k)=>({op:1,hl:k>3?1-es(u,.7,1):0})}];d.R=reach(s);d.side=drawn;d.tally=tP(9,1,1);d.par={sp:s,N:'6',k:4,eq:3,hot:0,upd:[0,1,2]};if(u>.62)gapMark(d,HEX,es(u,.62,.72));}
+ if(id==='dupd'){const e=es(u,.08,.5);d.R=reach(HEX);d.drones=[{sp:HEX}];d.side={kind:'sheet',sp:morph(QUAD,HEX,e),hot:u>.08&&u<.93};d.tally=tP(9,1,1);d.par={sp:HEX,k:4,eq:3};}
  if(id==='cfg'){const g=640;d.grid=0;d.par=null;d.tally=null;d.view={yaw:28,pitch:40};d.fit=[1010,690];d.ctr=[0,60,0];
   CFG.forEach(([n,s],i)=>{const o=es(u,.04+i*.14,.16+i*.14);const [x,z]=grid4(i,d.view);d.drones.push({sp:s,x,z,st:()=>({op:o}),spin:u*10});
-   if(o>.5)d.labels.push({p:[x,0,z],scr:1,t:`${n}<small>${s.N} arms, ${s.D} mm propellers</small>`,dy:0,cfg:i});});
+   if(o>.5)d.labels.push({p:[x,0,z],scr:1,t:`${n}<small>${s.N} arms, Ø${s.D} propellers</small>`,dy:0,cfg:i});});
   d.side={kind:'mini',n:CFG.map((c,i)=>es(u,.1+i*.14,.22+i*.14))};}
  if(id==='end'){d.R=reach(HEX);d.drones=[{sp:HEX,spin:u*18}];d.view=orbit(u);d.side={kind:'cost',q:seg(u,.02,.5)};d.par={sp:HEX,k:4,eq:3};d.tally=null;}};
 /* four drones on a screen-aligned 2 by 2 */
 function grid4(i,v){const y=v.yaw*D2R,p=v.pitch*D2R,sx=(i%2?1:-1)*480,sy=(i<2?1:-1)*350;const a=sy/Math.sin(p);return [sx*Math.cos(y)-a*Math.sin(y),-sx*Math.sin(y)-a*Math.cos(y)];}
-function gapMark(d,s,op,y){const h=y??s.H+54,A=s.arms[0].a,B=s.arms[s.N-1].a+TAU*0;const m=(A+B+(B>A?-TAU:0))/2,a0=s.arms[0].a,a1=a0-TAU/s.N,x=s.L*(Math.cos(a0)+Math.cos(a1))/2,z=-s.L*(Math.sin(a0)+Math.sin(a1))/2;
+function gapMark(d,s,op,y){const h=y??s.H+PY,A=s.arms[0].a,B=s.arms[s.N-1].a+TAU*0;const m=(A+B+(B>A?-TAU:0))/2,a0=s.arms[0].a,a1=a0-TAU/s.N,x=s.L*(Math.cos(a0)+Math.cos(a1))/2,z=-s.L*(Math.sin(a0)+Math.sin(a1))/2;
  if(y===undefined)s.arms.forEach(q=>d.rings.push([s.L*Math.cos(q.a),h,-s.L*Math.sin(q.a),s.D/2,0x107C41,op]));
- if(op>.5)d.labels.push({p:[x,h,z],t:`${f1(s.gap)} mm clear`,k:'grn',dy:-24});}
+ if(op>.5)d.labels.push({p:[x,h,z],t:`${f1(s.gap)} mm tip clearance`,k:'grn',dy:-24});}
 
 /* ---------- why ---------- */
 const V=[spec(4),spec(6),spec(6,220,25,90),spec(6,220,25,150),spec(4,180,20,80)];
 const WHY={beats:[
- ['ind','Designs always change',9,'In industry the customer reply is not a surprise. Requirements move, suppliers change, and one product becomes five. Companies value engineers whose models can keep up.'],
- ['mat','Decide what matters',7,'The bigger reason is how it makes you think. If arm length were just a number, going to six arms would make the propellers collide. What matters is the space between them, so that is what you define.'],
- ['con','Say how it connects',9,'You trace the design from what it has to do, to the numbers you choose, to everything that follows from them. That takes a thorough understanding of what the design is for.'],
- ['shp','Break it into simple shapes',8,'You also learn to see the simple shapes inside a complicated part. Broken down this way, it models quickly and does not fall apart when the design changes.'],
- ['shd','Look for what it should be',8,'When every change means starting over, designers get attached to what is already done. When a change costs one number, you are free to keep asking what the design should be.'],
- ['prc','Practice the design process',9,'Put together, that is the design process. Every parametric model you build is practice at understanding a need, choosing what matters, and improving the answer.'],
- ['nxt','Your turn',6,'Quick Start comes next, and you will build your first parametric model in SOLIDWORKS. Think of something you would like to design. Which numbers would define it?']],
- a:['Why it matters in industry',['Products come in sizes, versions and revisions. One good model can cover all of them.','A drawing that follows the model cannot fall out of date without anyone noticing.','Other engineers will open your model and change it. A clear plan lets them.']],
- b:['Why it matters for learning',['You practice working out what the design has to do before you decide what it looks like.','You practice geometric analysis, breaking a part into shapes you can define with a few numbers.','You spend your time on what the design should be, not on protecting what is already drawn.']]};
+ ['ind','Requirements change',10,'In industry, requirements, suppliers and product lines change throughout development. Compare each customer request with the parameter edit that satisfies it.'],
+ ['mat','Control the functional requirement',9,'If arm length stays fixed at 197.3 mm, the propellers of a hexacopter interfere. Tip clearance is the functional requirement, so define the clearance and calculate the arm length from it.'],
+ ['con','Capture the design intent',9.5,'Design intent is how a model should respond when a parameter changes. Trace it from the functions, to the design parameters, to the calculated dimensions, to the geometry.'],
+ ['shp','Break the form into features',9,'Geometric analysis breaks a complex form into features that a few dimensions control. Most of this drone is extrudes and revolves. The propeller blade is a loft through the airfoil profiles shown in purple.'],
+ ['shd','Evaluate alternatives',9,'When a change requires rework, designers defend the geometry they already have. When a change requires one parameter edit, they can compare alternatives against the requirements.'],
+ ['prc','Practice the design process',9,'Parametric modeling follows the engineering design process. Define the requirements, set the parameters, model the geometry, verify it against the requirements, and revise.'],
+ ['nxt','Plan your first model',7,'You will build your first parametric model in the Quick Start. Choose a product you would like to design. Which parameters would control it?']],
+ a:['Value in industry',['One parametric model can define a full range of sizes, versions and revisions.','An associative drawing updates with the model, so the two stay in agreement.','Other engineers will edit your model. Clear design intent lets them change it without rebuild errors.']],
+ b:['Value in your education',['You define the functional requirements before you define the geometry.','You practice geometric analysis on every part you model.','You evaluate what the design should be instead of protecting what is already modeled.']]};
 WHY.pose=(id,u,d)=>{d.view=V0;d.grid=1;d.R=reach(HEX);
  if(id==='ind'){const q=seg(u,.06,.96)*4,i=Math.min(3,Math.floor(q)),s=q>=4?V[4]:morph(V[i],V[i+1],es(q-i,.25,.8));d.drones=[{sp:s}];d.side={kind:'reqs',n:q>=4?4:i+seg(q-i,0,.2)};}
  if(id==='mat'){const e=es(u,.55,.8),s=morph(spec(6,254,25,90,QUAD.L),HEX,e),hit=s.L<s.D;d.drones=[{sp:s}];
-  if(e<1)s.arms.forEach(A=>d.rings.push([s.L*Math.cos(A.a),s.H+54,-s.L*Math.sin(A.a),s.D/2,hit?0xD33A2C:0x107C41,es(u,.08,.2)]));else gapMark(d,HEX,1);
-  if(hit&&u>.2)d.labels.push({p:[0,s.H+54,-s.L],t:`Arm length stuck at ${f1(QUAD.L)} mm, propellers collide`,k:'red',dy:-58});
+  if(e<1)s.arms.forEach(A=>d.rings.push([s.L*Math.cos(A.a),s.H+PY,-s.L*Math.sin(A.a),s.D/2,hit?0xD33A2C:0x107C41,es(u,.08,.2)]));else gapMark(d,HEX,1);
+  if(hit&&u>.2)d.labels.push({p:[0,s.H+PY,-s.L],t:`Arm length fixed at ${f1(QUAD.L)} mm, propellers interfere`,k:'red',dy:-58});
   d.side={kind:'map',q:seg(u,0,.35)*2};}
  if(id==='con'){const w=.5-.5*Math.cos(seg(u,.5,1)*TAU);d.drones=[{sp:spec(6,254-60*w,25,90+40*w)}];d.side={kind:'map',q:1.999+seg(u,.08,.45)*2};}
- if(id==='shp'){const e=es(u,.05,.3)*(1-es(u,.86,1));d.drones=[{sp:HEX,ex:{arm:50*e,mount:86*e,motor:120*e,prop:162*e},st:(t,k)=>({op:k>0?mix(1,.12,e):1,hl:0})}];d.view={yaw:28-62*es(u,0,.25),pitch:mix(33,24,es(u,0,.25))};d.side={kind:'shapes',q:seg(u,.1,.8)*6};
-  if(e>.95){const A=HEX.arms[0],x=HEX.L*Math.cos(A.a),z=-HEX.L*Math.sin(A.a);for(const [y,t,r] of [[304,'Propeller',1],[240,'Motor',1],[40,'Leg',1]])d.labels.push({p:[x,y,z],t,dx:68});d.labels.push({p:[x*.55,146,z*.55],t:'Arm',dy:-22});}}
+ if(id==='shp'){const e=es(u,.05,.3)*(1-es(u,.86,1));d.drones=[{sp:HEX,ex:{arm:50*e,mount:86*e,motor:120*e,prop:162*e},prof:es(u,.3,.42)*(1-es(u,.82,.88)),st:(t,k)=>({op:k>0?mix(1,.12,e):1,hl:0})}];{const A=HEX.arms[0],w=es(u,0,.25)*(1-es(u,.9,1)),R=reach(HEX);d.view={yaw:28-62*es(u,0,.25),pitch:mix(33,24,es(u,0,.25))};const p=d.view.pitch*D2R;d.fit=[mix(R*1.06,265,w),mix(R*Math.sin(p)+95*Math.cos(p)+20,190,w)];d.close=1;d.ctr=[HEX.L*Math.cos(A.a)*.62*w,mix(75,165,w),-HEX.L*Math.sin(A.a)*.62*w];}d.side={kind:'shapes',q:seg(u,.1,.75)*7};
+  if(e>.95){const A=HEX.arms[0],x=HEX.L*Math.cos(A.a),z=-HEX.L*Math.sin(A.a);for(const [y,t,r] of [[300,'Propeller, lofted',1],[240,'Motor',1],[40,'Leg',1]])d.labels.push({p:[x,y,z],t,dx:t.length>8?20:68,dy:t.length>8?-40:0});d.labels.push({p:[x*.55,146,z*.55],t:'Arm',dy:-22});}}
  if(id==='shd'){const K=[HEX,spec(5,300,25,90),spec(8,200,25,100),spec(3,300,30,120),spec(6,230,25,100)],q=seg(u,.1,.95)*4,i=Math.min(3,Math.floor(q));d.drones=[{sp:q>=4?K[4]:morph(K[i],K[i+1],es(q-i,.15,.8))}];d.side={kind:'two',q:seg(u,.02,.5)*2};}
  if(id==='prc'){const q=seg(u,.03,.93)*6;const w=es(q,4,4.8)-0;d.drones=[{sp:morph(QUAD,HEX,w)}];d.side={kind:'loop',q};}
  if(id==='nxt'){d.drones=[{sp:HEX,spin:u*20}];d.view=orbit(u,-40);d.side={kind:'ask'};}};
 const FEATS={traditional:TRAD,parametric:PARA,why:WHY},TABS=[['traditional','Traditional CAD'],['parametric','Parametric CAD'],['why','Why we teach it']];
 
 /* ---------- html pieces ---------- */
-function briefHTML(b){const s=b.low;return `<div class="brief" style="opacity:${n2(b.op*b.k)};transform:translate(-50%,${s?'-34':'-50'}%) scale(${n2(.86+.14*b.k)})"><h2>Design brief</h2><p>Please design us a <span class="w">quadcopter${b.scr>0?`<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 24C20 8 30 34 44 12S66 34 78 10S92 30 99 14M3 14C30 30 60 4 98 26" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${n2(1-b.scr)}" fill="none" stroke="#D33A2C" stroke-width="3.2" stroke-linecap="round" vector-effect="none"/></svg>`:''}${b.neu>0?`<i style="opacity:${n2(b.neu)}">hexacopter</i>`:''}</span></p><ul><li>254 mm propellers</li><li>Solid model and engineering drawings</li></ul></div>`;}
-function parHTML(p){const s=p.sp,I=[['Arms',p.N??String(s.N)],['Propeller',f1(s.D)+' mm'],['Clearance',f1(s.gap)+' mm'],['Leg height',f1(s.H)+' mm']],O=[['Arm angle',f1(p.upd&&s.N>4?60:360/s.N)+'°'],['Arm length',f1(s.L)+' mm'],['Hub',f1(2*s.Rh)+' mm']];
+function briefHTML(b){const s=b.low;return `<div class="brief" style="opacity:${n2(b.op*b.k)};transform:translate(-50%,${s?'-34':'-50'}%) scale(${n2(.86+.14*b.k)})"><h2>Design brief, from the customer</h2><p>Can you design us a <span class="w">quadcopter${b.scr>0?`<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 24C20 8 30 34 44 12S66 34 78 10S92 30 99 14M3 14C30 30 60 4 98 26" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${n2(1-b.scr)}" fill="none" stroke="#D33A2C" stroke-width="3.2" stroke-linecap="round" vector-effect="none"/></svg>`:''}${b.neu>0?`<i style="opacity:${n2(b.neu)}">hexacopter</i>`:''}</span>?</p><ul><li>Something with 10 inch props.</li><li>We need a 3D model and some drawings.</li></ul></div>`;}
+function parHTML(p){const s=p.sp,I=[['Arms',p.N??String(s.N)],['Propeller Ø',f1(s.D)+' mm'],['Tip clearance',f1(s.gap)+' mm'],['Leg height',f1(s.H)+' mm']],O=[['Arm angle',f1(p.upd&&s.N>4?60:360/s.N)+'°'],['Arm length',f1(s.L)+' mm'],['Hub Ø',f1(2*s.Rh)+' mm']];
  const full=p.k===1&&p.eq===1,k=full?4:p.k,e=full?3:p.eq;
- return `<div class="params"${p.big?` style="transform-origin:0 0;transform:scale(${n2(1+.12*p.big)})"`:''}><h2>You choose</h2>${I.map(([n,v],i)=>`<div class="r${p.hot===i?' hot':''}" style="opacity:${n2(cl(k-i))}"><span>${n}</span><b>${v}</b></div>`).join('')}<h2 style="opacity:${e>0?1:0}">The model works out</h2>${O.map(([n,v],i)=>`<div class="r${p.upd&&p.upd.includes(i)?' upd':''}" style="opacity:${n2(cl(e-i))}"><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;}
-const REQ=['Make it a hexacopter.','Our propeller supplier changed sizes. Now it\'s 220 mm.','It needs to carry a camera underneath. Longer legs, please.','We also want a small version with four arms.'];
+ return `<div class="params"${p.big?` style="transform-origin:0 0;transform:scale(${n2(1+.12*p.big)})"`:''}><h2>Design parameters</h2>${I.map(([n,v],i)=>`<div class="r${p.hot===i?' hot':''}" style="opacity:${n2(cl(k-i))}"><span>${n}</span><b>${v}</b></div>`).join('')}<h2 style="opacity:${e>0?1:0}">Calculated by equations</h2>${O.map(([n,v],i)=>`<div class="r${p.upd&&p.upd.includes(i)?' upd':''}" style="opacity:${n2(cl(e-i))}"><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;}
+/* customer voice */ const REQ=[['Actually, make it a hexacopter.','Arms: 4 to 6'],['Our prop supplier switched sizes on us. They\'re a bit smaller now.','Propeller diameter: 254 mm to 220 mm'],['We want to hang a camera under it. Can it sit up higher?','Leg height: 90 mm to 150 mm'],['Can we get a little one too, with four arms?','New configuration: 4 arms, Ø180 propellers']];
 const fadeS=o=>`opacity:${n2(cl(o))};transform:translateY(${n2(14*(1-ease(cl(o))))}px)`;
 function sideHTML(s){if(!s)return '';
  if(s.kind==='sheet')return `<div>${sheetSVG(s)}</div>`;
  if(s.kind==='mini')return `<div class="mini">${CFG.map((c,i)=>`<div style="${fadeS(s.n[i])}">${sheetSVG({sp:c[1]})}</div>`).join('')}</div>`;
  if(s.kind==='map')return `<div>${mapSVG(s.q)}</div>`;if(s.kind==='loop')return `<div>${loopSVG(s.q)}</div>`;if(s.kind==='shapes')return `<div>${shapesSVG(s.q)}</div>`;
- if(s.kind==='reqs')return `<div class="cards">${REQ.map((t,i)=>`<div class="req" style="${fadeS(s.n-i)}">${t}</div>`).join('')}</div>`;
- if(s.kind==='cost'){const a=es(s.q,0,.5),b=es(s.q,.5,1);return `<div class="cards"><div class="card" style="${fadeS(s.q*5)}"><h3>Traditional CAD</h3><div class="big">${Math.round(33*a)}</div><span>solids placed again, plus a new drawing</span></div><div class="card" style="${fadeS(s.q*5-2)}"><h3>Parametric CAD</h3><div class="big" style="color:${PU}">${b>.1?1:0}</div><span>number changed, and the drawing updated itself</span></div></div>`;}
- if(s.kind==='two')return `<div class="cards"><div class="card" style="${fadeS(s.q*3)}"><h3>When change is expensive</h3><p>You protect what is already done.</p></div><div class="card" style="${fadeS(s.q*3-3)}"><h3>When change costs one number</h3><p>You look for what it should be.</p></div></div>`;
- if(s.kind==='ask')return `<div class="cards"><div class="card"><h3>Before you start</h3><p>What does it have to do?</p></div><div class="card"><p>Which numbers would define it?</p></div><div class="card"><p>If one of them changed, what should move and what should stay put?</p></div></div>`;
+ if(s.kind==='reqs')return `<div class="cards">${REQ.map((t,i)=>`<div class="req" style="${fadeS(s.n-i)}">${t[0]}<span>${t[1]}</span></div>`).join('')}</div>`;
+ if(s.kind==='cost'){const a=es(s.q,0,.5),b=es(s.q,.5,1);return `<div class="cards"><div class="card" style="${fadeS(s.q*5)}"><h3>Traditional CAD</h3><div class="big">${Math.round(33*a)}</div><span>solid bodies placed again, plus a new drawing</span></div><div class="card" style="${fadeS(s.q*5-2)}"><h3>Parametric CAD</h3><div class="big" style="color:${PU}">${b>.1?1:0}</div><span>parameter edited. The model and drawing updated.</span></div></div>`;}
+ if(s.kind==='two')return `<div class="cards"><div class="card" style="${fadeS(s.q*3)}"><h3>When a change requires rework</h3><p>You protect what is already done.</p></div><div class="card" style="${fadeS(s.q*3-3)}"><h3>When a change requires one parameter edit</h3><p>You evaluate what the design should be.</p></div></div>`;
+ if(s.kind==='ask')return `<div class="cards"><div class="card"><h3>Before you model</h3><p>What are the functional requirements?</p></div><div class="card"><p>Which parameters control the geometry?</p></div><div class="card"><p>When one parameter changes, which features should move and which should stay fixed?</p></div></div>`;
  return '';}
 
 /* ---------- draw one frame ---------- */
@@ -435,15 +536,19 @@ function frame(d){const W=$('cvb').clientWidth,Hh=$('cvb').clientHeight;if(!W||!
  const c=new THREE.Vector3(...(d.ctr||[0,75,0]));cam.position.copy(c).addScaledVector(dir,3000);cam.up.set(0,1,0);cam.lookAt(c);cam.near=10;cam.far=8000;
  const ox=-pad/2*s,oy=(top-(d.tally?26:0))/2*s;cam.left=-s*W/2+ox;cam.right=s*W/2+ox;cam.top=s*Hh/2+oy;cam.bottom=-s*Hh/2+oy;cam.updateProjectionMatrix();cam.updateMatrixWorld();
  if(d.grid)flat('grid',GRID,0,-1,0,1,0xE3E6EA,1,1);
- for(const o of d.drones){if(o.fade!==undefined&&!o.st){const f=o.fade;o.st=()=>({op:f});}drone(o,y);}
+ for(const o of d.drones){if(o.fade!==undefined&&!o.st){const f=o.fade;o.st=()=>({op:f});}drone(o);}
  for(const [x,yy,z,r,col,op] of d.rings)flat('ring',RING,x,yy,z,r,col,2.4,op);
  for(const [x,yy,z,col,op] of d.cross)flat('cross',CROSS,x,yy,z,1,col,2.6,op);
- mats.forEach(m=>m.resolution.set(W,Hh));R.setViewport(0,0,W,Hh);R.render(scene,cam);
+ mats.forEach(m=>m.resolution.set(W,Hh));OUT.res.value.set(W,Hh);
+ {const e=d.fit&&!d.close?1150:d.R*1.25+90,S=dl.shadow.camera;dl.position.set(c.x+.45*2000,2000,c.z+.35*2000);dl.target.position.set(c.x,0,c.z);if(S.right!==e){S.left=S.bottom=-e;S.right=S.top=e;S.near=200;S.far=4500;S.updateProjectionMatrix();}}R.setViewport(0,0,W,Hh);R.render(scene,cam);
  let h='';for(const l of d.labels){let [x,yy]=proj(l.p);if(l.cfg!==undefined)yy=l.cfg<2?Hh*.455:Math.min(Hh*.95,Hh-24);h+=`<div class="lb ${l.k||''}" style="left:${n2(cl(x+(l.dx||0),70,W-70))}px;top:${n2(yy+(l.dy||0))}px">${l.t}</div>`;}
  if(d.tally)h+=`<div class="tally">${d.tally.map(([n,t,up])=>`<div class="${up?'up':''}"><b>${n}</b>${t}</div>`).join('')}</div>`;
  if(d.brief)h+=briefHTML(d.brief);
  if(d.msg)h+=`<div class="msg" style="opacity:${n2(d.msg.k)};transform:translate(-50%,${n2(-20*(1-d.msg.k))}px)">${CUST}<div><small>Customer</small>${d.msg.t}</div></div>`;
  put(ov,'ov',h);put($('pbox'),'par',d.par?parHTML(d.par):'');put($('side'),'side',sideHTML(d.side));}
+
+/* computers with no graphics card (the hosted virtual desktops) draw slowly: after 12 slow frames, drop the shadows and the extra pixels */
+let slow=0;function pace(ms){if(slow<0)return;slow=ms>55?slow+1:Math.max(0,slow-1);if(slow<12)return;slow=-1;dl.castShadow=false;floor.visible=false;R.setPixelRatio(1);dirty=true;}
 
 /* ---------- app state and UI ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -457,14 +562,14 @@ function buildTab(){const F=FEATS[cur];for(const b of $('tabs').children)b.setAt
 function syncSl(s){for(const [id,,,,,un] of FEATS[cur].sliders||[]){$('s_'+id).value=s[id];$('o_'+id).textContent=f1(+s[id])+un;}}
 function draw(){const F=FEATS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={drones:[],rings:[],cross:[],labels:[],view:V0,R:324,side:null};
  F.pose(B[0],u,d,man);frame(d);
- const key=man?'man':bi;if(lastBi!==key){lastBi=key;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${man?'Your design':B[1]}`;$('hint').textContent=man?'This is your design now. Change any number below, and the model, the drawing and the parts list all follow.':B[3];}
+ const key=man?'man':bi;if(lastBi!==key){lastBi=key;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${man?'Your design':B[1]}`;$('hint').textContent=man?'Edit any design parameter below. The model rebuilds, and the dimensions, BOM and title block update from it.':B[3];}
  [...$('prog').querySelectorAll('b')].forEach((b,i)=>b.style.width=(i<bi?100:i>bi?0:100*u)+'%');
  const atEnd=bi===F.beats.length-1&&t>=B[2],ic=playing?'pause':atEnd||man?'replay':'play';put($('play'),'play',icons[ic]);$('play').setAttribute('aria-label',{play:'Play',pause:'Pause',replay:'Replay'}[ic]);$('load').hidden=true;}
 function go(i){const n=FEATS[cur].beats.length;if(man){man=null;syncSl(HEX);}bi=cl(i,0,n-1);t=RM?FEATS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
 function setTab(k,i=0){if(!FEATS[k])return;cur=k;man=null;buildTab();go(i);try{history.replaceState(null,'','#'+k);}catch(e){}}
 const nextTab=()=>{const i=TABS.findIndex(x=>x[0]===cur);return TABS[i+1]?.[0];};
 let lt=performance.now();
-function tick(now){const dt=Math.min(.05,(now-lt)/1000);lt=now;const F=FEATS[cur],B=F.beats[bi],end=bi===F.beats.length-1;
+function tick(now){if(playing&&!document.hidden&&now-lt<400)pace(now-lt);const dt=Math.min(.05,(now-lt)/1000);lt=now;const F=FEATS[cur],B=F.beats[bi],end=bi===F.beats.length-1;
  if(playing){t+=dt;if(t>=B[2]){if(auto&&!end)go(bi+1);else if(auto&&nextTab()){if(t>=B[2]+2.5)setTab(nextTab());}else{t=B[2];playing=false;}}dirty=true;}
  if(dirty){dirty=false;try{draw();}catch(e){console.error(e);}}requestAnimationFrame(tick);}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.k);});
@@ -487,6 +592,8 @@ const ro=new ResizeObserver(()=>{dirty=true;});ro.observe($('cvb'));
 const h0=location.hash.slice(1);if(FEATS[h0])cur=h0;buildTab();go(0);
 /* exact moments for screenshots: __seek('parametric','upd',0.5) */
 window.__seek=(k,id,u)=>{if(k!==cur)setTab(k);const i=FEATS[k].beats.findIndex(b=>b[0]===id);go(i);playing=false;t=FEATS[k].beats[i][2]*u;draw();dirty=false;};
+/* no floor shadow, for the landing card */
+window.__noShadow=()=>{floor.visible=false;dl.castShadow=false;};
 window.__beats=()=>Object.fromEntries(Object.entries(FEATS).map(([k,F])=>[k,F.beats.map(b=>b[0])]));
 requestAnimationFrame(tick);
 }

@@ -129,7 +129,7 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .below>.note{grid-column:1/-1;margin:0}
 .treebox{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);border:1px solid #E3E6EA;border-radius:12px;padding:8px 6px 6px;min-width:190px;pointer-events:none}
 .treebox h2{font-size:12.5px;font-weight:600;color:#5E6773;margin:0 8px 4px}
-.treebox .tree li{padding:3px 8px;font-size:13px}
+.treebox .tree li{padding:1px 8px;font-size:13px}
 .tree,.rules,.ideas{list-style:none;margin:0;padding:0}
 .tree li{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;color:var(--ink2);font-size:14px}
 .tree li small{margin-left:auto;font-size:12.5px;color:var(--ink3)}
@@ -146,8 +146,8 @@ table.xl b.neg{color:#C00000}table.xl b.pos{color:#107C41}
 .try output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .try input{width:100%;accent-color:#7B3FBF;height:28px}
 .note{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
-@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}.lb.eq{left:8px!important;top:auto!important;bottom:8px;white-space:normal;max-width:calc(100% - 16px);font-size:12.5px;padding:4px 8px}.lb.eq.q{width:auto}.lb.inl{font-size:11px;white-space:normal;width:30vw;line-height:1.2}}
-@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.prog{flex-wrap:wrap}.prog button{flex:1 0 30px}.lb.inl .sub{display:none}.lb.inl:has(.sub){margin-top:-9px}.strip{gap:2px}.strip button{padding:0 7px}.step{padding:0 2px}}
+@media (max-width:700px){.below{grid-template-columns:minmax(0,1fr)}.treebox{display:none}.lb.eq{left:8px!important;top:auto!important;bottom:8px;white-space:normal;max-width:calc(100% - 16px);font-size:12.5px;padding:4px 8px}.lb.eq.q{width:auto}.lb.inl{font-size:11px;white-space:normal;width:30vw;line-height:1.2;transform:translateY(calc(-100% + 8px))}}
+@media (max-width:640px){.wrap{padding:12px}.strip .lbl{display:none}.sw{display:none}.hint{font-size:14px}.prog{flex-wrap:wrap}.prog button{flex:1 0 30px}.lb.inl .sub{display:none}.strip{gap:2px}.strip button{padding:0 7px}.step{padding:0 2px}}
 </style>
   <div class="below">
     <section><h2 id="rulesh">Design rules</h2><ul class="rules" id="rules"></ul></section>
@@ -494,9 +494,11 @@ reflect:{name:'Reflect',tag:'A design review with one question. Does the revised
     ['side','Lateral Location',6.5,'Watch the yoke shift through its lateral clearance. Which faces stop it to the left and to the right? Which fits control its lateral position?'],
     ['updown','Vertical Location',6.5,'Which faces carry the clamping force, and which only need to stay clear? Which fits control its vertical position?'],
     ['cost','Cost of Clearance',5,'Every added clearance is room for the yoke to shift. The more it can shift, the less each foot engages its slot.'],
-    ['verdict','Does It Still Perform Its Function?',6,'It assembles, but none of the five fits checks <b>engagement</b>, how far each foot overlaps its slot. If a foot disengages under load, the screw rotates the yoke and releases the rod. That is a safety hazard. How much engagement is left when the yoke shifts fully to one side?']],
+    ['engage','Engagement',8,'None of the five fits checks <b>engagement</b>, the length of each foot inside its slot. The screw pulls the yoke up, and only that overlap holds it down. Here is the revised yoke drawn to scale. How much engagement is left when it shifts fully to one side?'],
+    ['lost','If a Foot Disengages',11,'This is a different yoke, widened so that it has too little engagement. It has clearance at all five fits, so it assembles. Then it shifts to the right under load. The right foot disengages, the screw rotates the yoke, and the clamp releases the rod. That is a safety hazard, and no assembly check catches it.'],
+    ['verdict','Does It Still Perform Its Function?',6,'Return to the revised yoke. Every conforming pair assembles, but assembly does not prove that the clamp holds. How much engagement should the design require? Calculate the least engagement the revised yoke can have at worst case, then decide whether it still performs its function.']],
   rules:[{t:'Does the revised yoke still perform its function? Explain why or why not, and support your answer with numbers.',ok:1}],
-  ideas:['Assembly and function are separate requirements. Check both.','Note which faces make contact as the yoke shifts.','Every clearance added is room for the part to move.','The Redesign tab answers the question with a revised drawing.'],
+  ideas:['Assembly and function are separate requirements. Check both.','Note which faces make contact as the yoke shifts.','Every clearance added is room for the part to move.','Engagement is a functional requirement. It needs its own minimum and its own worst case check.','The Redesign tab answers the question with a revised drawing.'],
   std:[['4.1(d)','12','select dimensions for function and mating relationship']]},
 redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with only the features its function requires.',
   beats:[['intro','Redesign for Function',2.6,'<b>Design for manufacturing (DFM)</b> shapes a part so it can be made and inspected at low cost and still perform its function. The revised yoke assembles, but it still has five fits to machine, inspect and hold. Return to the original drawings and redesign the yoke around its function. The V-block keeps its drawing.'],
@@ -506,7 +508,7 @@ redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with on
     ['datum','Dimension the Function',5,'With the legs relieved, the foot tips are the <b>locating features</b>. Dimension the tip spacing g directly, centered on the yoke, and dimension each foot length from its own tip. The leg tolerances no longer add to the tip spacing.'],
     ['tips','Size the Foot Tips',5.4,'Clearance = g + dL + dR − W. Four dimensions, range ±0.4 mm. Increasing the tip spacing from 48 to 48.4 brings the tightest worst case to zero. Each foot keeps its 7 mm length, so the legs move out with the tips.'],
     ['feet','Size the Feet',5,'Clearance = h − f + locR − locL. Range ±0.4 mm, as before. The foot height drops from 12 to 11.6 so the rigid yoke engages two slots at different heights. The stack-up treats the two foot bottoms as one plane. That is a reasonable assumption when both are machined in the same setup.'],
-    ['slip','Too Much Clearance',11,'A clearance needs an upper limit too. Increase the tip spacing to 56 mm and both assembly fits still pass, with more clearance than before. Now shift the yoke to the right. The right foot disengages, the screw rotates the yoke, and the clamp releases the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
+    ['slip','Too Much Clearance',11,'Reflect showed a clamp that releases the rod. This step finds the cause. A clearance needs an upper limit too. Increase the tip spacing to 56 mm and both assembly fits still pass, with more clearance than before. Now shift the yoke to the right. The right foot disengages, the screw rotates the yoke, and the clamp releases the rod. A clamp that can release the part is a safety hazard, so this yoke is unacceptable even though every pair assembles.'],
     ['engage','Check Engagement',8,'The design requirement is at least 5 mm of engagement. Shift the yoke fully to the right, until the left tip stops on its slot floor. The right foot still engages its slot by W − dL − g: 5.6 mm at nominal and 5.3 mm at worst case. The edge chamfers remove up to 0.6 mm of that, so at least 4.7 mm of flat bearing face remains. Shifted left, the same is true of the left foot.'],
     ['verify','Verification',6,'Same ±0.1 mm tolerances, and only the yoke drawing changes. The stack-up guarantees that every conforming pair assembles and keeps at least 5 mm of engagement. All 1000 simulated assemblies agree.'],
     ['chamfer','Break the Edges',8,'To <b>break</b> an edge is to remove its sharp corner. Chamfer every external edge 0.5 × 45°. This removes the burr left by machining, prevents dents and makes the part safe to handle.'],
@@ -517,6 +519,12 @@ redesign:{name:'Redesign',tag:'Design for manufacturing: locate the yoke with on
   rules:[{t:'Locate a part with only the features its function requires.',ok:1},{t:'Relieve every other surface, so its nominal gap is larger than its worst case range.',ok:1},{t:'Dimension functional features directly, not through a chain.',ok:1},{t:'Break external edges with a small chamfer.',ok:1},{t:'Give internal corners a radius of at least 1/6 of the part thickness, or add a corner relief.',ok:1},{t:'Limit the maximum clearance wherever a part must stay engaged.',ok:1},{t:'Keep a feature that adds cost and has no function.'},{t:'Hold a tight tolerance on a surface that only needs to stay clear.'}],
   ideas:['Fewer fits mean fewer stack-ups and fewer tightly held dimensions.','Internal corner radius sets the largest end mill that can be used, and a small end mill cannot cut deep.','Every machined face adds machining and inspection time. Removing a feature with no function costs nothing in performance.','Revising one part leaves the other drawing released and unchanged.','A clearance needs a minimum so the parts assemble and a maximum so they function.','The redesign is drawn to scale, so every gap is its true size.'],
   std:[['4.1(d)','12','select dimensions for function and mating relationship'],['4.4.6','15','reference dimensions. Figures 4-17 and 4-18, page 22'],['4.5.16.1','17','the 45° chamfer note. Figure 4-41, page 28'],['4.5.9','16','symmetrical outlines'],['4.1(e)','12','a drawing defines the part, not the process that makes it']]}};
+
+/* A yoke with 56 between the tips slipping off, used by Reflect and Redesign. The yoke is held up against the slot tops, slides right
+   until the left tip stops on its floor, then pivots on the left foot top. Returns the right foot engagement (negative once it is out). */
+function slipOff(d,v,u){d.nom={...v};d.v={...v};d.rod=1;d.rodY=24.4;const e=(v.g/2-24)*ease(seg(u,.34,.52)),th=.12*ease(seg(u,.62,.76));
+  d.ps={e,y:24.4+th*v.g/2,th,p:placeYoke(v)};d.load=u>.26&&u<.62;d.dy=26*ease(seg(u,.62,.76));if(u>.62){d.gaps=0;d.marks=0;}
+  return -30+v.W-(e+v.g/2);}
 
 function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d.v={...NOM};d.ex=30;d.gaps=1;d.marks=1;
   if(tab==='terms'){
@@ -546,7 +554,7 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(k>=0){d.hl=k;d.dims=Object.entries(FITS[k].c).map(([dim,c])=>({id:dim,c:c>0?C.grn:C.red}));
       const terms=Object.entries(FITS[k].c).map(([dim,c],i)=>`${c<0?' − ':i?' + ':''}${term(dim,c)}`).join('');
       d.labels.push({sx:575,sy:170,t:`Fit ${k+1} = ${terms}<br>range ±${fmt(band(k),2)}`,k:'eq'});
-      d.labels.push({sx:578,sy:235,t:'<i style="background:#107C41"></i>increases clearance&ensp;<i style="background:#C00000"></i>decreases clearance',k:'key'});
+      d.labels.push({sx:578,sy:262,t:'<i style="background:#107C41"></i>increases clearance&ensp;<i style="background:#C00000"></i>decreases clearance',k:'key'});
       const N=Object.keys(FITS[k].c).length,shown=Math.min(N+1,Math.floor(u*(N+1.6))+1);d.sheet={...fitSheet(k,NOM,shown,null),nom:NOM};}
     if(id==='sum'){d.labels.push({sx:575,sy:170,t:'Worst case ranges: ±0.2, ±0.45, ±0.35, ±0.4, ±0.5',k:'eq'});d.sheet={...sumSheet(NOM,'Summary, current nominals'),nom:NOM};}
     d.rule=k===1?1:k===3?2:k===4?0:-1;}
@@ -569,14 +577,23 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     if(id==='side'){d.ps=settle(d.v,u*2*Math.PI*2);d.hl=null;d.focus=[0,1,2];Q('<b>Which faces limit lateral motion?</b><br>Observe the legs and foot tips as the yoke shifts.');}
     if(id==='updown'){const p=placeYoke(d.v),y=p.ylo+(p.yhi-p.ylo)*(.5-.5*Math.cos(u*2*Math.PI*2));d.ps={e:(p.elo+p.ehi)/2,y,th:p.th,p};d.focus=[3,4];Q('<b>Which faces carry the clamping force?</b><br>Which only need to stay clear?');}
     if(id==='cost'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.dims=[{id:'W',c:C.op},{id:'g',c:C.op},{id:'f',c:C.op},{id:'S',c:C.op}];Q('<b>Correction, or compensation?</b><br>Four nominals changed to create clearance.');}
-    if(id==='verdict'){d.ps=settle(d.v,u*2*Math.PI*1.5);d.focus=[1,2];Q('<b>Does it still perform its function?</b><br>It assembles. Is it safe to clamp?');}
+    /* Engagement (Marty, Dec 25: Reflect is where the question is introduced, so call it out here). Drawn to scale, because at 15x the
+       feet look like they barely reach. The value stays a question mark: Reflect asks, Redesign answers. */
+    if(id==='engage'||id==='verdict'){d.ex=1;d.rod=1;d.gaps=0;d.marks=0;d.load=id==='verdict'||u>.12;d.focus=[];
+      const p=placeYoke(d.v),w=id==='verdict'?1:ease(seg(u,.35,.7));d.ps={e:lerp((p.elo+p.ehi)/2,p.ehi,w),y:p.yhi,th:p.th,p};d.rodY=p.yhi;
+      const tip=d.ps.e+d.v.g/2,xR=-30+d.v.W,y=-60+d.ps.y+d.v.f/2,I={x:595,y:285,w:270,h:240,c:[27.5,-30],z:3,t:'Right foot, clamped and shifted right',dim:[tip,xR,y]};d.inset=I;
+      d.dims=[{id:'eng',c:C.op,t:'?'}];d.labels.push({sx:I.x+I.w/2+((tip+xR)/2-I.c[0])*S*I.z,sy:I.y+I.h/2-(y-I.c[1])*S*I.z-16,t:'engagement = ?',k:'op'});
+      Q(id==='engage'?'<b>Which dimension keeps the yoke from pulling out?</b>':'<b>Does it still perform its function?</b><br>It assembles. Is it safe to clamp?');}
+    if(id==='lost'){d.ex=1;d.focus=[];const w=ease(seg(u,.06,.24)),v={...NEW,g:lerp(48.5,56,w),G:lerp(60,70,w),c:lerp(30,35,w)},ov=slipOff(d,v,u);d.marks=0;
+      Q(u<.34?`<b>Example: too little engagement</b><br><b style="color:${C.grn}">It still assembles</b>`:u<.62?`Right foot engagement <b style="color:${ov<0?C.red:C.grn}">${fmt(Math.max(0,ov),1)}</b> mm${ov<0?`<br><b style="color:${C.red}">The foot has disengaged</b>`:''}`
+        :`<b style="color:${C.red}">The yoke rotates and releases the rod</b><br>Example yoke. All five fits had clearance.`);}
     d.rule=id==='intro'||id==='verdict'?0:-1;}
   if(tab==='redesign'){d.ex=1;d.gk=[3,0,0,1,4];d.at=[[-19,-30],[28,-44],[19,-30],[36,-6]];
     const ids=['intro','contacts','legs','shoulders','datum','tips','feet','slip','engage','verify','chamfer','corners','relief','done','drawing'],i=ids.indexOf(id),k=ease(seg(u,.15,.6));
     const at=(j,a,b)=>i>j?b:i===j?lerp(a,b,k):a;
     const v={...R0,lL:at(2,6,7),lR:at(2,6,7),arch:at(3,0,1),g:at(5,48,48.4),f:at(6,12,11.6)};
     d.ch=at(10,0,.5);d.ykB=i>=4?'tip':'leg';d.nom={...v};d.v={...v};
-    const IN={x:595,y:250,w:270,h:240},E=t=>d.labels.push({sx:575,sy:170,t,k:'eq'});
+    const IN={x:595,y:285,w:270,h:240},E=t=>d.labels.push({sx:575,sy:170,t,k:'eq'});
     if(id==='contacts'){d.rod=1;d.load=u<.5;d.focus=u<.5?[0,1]:[3];E(u<.5?'<b>Functional:</b> foot tips and feet in the slots':'<b>Only need to stay clear:</b> the legs.<br>The shoulders have no function.');}
     if(id==='legs'){d.focus=[3];d.dims=[{id:'lL',c:C.op},{id:'lR',c:C.op}];d.inset={...IN,c:[-29,-23],z:4,t:'Left leg and foot'};
       E(`Foot length ${fmt(v.lL,2)}. Leg gap at worst case <b style="color:${C.grn}">${sgn(Math.min(v.lL,v.lR)-6-.2)}</b>`);}
@@ -589,8 +606,7 @@ function pose(tab,id,u,d,man){FITS=tab==='redesign'?RFITS:OFITS;d.nom={...NOM};d
     /* Too Much Clearance (Marty, Dec 22: show the yoke slipping off). Tips at 56, legs relieved. The yoke is held up against the slot
        tops, slides right until the left tip stops on its floor (e = 4), then pivots on the left foot top. th = 0.12 rad is
        inside what the true rotation allows (56 cos th - 11.6 sin th >= 54, th <= 0.13). */
-    if(id==='slip'){v.g=lerp(48.4,56,ease(seg(u,.06,.24)));d.nom={...v};d.v={...v};d.rod=1;d.rodY=24.4;const eM=v.g/2-24,e=eM*ease(seg(u,.34,.52)),th=.12*ease(seg(u,.62,.76));
-      d.ps={e,y:24.4+th*v.g/2,th,p:placeYoke(v)};const q=yk(v),ov=30-(e+q.g/2),b0=band(0);d.load=u>.26&&u<.62;d.dy=26*ease(seg(u,.62,.76));if(u>.62){d.gaps=0;d.marks=0;}
+    if(id==='slip'){v.g=lerp(48.4,56,ease(seg(u,.06,.24)));const ov=slipOff(d,v,u),b0=band(0);
       const c0=fitv(v,0),c1=fitv(v,1);d.focus=u<.34?[0,1]:[2];d.dims=u<.34?[{id:'g',c:C.op}]:[];
       E(u<.34?`Tip spacing ${fmt(v.g,1)}. Worst case clearance ${sgn(c0-b0)}<br><b style="color:${C.grn}">Every pair assembles</b>`
         :u<.62?`Right foot engagement <b style="color:${ov<0?C.red:C.grn}">${fmt(Math.max(0,ov),1)}</b> mm${ov<0?'<br><b style="color:'+C.red+'">The foot has disengaged</b>':''}`
@@ -652,6 +668,11 @@ function render(d){
   const fv=FITS.map((_,i)=>fitp(d.v,i));
   $('treeh').textContent=FITS===RFITS?'Checks, margin in mm':'Fits, clearance in mm';const pp=d.ps.p,rd=FITS===RFITS,okA=pp.ok&&(!rd||fv.every(x=>x>=-1e-9));$('tree').innerHTML=FITS.map((F,i)=>`<li class="${(d.focus?d.focus.includes(i):(d.hl==null||d.hl===i))?'act':''}"><span class="fn">${i+1}</span>${F.n}<b style="color:${fv[i]<-1e-9?C.red:C.grn}">${sgn(fv[i],2)}</b></li>`).join('')+
     `<li class="act tot"><span class="fn" style="background:${okA?C.grn:C.red}">${okA?'\u2713':'\u00d7'}</span>${rd?'Assembles and engages':'Assembles'}<b style="color:${okA?C.grn:C.red}">${okA?'play '+fmt(Math.max(0,pp.ehi-pp.elo),2):'no'}</b></li>`;}
+/* the fits box has a fixed pixel size and the stage scales, so the callout moves below the box. With histograms on the right there is
+   no room there, and the callout goes under the drawing. */
+function placeCallout(d){const T=document.querySelector('.treebox');if(innerWidth<=700||!T.offsetHeight)return;
+  for(const e of ov.querySelectorAll('.lb.eq')){if(d.svgx){e.style.cssText='left:12px;top:auto;bottom:10px;max-width:60%';continue;}
+    if(!d.mill)e.style.top=Math.max(parseFloat(e.style.top),T.offsetTop+T.offsetHeight+8)+'px';}}
 function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   if(lastBi!==bi){lastBi=bi;$('stepname').innerHTML=`<b>${bi+1} of ${F.beats.length}</b>&ensp;${B[1]}`;$('hint').innerHTML=B[3];}
   [...$('rules').children].forEach((li,i)=>li.classList.toggle('on',d.rule===i));
@@ -662,7 +683,7 @@ function syncUI(d){const F=TABS[cur],B=F.beats[bi];
   const atEnd=bi===F.beats.length-1&&t>=B[2];$('play').innerHTML=playing?icons.pause:atEnd?icons.replay:icons.play;}
 function draw(){const F=TABS[cur],B=F.beats[bi],u=cl(t/B[2]);const d={labels:[],rule:-1};
   pose(cur,B[0],u,d,man);if(bi===0){const k=RM?0:ease(seg(u,.78,1));d.intro={t:F.beats[0][1],s:F.tag,op:(RM?1:ease(seg(u,0,.2)))*(1-k)};d.introK=k;}
-  render(d);syncUI(d);}
+  render(d);placeCallout(d);syncUI(d);}
 function go(i){const n=TABS[cur].beats.length;bi=cl(i,0,n-1);t=RM?TABS[cur].beats[bi][2]:0;playing=!RM;dirty=true;}
 let last=performance.now();
 function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;const F=TABS[cur],B=F.beats[bi];

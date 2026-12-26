@@ -161,11 +161,14 @@ const L2=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k)];
 const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const K=k=>`<kbd>${k}</kbd>`;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COL={un:'#1446B8',def:'#1E2329',hov:'#F28C28',sel:'#1F8FFF',ghost:'#9AA2AD',inf:'#D8A400'};
+const COL={un:'#1446B8',def:'#1E2329',hov:'#E86100',sel:'#1F8FFF',ghost:'#9AA2AD',inf:'#D8A400'};
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]),unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l];},perp=a=>[-a[1],a[0]];
 const f1=v=>(+v).toFixed(1);
 function poly(pts,stroke,w,dash){return `<polyline points="${pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} stroke-linecap="round" stroke-linejoin="round"/>`;}
+/* the hover glow (Marty, Dec 26): a soft halo under the orange line or point, so the pick is easy to see before the click */
+const halo=(pts,w=12)=>`<polyline points="${pts.map(p=>p.map(v=>(+v).toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#FF9A3C" stroke-width="${w}" opacity=".42" stroke-linecap="round" stroke-linejoin="round"/>`;
+const haloDot=(p,r=12)=>`<circle cx="${(+p[0]).toFixed(1)}" cy="${(+p[1]).toFixed(1)}" r="${r}" fill="#FF9A3C" opacity=".45"/>`;
 const dotSvg=(p,c,r)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${c}"/>`;
 const arcPts=(c,r,a0,a1,n=40)=>{const o=[];for(let i=0;i<=n;i++){const t=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([c[0]+r*Math.cos(t),c[1]-r*Math.sin(t)]);}return o;};
 const angOf=(c,p)=>Math.atan2(-(p[1]-c[1]),p[0]-c[0])*180/Math.PI;
@@ -234,6 +237,7 @@ function uHit(P,p){let best=null,bd=9;for(const [id,i] of Object.entries(PID)){c
   return dPoly(p,arcGeom(P).pts)<7?'A1':null;}
 function drawU(P,o={}){const sel=new Set(o.sel||[]),hv=o.hover,base=o.color||COL.un;const col=id=>sel.has(id)?COL.sel:id===hv?COL.hov:base,w=id=>sel.has(id)||id===hv?3.2:2;
   const order=['L1','L2','L3','L4','A1','L5','L6','L7'];const n=o.reveal==null?8:o.reveal;let h='<g aria-hidden="true">'+originSvg(ORG[0],ORG[1]);
+  if(hv&&!sel.has(hv))h+=UL[hv]?halo(UL[hv].map(i=>P[i])):hv==='A1'?halo(arcGeom(P).pts):haloDot(P[PID[hv]]);
   order.slice(0,n).forEach(id=>{h+=id==='A1'?poly(arcGeom(P).pts,col(id),w(id)):poly([P[UL[id][0]],P[UL[id][1]]],col(id),w(id));});
   if(o.rubber)h+=poly(o.rubber,base,2);
   const shownPts=n>=8?[1,2,3,4,5,6,7,8]:[...new Set(order.slice(0,n).flatMap(id=>id==='A1'?[5,6]:UL[id]))];
@@ -266,7 +270,7 @@ function pieces(ents){const out=[];
 const pieceAt=(Q,p)=>{let b=null,bd=8;for(const q of Q){const d=dPoly(p,q.pts);if(d<bd){bd=d;b=q;}}return b;};
 const nearPiece=(Q,p)=>Q.reduce((b,q)=>len(sub(q.mid,p))<len(sub(b.mid,p))?q:b,Q[0]);
 function drawPieces(Q,state,o={}){let h='<g aria-hidden="true">';const base=o.color||COL.un;
-  for(const q of Q){const s=state[q.id]||'solid';if(s==='gone')continue;const c=q.id===o.hover?COL.hov:base;h+=poly(q.pts,c,q.id===o.hover?3.2:2,s==='cons'?'8 5':null);}
+  for(const q of Q){const s=state[q.id]||'solid';if(s==='gone')continue;const c=q.id===o.hover?COL.hov:base;if(q.id===o.hover)h+=halo(q.pts);h+=poly(q.pts,c,q.id===o.hover?3.2:2,s==='cons'?'8 5':null);}
   if(o.ends)for(const q of Q){if((state[q.id]||'solid')==='gone')continue;}
   return h+'</g>';}
 
@@ -334,8 +338,8 @@ function stepsSvg(){const S=['1  Draw wonky','2  Add relations','3  Add dimensio
 
 T.relations={name:'Relations',tag:'Relations set the shape, dimensions set the size',
   beats:[['intro','Relations',3,'A relation is a rule between sketch entities: horizontal, parallel, tangent, equal. Watch the wonky bracket straighten one relation at a time.']]
-    .concat(BRACKET_RELS.map((r,i)=>['r'+i,r.k+(r.e.length>1||r.e[0]==='P0'?'':'')+': '+r.e.map(ENAME).join(' and ').replace('Point1@Origin','origin'),6,r.cap]))
-    .concat([['done','Shape done, size next',5,'Every line now has the right direction and the arc flows into both sides. The sketch is still <span class="bl">blue</span>: the sizes are free. Dimensions come next, and only a few are needed now.'],['try','Practice',0,'']]),
+    .concat(BRACKET_RELS.map((r,i)=>['r'+i,r.k+(r.e.length>1||r.e[0]==='P0'?'':'')+': '+r.e.map(ENAME).join(' and ').replace('Point1@Origin','origin'),r.e[1]?8.4:6,r.cap]))
+    .concat([['done','Shape done, size next',5,'Every line now has the right direction and the arc is tangent to both sides. The sketch is still <span class="bl">blue</span>: the sizes are free. Dimensions come next, and only a few are needed now.'],['try','Practice',0,'']]),
   rules:[{ok:1,t:'Select the entities, then pick the relation under Add Relations. It only lists relations that make sense for that selection.'},{ok:1,t:'Relations set the shape. Dimensions set the size.'},{ok:1,t:'Green icons on the sketch show each relation. Select one and press '+K('Delete')+' to remove it.'},{t:'Use Fix to hold geometry in place.'},{t:'Use two equal dimensions where Equal says what you mean.'}],
   ideas:['Each relation removes a way the sketch can move. If it still moves, ask which decision is missing.','If Add Relations does not list the relation you want, check the selection before anything else.','Two lines on one line are Collinear, never Coincident. A point and a line are never Tangent.'],
   scene(st){return drawU(st.P,st)+statusSvg('Under Defined');},
@@ -343,8 +347,8 @@ T.relations={name:'Relations',tag:'Relations set the shape, dimensions set the s
   pose(id,u){if(id==='intro')return {P:S0};if(id==='done')return {P:RSTATES[RSTATES.length-1],glyphs:allRels(99)};
     const i=+id.slice(1),r=BRACKET_RELS[i],Pa=RSTATES[i],Pb=RSTATES[i+1],k=ease(seg(u,.62,.92)),P=Pa.map((p,j)=>L2(p,Pb[j],k));
     const W=e=>uAnchor(Pa,e),pmPos=[110,330];
-    const frames=[[0,{c:[600,390],sel:[]}],[.12,{c:r.e[0],hover:r.e[0]}],[.22,{click:1,sel:[r.e[0]],hover:null}]];
-    if(r.e[1])frames.push([.32,{c:r.e[1],hover:r.e[1]}],[.42,{click:1,sel:r.e.slice(),hover:null}]);
+    const two=!!r.e[1],frames=two?[[0,{c:[600,390],sel:[]}],[.08,{c:r.e[0],hover:r.e[0]}],[.2,{click:1,sel:[r.e[0]],hover:null}],[.3,{c:r.e[1],hover:r.e[1]}],[.42,{click:1,sel:r.e.slice(),hover:null}]]
+      :[[0,{c:[600,390],sel:[]}],[.14,{c:r.e[0],hover:r.e[0]}],[.31,{click:1,sel:[r.e[0]],hover:null}]];
     frames.push([.5,{hl:r.k,hlOn:1}],[.6,{sel:[],hl:null}]);
     const st=kf(u,frames,W);st.P=P;st.glyphs=allRels(u>=.62?i+1:i);return st;},
   tasks:[{t:'Anchor the bottom-left corner to the origin.',ok:P=>len(sub(P.P[1],ORG))<1},
@@ -399,7 +403,7 @@ T.trim={name:'Trim',tag:'Fully define first, keep trimmed geometry as constructi
     case 'keep':return Object.assign(kf(u,[[0,{c:[560,380],trimPM:1,keep:false}],[.4,{keepOn:1}],[.55,{keep:true}]],W),{});
     case 'cut1':{const st=kf(u,[[0,{c:[560,380],trimPM:1,keep:true}],[.4,{c:'top',hover:TR.top}],[.6,{click:1,hover:null,state:{[TR.top]:'cons'}}]],W);st.tool=ti;return st;}
     case 'cut2':return kf(u,[[0,{c:'top',trimPM:1,tool:ti,keep:true,state:{[TR.top]:'cons'}}],[.4,{c:'low',hover:TR.low}],[.6,{click:1,hover:null,state:{[TR.top]:'cons',[TR.low]:'cons'}}]],W);
-    case 'without':return kf(u,[[0,{c:[560,380],trimPM:1,tool:ti,keep:false}],[.35,{c:'top',hover:TR.top}],[.55,{click:1,hover:null,state:{[TR.top]:'gone'},mid:false,defined:false}]],W);
+    case 'without':return kf(u,[[0,{c:[560,380],trimPM:1,tool:ti,keep:false}],[.38,{c:'top',hover:TR.top}],[.55,{click:1,hover:null,state:{[TR.top]:'gone'},mid:false,defined:false}]],W);
     case 'power':{const a=[300,150],b=[340,250],k=ease(seg(u,.2,.7)),p=L2(a,b,k);const st={trimPM:1,tool:ti,keep:true,mode:'Power trim',cur:u<.2?a:p};
       const trail=u>=.2?[a,p]:null;const state={};if(u>.35)state[TR.top]='cons';if(u>.62)state[TR.low]='cons';return Object.assign(st,{trail,state});}}},
   tasks:[{t:'Turn on <b>Keep trimmed entities as construction geometry</b> before you trim.',ok:P=>P.keep&&!P.badTrim},
@@ -435,8 +439,8 @@ function drawLP(s,o={}){const k=LP.k;let h='<g aria-hidden="true">'+originSvg(LP
   h+=poly([lpx([0,0]),lpx([LP.w,0]),lpx([LP.w,LP.h]),lpx([0,LP.h]),lpx([0,0])],o.def!=null?COL.def:COL.un,2);
   if(o.ghost)for(const g of lpInst(o.ghost))if(!(o.ghost.skip||[]).includes(g.key))h+=`<circle cx="${f1(lpx(g.c)[0])}" cy="${f1(lpx(g.c)[1])}" r="${f1(r+5)}" fill="none" stroke="#C9CED4" stroke-width="6"/>`;
   if(s){const I=lpInst(s);const e1=I.filter(q=>q.j===0).pop(),e2=I.filter(q=>q.i===0).pop();if(e1&&s.n1>1)h+=poly([lpx(LP.seed),lpx(e1.c)],'#9AA2AD',1,'4 4');if(e2&&s.n2>1)h+=poly([lpx(LP.seed),lpx(e2.c)],'#9AA2AD',1,'4 4');
-    for(const q of I){const p=lpx(q.c),sk=(s.skip||[]).includes(q.key);if(sk){h+=dotSvg(p,'#D6336C',4);continue;}const seed=q.i===0&&q.j===0,dk=o.def&&((seed&&o.def>=1)||(q.j===0&&o.def>=2)||o.def>=3);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${seed&&o.seedSel?COL.sel:q.key===o.hover?COL.hov:dk?COL.def:COL.un}" stroke-width="${seed&&o.seedSel?3:2}"/>`;}}
-  else{const p=lpx(LP.seed);h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${o.seedSel?COL.sel:COL.un}" stroke-width="${o.seedSel?3:2}"/>`;}
+    for(const q of I){const p=lpx(q.c),sk=(s.skip||[]).includes(q.key);if(sk){h+=dotSvg(p,'#D6336C',4);continue;}if(q.key===o.hover)h+=halo(arcPts(p,r,0,360));const seed=q.i===0&&q.j===0,dk=o.def&&((seed&&o.def>=1)||(q.j===0&&o.def>=2)||o.def>=3);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${q.key===o.hover?COL.hov:seed&&o.seedSel?COL.sel:dk?COL.def:COL.un}" stroke-width="${seed&&o.seedSel||q.key===o.hover?3.2:2}"/>`;}}
+  else{const p=lpx(LP.seed),hv=o.hover==='0,0';if(hv)h+=halo(arcPts(p,r,0,360));h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${hv?COL.hov:o.seedSel?COL.sel:COL.un}" stroke-width="${hv||o.seedSel?3.2:2}"/>`;}
   return h+'</g>';}
 const pmLin=s=>`<div class="pmh">${IC('sketch__linear_sketch_pattern')}Linear Pattern</div><div class="grpb"><b>Direction 1</b><ul><li>X-axis</li><li>${s.s1.toFixed(2)}mm spacing</li><li class="${s.hl==='n1'?'on':''}">${s.n1} instances</li><li>${s.a1.toFixed(2)}deg</li></ul></div><div class="grpb"><b>Direction 2</b><ul><li>Y-axis</li><li class="${s.hl==='s2'?'on':''}">${s.s2.toFixed(2)}mm spacing</li><li class="${s.hl==='n2'?'on':''}">${s.n2} instances</li></ul></div><div class="grpb"><b>Entities to Pattern</b><ul>${s.sel?'<li>Arc1</li>':'<li class="none">Select the seed</li>'}</ul></div><div class="grpb"><b>Instances to Skip</b><ul>${(s.skip||[]).length?s.skip.map(k=>`<li>(${k.split(',').map(v=>+v+1).join(', ')})</li>`).join(''):'<li class="none">None</li>'}</ul></div>`;
 T.linear={name:'Linear sketch pattern',tag:'Rows and columns of sketch geometry',
@@ -457,10 +461,10 @@ T.linear={name:'Linear sketch pattern',tag:'Rows and columns of sketch geometry'
   cmd:cmdSketch,
   pose(id,u){const seedP=add(lpx(LP.seed),[LP.r*LP.k,0]);const base={n1:4,s1:35,a1:0,n2:1,s2:10,skip:[]};switch(id){
     case 'intro':return {};
-    case 'seed':return kf(u,[[0,{c:[560,390]}],[.4,{c:seedP}],[.55,{click:1,seedSel:1,s:{n1:2,s1:10,a1:0,n2:1,s2:10}}]],null);
+    case 'seed':return kf(u,[[0,{c:[560,390]}],[.35,{c:seedP,hover:'0,0'}],[.56,{click:1,hover:null,seedSel:1,s:{n1:2,s1:10,a1:0,n2:1,s2:10}}]],null);
     case 'd1':{const k=seg(u,.15,.8);return {seedSel:1,s:{n1:Math.max(2,Math.round(lerp(2,4,k))),s1:lerp(10,35,ease(k)),a1:0,n2:1,s2:10},hl:'n1'};}
     case 'd2':{const k=seg(u,.15,.8);return {seedSel:1,s:{...base,n2:k>.3?2:1,s2:lerp(10,45,ease(k))},hl:k<.4?'n2':'s2'};}
-    case 'skip':{const s={...base,n2:2,s2:45,skip:[]};const tgt=lpx([LP.seed[0]+2*35,LP.seed[1]+45]);const st=kf(u,[[0,{c:[560,390]}],[.4,{c:tgt}],[.55,{click:1}]],null);st.seedSel=1;st.s=u>=.55?{...s,skip:['2,1']}:s;return st;}
+    case 'skip':{const s={...base,n2:2,s2:45,skip:[]};const tgt=lpx([LP.seed[0]+2*35,LP.seed[1]+45]);const st=kf(u,[[0,{c:[560,390]}],[.36,{c:tgt,hover:'2,1'}],[.55,{click:1,hover:null}]],null);st.seedSel=1;st.s=u>=.55?{...s,skip:['2,1']}:s;return st;}
     case 'linked':{const k=ease(seg(u,.2,.7));return {s:{...base,n2:2,s2:45,skip:['2,1']},r:LP.r+3*k};}
     case 'dseed':case 'ddir1':case 'ddir2':{const lv={dseed:1,ddir1:2,ddir2:3}[id],on=u>.35,L=on?lv:lv-1,S={...base,n2:2,s2:45,skip:['2,1']};
       const c=lpx(LP.seed),c2=lpx([LP.seed[0]+35,LP.seed[1]]),c3=lpx([LP.seed[0],LP.seed[1]+45]),K=COL.def;let raw='';
@@ -489,7 +493,7 @@ function cpInst(s){const n=s.n,step=s.eq?(s.ang>=360?360/n:s.ang/Math.max(1,n-1)
 function drawCP(s,o={}){let h='<g aria-hidden="true">'+originSvg(CP.o[0],CP.o[1]);h+=`<circle cx="${CP.o[0]}" cy="${CP.o[1]}" r="${CP.R*CP.k}" fill="none" stroke="${o.def!=null?COL.def:COL.un}" stroke-width="2"/>`;
   if(o.ghost)for(const c of cpInst(o.ghost)){const p=cpx(c);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(CP.r*CP.k+5)}" fill="none" stroke="#C9CED4" stroke-width="6"/>`;}
   if(o.bolt)h+=`<circle cx="${CP.o[0]}" cy="${CP.o[1]}" r="${CP.br*CP.k}" fill="none" stroke="#9AA2AD" stroke-width="1" stroke-dasharray="5 4"/>`;
-  const I=s?cpInst(s):[[0,CP.br]];I.forEach((c,i)=>{const p=cpx(c);if(i&&s)h+=poly([CP.o,p],'#9AA2AD',1,'4 4');const dk=o.def&&((!i&&o.def>=1)||o.def>=2);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${CP.r*CP.k}" fill="none" stroke="${!i&&o.seedSel?COL.sel:dk?COL.def:COL.un}" stroke-width="${!i&&o.seedSel?3:2}"/>`;});
+  const I=s?cpInst(s):[[0,CP.br]];I.forEach((c,i)=>{const p=cpx(c),hv=!i&&o.hover==='seed';if(hv)h+=halo(arcPts(p,CP.r*CP.k,0,360));if(i&&s)h+=poly([CP.o,p],'#9AA2AD',1,'4 4');const dk=o.def&&((!i&&o.def>=1)||o.def>=2);h+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${CP.r*CP.k}" fill="none" stroke="${hv?COL.hov:!i&&o.seedSel?COL.sel:dk?COL.def:COL.un}" stroke-width="${hv||!i&&o.seedSel?3.2:2}"/>`;});
   return h+'</g>';}
 const pmCirc=s=>`<div class="pmh">${IC('sketch__circular_sketch_pattern')}Circular Pattern</div><div class="grpb"><b>Parameters</b><ul><li>Center: ${s.center?'Point1@Origin':'<i>select</i>'}</li><li>${CP.br.toFixed(2)}mm radius</li><li class="${s.hl==='ang'?'on':''}">${s.ang.toFixed(0)}deg</li><li class="${s.hl==='eq'?'on':''}">${s.eq?'☑':'☐'} Equal spacing</li><li class="${s.hl==='n'?'on':''}">${s.n} instances</li></ul></div><div class="grpb"><b>Entities to Pattern</b><ul>${s.sel?'<li>Arc1</li>':'<li class="none">Select the seed</li>'}</ul></div>`;
 T.circular={name:'Circular sketch pattern',tag:'Copies around a center point',
@@ -507,7 +511,7 @@ T.circular={name:'Circular sketch pattern',tag:'Copies around a center point',
   cmd:cmdSketch,
   pose(id,u){const seedP=add(cpx([0,CP.br]),[CP.r*CP.k,0]);switch(id){
     case 'intro':return {};
-    case 'seed':{const st=kf(u,[[0,{c:[560,390]}],[.35,{c:seedP}],[.5,{click:1,seedSel:1}]],null);if(st.seedSel){st.bolt=1;st.s={n:4,ang:360,eq:true};}return st;}
+    case 'seed':{const st=kf(u,[[0,{c:[560,390]}],[.33,{c:seedP,hover:'seed'}],[.5,{click:1,hover:null,seedSel:1}]],null);if(st.seedSel){st.bolt=1;st.s={n:4,ang:360,eq:true};}return st;}
     case 'eq':{const k=seg(u,.15,.7);return {seedSel:1,bolt:1,s:{n:Math.round(lerp(4,6,k)),ang:360,eq:true},hl:'n'};}
     case 'dseed':case 'dinst':{const lv=id==='dseed'?1:2,L=u>.35?lv:lv-1,c=cpx([0,CP.br]),K=COL.def,a2=(CP.a0+60)*Math.PI/180,c2=cpx([CP.br*Math.cos(a2),CP.br*Math.sin(a2)]);let raw='';
       if(L>=1)raw+=dimV(CP.o[1],c[1],CP.o[0]+40,CP.o[0]+8,'50',K)+glyph(add(c,[-26,0]),RICON.Vertical)+leader(add(c,[11,-11]),add(c,[40,-30]),'⌀14',K);

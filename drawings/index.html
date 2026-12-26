@@ -341,11 +341,11 @@ function bracket3(p){const f=(P,fill)=>poly(P.map(q=>p(...q)),{fill,w:2.6});
 const VIEWS={name:'Views',tag:'Put every view where the reader expects it',
   beats:[['wrong','Scattered views',6,'Views dropped anywhere. The reader has to guess which side each one shows.'],
     ['place','Third-angle placement',5,'Top view goes above the front view. Right view goes to its right.'],
-    ['align','Align and match scale',5,'Same scale, lined up. Every edge now carries straight across from view to view.'],
+    ['align','Align and match scale',5,'Same scale, aligned. Every edge now projects straight across from view to view.'],
     ['look','One straight look each',10,'Turn the part until you look square at one side. That flat look is the front view. Look straight down for the top view, and straight from the right for the right view.'],
     ['box','Why it works',9,'Fold the sheet into a glass box around the part. Each view is what you see through that pane. Unfold it and the layout is third angle.'],
     ['iso','Add the isometric',4.5,'One isometric shows the overall shape before anyone reads the details. Keep dimensions off it.']],
-  rules:['Top view above, right view to the right.','Projected views line up and share one scale.','One isometric on every part sheet, with no dimensions on it. Show the most informative side, with its edges visible.','A rear view goes to the right of the right view.'],
+  rules:['Top view above, right view to the right.','Projected views align and share one scale.','One isometric on every part sheet, with no dimensions on it. Show the most informative side, with its edges visible.','A rear view goes to the right of the right view.'],
   stills:{box:.5,look:.3},
   pose(S){const p=S.k('place'),a=S.k('align'),cp=S.c('place'),ca=S.c('align');
     const fx=mix(330,90,p),fy=mix(95,300,p),bow=Math.sin(Math.PI*p),tx=mix(mix(385,128,p)+230*bow,90,a),ty=mix(mix(365,85,p),85,a),rs=mix(3.3,5,a),rx=mix(mix(90,480,p),455,a),ry=mix(mix(130,270,p)-70*bow,300,a);
@@ -397,11 +397,11 @@ function pocket3(P,{go=0,hx=0,pane=0,far=24}){const f=(Q,fill,w=2.4)=>poly(Q.map
       +[[[60,0,18],[60,0,36]],[[60,30,18],[60,30,36]],[[0,30,18],[0,30,36]],[[10,30,18],[10,30,30]],[[10,30,30],[50,30,30]],[[50,30,30],[50,30,18]],...(cut?[[[0,30,18],[10,30,18]],[[50,30,18],[60,30,18]],[[60,0,18],[60,30,18]]]:[])].map(q=>e(...q)).join('')
       +F([[0,0,36],[60,0,36],[60,30,36],[0,30,36]],'#E3E7EC'),1-seg(go,.55,1));}
   return g;}
-const SECT={name:'Sections',tag:'Show inside features as solid edges',
-  beats:[['wrong','Dimensions on dashed lines',6,'The pocket depth and the hole are dimensioned to hidden lines. Dashed edges are hard to read and easy to confuse.'],
+const SECT={name:'Sections',tag:'Show internal features as visible edges',
+  beats:[['wrong','Dimensions on hidden lines',6,'The pocket depth and the hole are dimensioned to hidden lines. Dashed edges are hard to read and easy to confuse.'],
     ['cut','Cut the part',6,'Draw a cutting plane line through the pocket. It is a flat plane seen on edge. The arrows show which way you will look.'],
     ['sec','Open it up',12,'The plane cuts the part and the front half comes away. Look the way the arrows point, and you see Section A-A. Hidden edges turn solid, and hatching marks the material that was cut.'],
-    ['dim','Dimension visible edges',5.5,'The depth now lands on a solid edge. The hole moves to the view where it is a circle.']],
+    ['dim','Dimension visible edges',5.5,'The depth now lands on a visible edge. The hole moves to the view where it is a circle.']],
   rules:['Dimension to visible edges, never to hidden lines.','Every section has a cutting plane line and a matching label.','Place the section on the side opposite the arrows, at the same scale when you can.'],
   stills:{sec:.56},
   pose(S){const s=5,x=130,ty=85,fy=350,cu=S.k('cut',.05,.35),fly=S.at('sec'),se=fly?(S.u>.86?1:0):S.k('sec'),di=S.k('dim'),cd=S.c('dim'),cx=x+150,my=ty+90;let o='';
@@ -555,7 +555,7 @@ const HOLES={name:'Hole callouts',tag:'One pattern, one callout',
     return o;}};
 
 /* ================= 8. DIAMETERS ================= */
-const DIA={name:'Diameters',tag:'Round features read across, not from the middle',
+const DIA={name:'Diameters',tag:'Dimension round features across, not from the centerline',
   beats:[['wrong','Radii everywhere',6,'A knob dimensioned from its centerline, with the symbols swapped.'],
     ['turn','Measure across',6,'The centerline is not on the part. Stretch each dimension edge to edge and it becomes a diameter you can measure.'],
     ['bore','Full circles get Ø',4.5,'Holes and bores are always diameters. That is the size of the drill, the pin and the gauge.'],
@@ -607,7 +607,7 @@ const VAL={name:'Values',tag:'Every digit should mean something',
     ['lead','Add the leading zero',4.5,'A lone decimal point is easy to miss. Read .5 as 5 and the chamfer is ten times too big.'],
     ['round','Choose the value',5.5,'Why not 18? If nothing depends on 17.93, use the clean number.'],
     ['tol','Tolerance where it matters',5.5,'A pin has to fit this hole, so say how tightly it is held. Everything else stays plain.']],
-  rules:['Metric values have no trailing zeros.','Values under 1 start with 0.','Sizes are clean numbers you chose.','Tolerances go on the features that need control.','No wall, rib or slot works out thinner than 0.5 mm.'],
+  rules:['Metric values have no trailing zeros.','Values under 1 start with 0.','Sizes are clean numbers you chose.','Tolerances go on the features that need control.','No wall, rib or slot is thinner than 0.5 mm, including any you have to calculate.'],
   pose(S){const x=270,y=170,w=360,h=240,ch=mix(12,12,1),z=S.k('zero'),l=S.k('lead'),r=S.k('round'),t=S.k('tol');
     const big=S.at('lead')?ease(seg(S.u,.02,.14))*(1-ease(seg(S.u,.24,.42))):0,q=6+54*big,hx=x+mix(107.6,108,r),hy=y+120;
     let o=poly([[x,y],[x+w-q,y],[x+w,y+q],[x+w,y+h],[x,y+h]],{fill:FILL,c:INK});
@@ -640,10 +640,10 @@ function rollOut(M,k,n0){const th=k*Math.PI/2,c=Math.cos(th),s=Math.sin(th),u=.7
 const OTHER={name:'Special views',tag:'Pick the view that answers the question',
   beats:[['wrong','Four questions, no answers',6,'Each drawing leaves the reader asking something that the right view would show.'],
     ['place','Section on the correct side',7,'The arrows show where you are looking. They point left, so the section goes on the right.'],
-    ['aux','Auxiliary view',10,'A hole on a slanted face looks oval in a standard view. Roll the part out along the blue lines until you look square at the face. Now it shows its true shape, and the hole is round.'],
+    ['aux','Auxiliary view',10,'A hole on a slanted face appears elliptical in a standard view. Roll the part out along the blue lines until you look square at the face. Now it shows its true shape, and the hole is round.'],
     ['alt','Alternate position view',7,'Show both ends of the travel and the reader sees how far the part moves.'],
-    ['explode','Exploded view',7,'Pull the assembly apart along its axis to show how it goes together.']],
-  rules:['Section views sit on the side opposite the arrows, and never crowd another standard view.','Auxiliary views show slanted faces in true shape.','Alternate position views show the range of motion.','Exploded views show how the parts go together.'],
+    ['explode','Exploded view',7,'Pull the assembly apart along its axis to show how it assembles.']],
+  rules:['Section views sit on the side opposite the arrows, and never crowd another standard view.','Auxiliary views show slanted faces in true shape.','Alternate position views show the range of motion.','Exploded views show how the parts assemble.'],
   cam:{place:[232,195,600],aux:[668,195,600],alt:[232,420,600],explode:[668,420,600]},
   pose(S){let o='';
     { const k=S.k('place',...K2),c=S.c('place',...K2),x=mix(50,345,k),y=90+70*Math.sin(Math.PI*k);let g=rect(155,90,130,110)+circ(220,145,30)+cmark(220,145,30);
@@ -706,7 +706,7 @@ const START={name:'Starting point',tag:'Build complex shapes out from one place'
   beats:[['wrong','Four starting points',6,'These dimensions start from four different edges. The reader rebuilds the shape in their head.'],
     ['datum','Pick where to start',5.5,'Choose an edge, a centerline or a pivot hole. Here it is the left edge and the bottom edge.'],
     ['stack','Build out from it',6.5,'Every step is measured from the same two edges, in the order the shape was designed.']],
-  rules:['Complex shapes have one clear starting point.','Dimensions build out from it, smallest to largest.','Features that line up share one centerline and one dimension.'],
+  rules:['Complex shapes have one clear starting point.','Dimensions build out from it, smallest to largest.','Aligned features share one centerline and one dimension.'],
   pose(S){const s=5.5,x=235,yb=470,X=v=>x+v*s,Y=v=>yb-v*s,d=S.k('datum'),k=S.k('stack'),c=S.c('stack');let o=poly([[X(0),yb],[X(70),yb],[X(70),Y(14)],[X(45),Y(14)],[X(45),Y(28)],[X(20),Y(28)],[X(20),Y(40)],[X(0),Y(40)]],{fill:FILL});
     if(d>0)o+=grp(line(X(0),yb,X(0),mix(yb,Y(40),d),GRN,7)+line(X(0),yb,mix(X(0),X(70),d),yb,GRN,7),S.id==='done'?0:1);
     o+=hd(X(0),X(20),Y(40)-45,Y(40),Y(40),'20',S.i===0||S.k('stack')<1?INK:INK);
@@ -775,7 +775,7 @@ const SPL={name:'Splines',tag:'Points on the curve, values in a table',
 /* ================= MORE CALLOUTS ================= */
 const MORE={name:'More callouts',tag:'A size, a location and the right symbol',W:1350,
   beats:[['wrong','Six to fix',5.5,'Every callout here is incomplete, and not one of these features is located.'],
-    ['blind','Blind hole',8,'Put the depth in the callout, not on dashed lines in another view. Then locate the center in both directions.'],
+    ['blind','Blind hole',8,'Put the depth in the callout, not on hidden lines in another view. Then locate the center in both directions.'],
     ['hex','Hex pocket',8.5,'Size it across the flats, the way nuts are sized and the pocket is checked. Mark the center, locate it, and show the depth on a section.'],
     ['cham','Chamfers',9,'“3 X 45°” only works at 45°, where both legs are equal. At any other angle, dimension the distance and the angle on the view.'],
     ['sph','Ball end',7.5,'S means spherical. Without it the reader expects a cylinder. Locate the ball by its center.'],
@@ -865,7 +865,7 @@ const FITS={name:'Fits',tag:'Parts vary, so leave room on purpose',
     ['clear','Design the clearance',8,'Make both holes Ø3.3. In the same worst case, the screw just goes through.'],
     ['fasten','Give it something to grab',6.5,'A clearance hole holds nothing. Show the nut, thread or insert on the mating part.'],
     ['note','Say it on the sheet',6.5,'Ø3.3 for a 3 mm screw looks like a mistake until a note says it was on purpose.']],
-  rules:['Clearance covers the tolerance on size and on location, for both parts.','With our vendor, about 0.3 is the least that reliably goes together for a screw through two parts.','Every clearance hole has something to fasten into.','Printed threads strip, so use a heat-set insert or a nut trap.','A note names each fit, the mating part and the clearance.'],
+  rules:['Clearance covers the tolerance on size and on location, for both parts.','With our vendor, about 0.3 is the minimum that reliably assembles for a screw through two parts.','Every clearance hole has something to fasten into.','Printed threads strip, so use a heat-set insert or a nut trap.','A note names each fit, the mating part and the clearance.'],
   stills:{vary:.85},
   pose(S){const cx=300,c=S.k('clear',.12,.35),va=S.at('vary'),e=va?ease(seg(S.u,.25,.45)):S.at('clear')?1:S.at('fasten')?1-ease(seg(S.u,0,.15)):0,fa=S.k('fasten',.2,.5),no=S.k('note',.15,.6);
     const hw=(150+mix(15,45,c)-15*e)/2,c1=cx+15*e,c2=cx-15*e,yt=255,ym=335,yb=440;
