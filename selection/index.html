@@ -143,7 +143,11 @@ const lerp=(a,b,k)=>a+(b-a)*k;
 const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const K=k=>`<kbd>${k}</kbd>`;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COL={sk:'#1446B8',hov:'#F28C28',sel:'#1F8FFF',edge:'#1E2329',face:'#C9D3DE',faceS:'#A9B7C6'};
+const COL={sk:'#1446B8',hov:'#E86100',sel:'#1F8FFF',edge:'#1E2329',face:'#C9D3DE',faceS:'#A9B7C6'};
+
+/* the hover glow (Marty, Dec 26): a soft halo under the orange line or point, so the pick is easy to see before the click */
+const halo=(pts,w=12)=>`<polyline points="${pts.map(p=>p.map(v=>(+v).toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#FF9A3C" stroke-width="${w}" opacity=".42" stroke-linecap="round" stroke-linejoin="round"/>`;
+const haloDot=(p,r=12)=>`<circle cx="${(+p[0]).toFixed(1)}" cy="${(+p[1]).toFixed(1)}" r="${r}" fill="#FF9A3C" opacity=".45"/>`;
 
 /* ================= sketch geometry (deliberately simple: separate entities, not a whole profile) ================= */
 const SK={
@@ -170,6 +174,7 @@ function drawSketch(st){let h=`<g aria-hidden="true">`;
   h+=`<g transform="translate(70,370)"><path d="M0 0h34M0 0v-34" stroke="#D33A2C" stroke-width="2" fill="none"/><path d="M34 0l-7-3v6zM0 -34l-3 7h6z" fill="#D33A2C"/></g>`;
   const sel=new Set(st.sel||[]),hv=st.hover;
   const mh=hv&&SK[hv].of?SK[hv].of:null;
+  if(hv&&!sel.has(hv)){const e=SK[hv];if(e.of)h+=halo(samples(SK[e.of]));h+=e.p?haloDot(e.p):halo(samples(e));}
   const col=id=>sel.has(id)?COL.sel:id===hv||id===mh?COL.hov:COL.sk,w=id=>sel.has(id)||id===hv||id===mh?3.2:2;
   for(const [id,e] of Object.entries(SK)){if(e.t==='line')h+=`<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="${col(id)}" stroke-width="${w(id)}" stroke-linecap="round"/>`;
     if(e.t==='arc'||e.t==='circle'){const s=samples(e);h+=`<polyline points="${s.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${col(id)}" stroke-width="${w(id)}"/>`;}}
@@ -218,6 +223,7 @@ function drawVB(st){const sel=new Set(st.sel||[]),hv=st.hover;let h='<g aria-hid
   const fs=Object.entries(VB.faces).sort((a,b)=>a[1].depth-b[1].depth);
   for(const [id,f] of fs){const base=Math.round(150+80*f.sh);let fill=`rgb(${base-8},${base},${base+12})`;
     if(sel.has(id))fill='#7FB8F5';else if(id===hv)fill='#F6B26B';h+=`<polygon points="${f.pts.map(q=>q.join(',')).join(' ')}" fill="${fill}"/>`;}
+  if(hv&&!sel.has(hv)){const f=VB.faces[hv],e=VB.edges[hv],q=VB.verts[hv];h+=f?halo([...f.pts,f.pts[0]],9):e?halo([e.a,e.b],14):q?haloDot(q.p):'';}
   for(const [id,e] of Object.entries(VB.edges)){const c=sel.has(id)?COL.sel:id===hv?COL.hov:COL.edge,w=sel.has(id)||id===hv?3.6:1.4;h+=`<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;}
   for(const [id,q] of Object.entries(VB.verts))if(sel.has(id)||id===hv)h+=`<circle cx="${q.p[0]}" cy="${q.p[1]}" r="5.5" fill="${sel.has(id)?COL.sel:COL.hov}" stroke="#fff" stroke-width="1.5"/>`;
   return h+'</g>';}
@@ -280,9 +286,9 @@ T.hover={name:'Hover and click',tag:'Look for orange before you click',mode:'sk'
    ['hpoint','Hover a point',5.5,'Move onto an endpoint and the <span class="o">point</span> lights up orange instead of the line. Check which one is orange before you click.'],
    ['hmid','Hover a midpoint',6,'Move to the middle of a line and its <span class="o">midpoint</span> lights up with the line. Click there to select the midpoint, not the line. Use it for relations such as Horizontal or Vertical to another point.'],
    ['hquad','Hover a quadrant point',6.5,'Circles work the same way. Move to the top, bottom, left or right of a circle and that <span class="o">quadrant point</span> lights up with the circle. Click to select it.'],
-   ['click','Click to select',5,'Click, and the line turns <span class="bl">blue</span>: it is selected. The PropertyManager shows Line Properties and the relations one line can take.'],
+   ['click','Click to select',5.5,'Click, and the line turns <span class="bl">blue</span>: it is selected. The PropertyManager shows Line Properties and the relations one line can take.'],
    ['ctrl','Ctrl adds to the selection',6,`Hold ${K('Ctrl')} and click another entity to add it. A plain click would replace the selection.`],
-   ['shift','Shift works the same',6.5,`In a sketch, ${K('Shift')} adds to the selection exactly like ${K('Ctrl')}. Click empty space first to start over.`],
+   ['shift','Shift works the same',8.5,`In a sketch, ${K('Shift')} adds to the selection exactly like ${K('Ctrl')}. Click empty space first to start over.`],
    ['clear','Clear the selection',4,`Click empty space, or press ${K('Esc')}, and nothing is selected.`],
    ['try','Practice',0,'']],
   rules:[{ok:1,t:'Watch for the <span class="o">orange</span> highlight. It shows what a click will pick, a line or its endpoint.'},{ok:1,t:'Hover the middle of a line for its <span class="o">midpoint</span>, or the top, bottom or sides of a circle for a <span class="o">quadrant point</span>. The diamond marker shows which point a click will pick.'},{ok:1,t:`${K('Ctrl')} or ${K('Shift')} and click adds to the selection. A plain click replaces it.`},{ok:1,t:`Click empty space or press ${K('Esc')} to clear the selection.`},{t:'Click before you see the orange highlight on the entity you mean.'}],
@@ -293,9 +299,9 @@ T.hover={name:'Hover and click',tag:'Look for orange before you click',mode:'sk'
     case 'hpoint':return kf(u,[[0,{c:'L1',hover:'L1'}],[.4,{c:[300,300],hover:'L1'}],[.6,{c:'P3',hover:'P3'}]],W);
     case 'hmid':return kf(u,[[0,{c:'P3',hover:'P3'}],[.3,{c:[280,300],hover:'L1'}],[.5,{c:'M1',hover:'M1'}],[.72,{click:1,sel:['M1'],hover:null}]],W);
     case 'hquad':return kf(u,[[0,{c:'M1',sel:['M1']}],[.25,{c:'C1',hover:'C1'}],[.45,{c:'Q2',hover:'Q2'}],[.62,{c:'Q1',hover:'Q1'}],[.8,{click:1,sel:['Q1'],hover:null}]],W);
-    case 'click':return kf(u,[[0,{c:[600,380],sel:[]}],[.15,{c:'L1',hover:'L1'}],[.3,{click:1,sel:['L1'],hover:null}]],W);
+    case 'click':return kf(u,[[0,{c:[600,380],sel:[]}],[.15,{c:'L1',hover:'L1'}],[.34,{click:1,sel:['L1'],hover:null}]],W);
     case 'ctrl':return kf(u,[[0,{c:'L1',sel:['L1']}],[.35,{c:'L3',hover:'L3',key:'Ctrl'}],[.55,{click:1,sel:['L1','L3'],hover:null}],[.85,{key:''}]],W);
-    case 'shift':return kf(u,[[0,{c:'L3',sel:['L1','L3']}],[.2,{c:[560,90]}],[.3,{click:1,sel:[]}],[.45,{c:'L2',hover:'L2'}],[.55,{click:1,sel:['L2'],hover:null}],[.72,{c:'A1',hover:'A1',key:'Shift'}],[.85,{click:1,sel:['L2','A1'],hover:null}]],W);
+    case 'shift':return kf(u,[[0,{c:'L3',sel:['L1','L3']}],[.13,{c:[560,90]}],[.18,{click:1,sel:[]}],[.32,{c:'L2',hover:'L2'}],[.45,{click:1,sel:['L2'],hover:null}],[.62,{c:'A1',hover:'A1',key:'Shift'}],[.75,{click:1,sel:['L2','A1'],hover:null}]],W);
     case 'clear':return kf(u,[[0,{c:'A1',sel:['L2','A1']}],[.45,{c:[580,80]}],[.6,{click:1,sel:[]}]],W);}},
   tasks:[{t:'Select <b>Line3</b> and <b>Point1</b> together.',ok:s=>same(s,['L3','P1'])},
          {t:'Select only the corner point where <b>Line1</b> and <b>Line2</b> meet.',ok:s=>same(s,['P3'])},
@@ -324,14 +330,14 @@ T.filters={name:'Selection filters',tag:'The purple funnel means a filter is on'
          {t:'Turn every filter off and confirm the funnel is gone.',ok:(s,h,f)=>!(f.on!==false&&(f.E||f.X||f.V))&&h.had([E_V])}]};
 T.pairs={name:'What a selection allows',tag:'The relations depend on what you picked',mode:'sk',
   beats:[['intro','What a selection allows',3,'Add Relations only offers relations that make sense for what you selected. Pick the wrong pair and the relation you want is not there.'],
-   ['ptline','A point and a line',6,'A point and a line offer Coincident and Midpoint. <b>A point can never be tangent to a line.</b>'],
-   ['lines','Two lines',6,'Two lines offer Horizontal, Vertical, Collinear, Perpendicular, Parallel and Equal. <b>A line can never be coincident to another line.</b> To put two lines on one line, use Collinear.'],
-   ['linearc','A line and an arc',5.5,'A line and an arc offer Tangent and Equal Curve Length. Tangent needs a curve.'],
-   ['pts','Two points',5.5,'Two points offer Horizontal, Vertical, Coincident and Merge.'],
+   ['ptline','A point and a line',8,'A point and a line offer Coincident and Midpoint. <b>A point can never be tangent to a line.</b>'],
+   ['lines','Two lines',8.5,'Two lines offer Horizontal, Vertical, Collinear, Perpendicular, Parallel and Equal. <b>A line can never be coincident to another line.</b> To put two lines on one line, use Collinear.'],
+   ['linearc','A line and an arc',7.5,'A line and an arc offer Tangent and Equal Curve Length. Tangent needs a curve.'],
+   ['pts','Two points',7.5,'Two points offer Horizontal, Vertical, Coincident and Merge.'],
    ['try','Practice',0,'']],
   rules:[{ok:1,t:'Select the entities first, then read the Add Relations list. It only lists what is possible.'},{t:'A point is tangent to a line. Tangent needs a line and an arc or circle.'},{t:'Two lines are coincident. Use Collinear for two lines on one line.'},{ok:1,t:'Watch the orange highlight: picking an endpoint instead of its line changes the whole list.'}],
   ideas:['If the relation you want is missing, check what is selected before anything else.','The same two lines offer Horizontal and Vertical too. Those make both lines horizontal or vertical.'],
-  pose(id,u){const W=skPos;const pair=(a,b)=>kf(u,[[0,{c:[600,380],sel:[]}],[.15,{c:a,hover:a}],[.27,{click:1,sel:[a],hover:null}],[.45,{c:b,hover:b,key:'Ctrl'}],[.57,{click:1,sel:[a,b],hover:null}],[.75,{key:''}]],W);
+  pose(id,u){const W=skPos;const pair=(a,b)=>kf(u,[[0,{c:[600,380],sel:[]}],[.12,{c:a,hover:a}],[.26,{click:1,sel:[a],hover:null}],[.41,{c:b,hover:b,key:'Ctrl'}],[.55,{click:1,sel:[a,b],hover:null}],[.75,{key:''}]],W);
     switch(id){case 'intro':return {labels:['L1','L2','L3','A1','P1','C1']};case 'ptline':return pair('P1','L1');case 'lines':return pair('L1','L3');case 'linearc':return pair('L2','A1');case 'pts':return pair('P1','P2');}},
   tasks:[{t:'Make <b>Midpoint</b> appear in Add Relations.',ok:s=>(relations(s)||[]).includes('Midpoint')},
          {t:'Make <b>Collinear</b> appear.',ok:s=>(relations(s)||[]).includes('Collinear')},
