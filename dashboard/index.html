@@ -136,10 +136,11 @@ function tokenDue(due){let d=D(due),left=7;const R=new Set(DATA.cal.recess);whil
 const mover=i=>[i.id,i.with].find(x=>x&&S.tok[x]&&!S.rg?.[x]);
 const dueOf=i=>{const m=mover(i);return m?tokenDue(m===i.id?i.due:DATA.items.find(x=>x.id===m).due):i.due};
 function tokensLeft(){const used=DATA.items.map(i=>S.tok[i.id]);return{ind:['1','2'].filter(t=>!used.includes(t)),grp:used.includes('G')?[]:['G']}}
-const kindText={graded:'',checkin:'Required, ungraded',pacing:'Suggested pace',inclass:'In class',milestone:'Milestone'};
+const kindText={graded:'',checkin:'Required, ungraded',pacing:'Homework, graded on completion',inclass:'In class',milestone:'Milestone'};
+const isQS=i=>i.kind==='pacing'&&i.where==='Quick Start';  // pages with no submission, graded together as QS Completion
 function meta(i){const parts=[];const d=dueOf(i);
   parts.push(`<b>${fmt(d)}</b>${/\d|exam|retake/.test(i.time)?', '+i.time:''}`);
-  if(i.pts)parts.push(`${+i.pts} ${+i.pts===1?'pt':'pts'}`);if(kindText[i.kind])parts.push(kindText[i.kind]);
+  if(i.pts)parts.push(`${+i.pts} ${+i.pts===1?'pt':'pts'}`);if(kindText[i.kind])parts.push(isQS(i)?'Part of QS Completion':kindText[i.kind]);
   if(i.soon)parts.push('opens later');
   let tags='';if(i.paper)tags+='<span class="tag">Paper originals</span>';
   if(S.tok[i.id])tags+=`<span class="tag tok">${S.tok[i.id]==='G'?'Group token':'Individual token'}${S.rg&&S.rg[i.id]?', regrade':', moved from '+fmt(i.due)}</span>`;
@@ -162,7 +163,7 @@ function panelHTML(i){const L=tokensLeft(),used=S.tok[i.id];const choices=i.toke
   ${pick?(past?`<p>This is past due, so a token now earns a regrade: resubmit your work for up to full credit.</p>`:`<p>New due date: <b>${nd}</b>${tokenDue(i.due)<iso(add(D(i.due),7))?', the last day a token can give':', one week later'+(tokenDue(i.due)!==iso(add(D(i.due),7))?', plus the recess days inside that week':'')}.</p>`)+`
   <p><b>How to claim it.</b> ${past?'Request the regrade, then resubmit your work.':`Request it before ${fmt(i.due)}${/\d/.test(i.time)?', '+i.time:''}.`}</p>
   <ol><li>In Canvas, open <b>Token Request</b> in Course Introduction.</li><li>Pick <b>${pick==='G'?'Group Token':'Individual token'}</b>, then <b>${esc(i.cname||i.title)}</b>, then <b>${past?'Regrade':'Extension'}</b>, and submit.</li>${past?'<li>Resubmit your work on the assignment.</li>':''}</ol>
-  <p class="note">The daily check applies it within a day and posts the result as a comment on the assignment.${i.title.includes('module complete')?' The same token moves this module\'s practice and proctored quizzes.':''}</p>
+  <p class="note">The daily check applies it within a day and posts the result as a comment on the assignment.${i.title.includes('module complete')?' The same token moves this module\'s homework and proctored quizzes.':''}</p>
   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="posted" ${used?'checked':''}> I submitted the Token Request</label>`
   :`<p>You have no ${i.token==='group'?'team':'individual'} tokens left on this browser's record.</p>`}
   <p class="note">This page keeps your own notes in this browser only. It doesn't sync to other devices, and Canvas doesn't see it.</p></div>`}
@@ -179,14 +180,14 @@ function renderWeek(){const v=document.getElementById('v-week');const all=DATA.i
   const nextW=notDone.filter(i=>dueOf(i)>=w1&&dueOf(i)<w2);
   const rest=notDone.filter(i=>dueOf(i)>=w2);
   const done=all.filter(i=>S.done[i.id]);
-  const skipped=notDone.filter(i=>dueOf(i)<t&&i.kind==='pacing');
+  const behind=notDone.filter(i=>dueOf(i)<t&&i.kind==='pacing');
   v.innerHTML=(T<START?'<p class="banner">The semester starts Monday 1/11. This shows its first two weeks.</p>':'')+
    `<div class="legend">${DATA.lanes.map(l=>`<span style="--c:${l.color}">${esc(l.name)}</span>`).join('')}</div>`+
    (late.length?sec('Past due',late,'late'):'')+
+   (behind.length?sec('SolidWorks homework to catch up on',behind):'')+
    sec(T<START?'Week 1':`This week, ${fmt(iso(W0))} to ${fmt(iso(add(W1,-1)))}`,thisW)+
    sec(`Next week, ${fmt(iso(W1))} to ${fmt(iso(add(W2,-1)))}`,nextW)+
    fold('rest','Rest of the semester',rest)+
-   (skipped.length?fold('pace','Earlier suggested pace',skipped):'')+
    fold('done','Done',done)+
    `<p class="note">Tick what you've finished, here, for yourself. Your grades and submissions are in Canvas. Dates on this page come from the Canvas course build of ${esc(DATA.built||'this term')}.</p>`}
 document.getElementById('v-week').addEventListener('click',e=>{const li=e.target.closest('li.item');if(!li)return;const id=li.dataset.id;const i=DATA.items.find(x=>x.id===id);
@@ -216,7 +217,7 @@ function renderGantt(){const g=document.getElementById('gantt');const W=1160,L=2
       o+=`<g opacity="${done?0.4:1}"><text x="18" y="${y+16}" font-size="12" fill="#1E2329">${esc(i.title.length>40?i.title.slice(0,39)+'…':i.title)}<title>${esc(i.title)}, due ${fmt(dueOf(i))}</title></text>
       <rect tabindex="0" role="img" aria-label="${esc(i.title)}, due ${fmt(dueOf(i))}" data-tip="${esc(i.title)}, due ${fmt(dueOf(i))}${i.pts?', '+(+i.pts)+' pts':''}" x="${x1}" y="${y+5}" width="${Math.max(4,x2-x1)}" height="${rh-10}" rx="4" fill="${c}" fill-opacity="${done?0.5:0.85}"></rect>
       ${S.tok[i.id]?`<rect x="${x(iso(add(D(i.due),1)))}" y="${y+5}" width="${x2-x(iso(add(D(i.due),1)))}" height="${rh-10}" rx="4" fill="none" stroke="${c}" stroke-dasharray="4 3"/>`:''}</g>`;return}
-    o+=`<text x="18" y="${y+16}" font-size="12" fill="#5E6773">Milestones, check-ins and pacing</text>`;
+    o+=`<text x="18" y="${y+16}" font-size="12" fill="#5E6773">Milestones, check-ins and homework</text>`;
     const byDay={};for(const i of r.list)(byDay[dueOf(i)]=byDay[dueOf(i)]||[]).push(i);
     for(const [day,list] of Object.entries(byDay)){const xx=x(iso(add(D(day),1)))-3,yy=y+rh/2,c=lane[r.marks.id].color;
       const ms=list.some(i=>i.ms),solid=list.some(i=>i.kind!=='pacing'),sz=ms?9:6,done=list.every(i=>S.done[i.id]);
@@ -248,13 +249,13 @@ function renderAll(){const C=DATA.class,N=Math.ceil((END-START)/DAY/7),ns=[...Ar
   const ul=(h,L)=>L.length?`<h3>${h}</h3><ul>${L.map(li).join('')}</ul>`:'',tx=(h,L)=>L&&L.length?`<h3>${h}</h3><ul>${L.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
   let o=`<h2>When and where</h2><div class="meet">${C.meet.map(m=>`<p><b>${esc(m.section)}</b><br>Lecture: ${esc(m.lecture)}<br>Lab: ${esc(m.lab)}</p>`).join('')}<p>${esc(C.rooms)}</p></div>
   <h2>Points due each week</h2><div class="load" role="img" aria-label="Points due each week: ${ns.map(n=>`week ${n}, ${pt(n)}`).join('; ')}">${ns.map(n=>`<div aria-hidden="true">${P[n]?pt(n):''}<i style="height:${(P[n]||0)/mx*80}%"></i></div>`).join('')}</div>
-  <div class="loadx" aria-hidden="true">${ns.map(n=>`<span>${n}</span>`).join('')}</div><p class="note">Week of the semester. Ungraded practice is not in the chart. Items are due by 11:59 pm Friday unless another day is shown.</p>
+  <div class="loadx" aria-hidden="true">${ns.map(n=>`<span>${n}</span>`).join('')}</div><p class="note">Week of the semester. SolidWorks homework is graded on completion, and its points are in QS, A1 and A2 Completion. Items are due by 11:59 pm Friday unless another day is shown.</p>
   <div class="legend" style="margin-top:14px">${DATA.lanes.map(l=>`<span style="--c:${l.color}">${esc(l.name)}</span>`).join('')}</div>`;
   for(const n of ns){const a=add(START,(n-1)*7),w=C.weeks[n]||{},L=by[n]||[],now=T>=a&&T<add(a,7);
     o+=`<div class="wk"${now?' id="now"':''}><h2>Week ${n}<small>Fri ${md(add(a,4))}</small>${now?'<b>This week</b>':''}</h2>
     <div>${w.off?`<p class="off">${esc(w.off)}</p>`:''}${tx('Lecture',w.lecture)}${tx('Lab',w.lab)}</div>
     <div>${ul('Graded',L.filter(i=>i.kind==='graded'||i.kind==='inclass'))}${ul('Required or milestone',L.filter(i=>i.kind==='checkin'||i.kind==='milestone'))}${L.length?'':'<p class="empty">Nothing due</p>'}</div>
-    <div>${ul('SolidWorks practice, ungraded',L.filter(i=>i.kind==='pacing'))}</div></div>`}
+    <div>${ul('SolidWorks Quick Start, part of QS Completion',L.filter(isQS))}${ul('SolidWorks homework, graded on completion',L.filter(i=>i.kind==='pacing'&&!isQS(i)))}</div></div>`}
   document.getElementById('v-all').innerHTML=o}
 // ---------- tabs, full screen ----------
 const TABS={week:['t-week','v-week',''],all:['t-all','v-all','weeks'],sem:['t-sem','v-sem','semester']};
