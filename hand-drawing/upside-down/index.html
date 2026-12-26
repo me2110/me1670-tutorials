@@ -65,7 +65,7 @@ const marks=D.names.map((n,i)=>{const l=el($('marks'),'text',{class:'lt'}),g=el(
 const T={flip:[3.4,5.6],see:[5.8,6.8],chk:[[21.8,24.2],[19.4,21.8],[17,19.4],[9.8,13.8],[7.4,9.8]],fix:[13.8,15.8],ghost:[16,16.8],back:[24.8,27],ink:[26.8,27.8],end:31.5};
 const CAPS=[[0,'Something looks wrong, but where?'],[T.flip[0],'Flip the drawing upside down'],[T.see[0],'Now you see lines, not a mouse'],[T.chk[4][0]-.4,'Check one section plane at a time, from back to front'],
   [T.chk[3][0]+.8,'Plane D is too large. It crosses the edges of the box'],[T.fix[0],'Correct plane D, and the outline follows'],[T.chk[2][0],'Keep checking toward the front'],[T.chk[0][0]+1.2,'Plane A fits. Every plane is checked'],[T.back[0],'Flip it back'],[T.back[1]+.4,'Trust the construction, not your intuition!']];
-/* one plane at a time: from back to front. The plane fades out after its check and the section stays faint (Marty, Dec 25 and 26) */
+/* one plane at a time: from back to front. The plane and section dim after the check and stay on the page (Marty, Dec 25 and 26) */
 const solo=(t,i)=>{const a=T.chk[i][0],b=i===3?T.chk[2][0]:T.chk[i][1];return ease(seg(t,a,a+.5))*(1-ease(seg(t,b-.5,b)));};
 function draw(t){
   const turn=ease(seg(t,...T.flip))+ease(seg(t,...T.back)),a=180*turn,mid=Math.sin(Math.PI*(turn%1)),sc=1-.27*mid;
@@ -79,7 +79,7 @@ function draw(t){
   over.setAttribute('opacity',badD?seg(t,T.chk[3][0]+.8,T.chk[3][0]+1.3):0);
   over.setAttribute('d',badD?dOf(mix(D.rect[3],fix),1)+dOf(D.slot,1):'');
   D.names.forEach((n,i)=>{const c=T.chk[i],op=solo(t,i),on=op>.3,seen=Math.max(op,t>c[0]+1?.3*(1-ease(seg(t,...T.ink))):0),bad=i===3&&t>=c[0]+.8&&t<T.fix[1]-.2;
-    for(const [o,src,w] of [[rects[i],D.rect[i],1.3],[sects[i],D.sect[i],1.5]]){o.setAttribute('d',dOf(mix(src,fix),1));o.setAttribute('opacity',o===rects[i]?op:seen);
+    for(const [o,src,w] of [[rects[i],D.rect[i],1.3],[sects[i],D.sect[i],1.5]]){o.setAttribute('d',dOf(mix(src,fix),1));o.setAttribute('opacity',o===rects[i]?Math.max(op,seen*.5):seen);
       o.setAttribute('stroke',bad&&o===rects[i]?RED:PUR);o.setAttribute('stroke-width',on?w+1.2:w);}
     const m=marks[i],r=mix(D.rect[i],fix),lx=sx(r[2])-12,ly=sy(r[3])+9,sg=turn>=1&&turn<2?-1:1;      // outside the lower corner of the plane, wherever it is now
     m.l.setAttribute('x',300+sg*lx);m.l.setAttribute('y',210+sg*ly+6);m.hi.setAttribute('stroke',bad?RED:on?PUR:'#C4C9D0');m.hi.setAttribute('stroke-width',on?2.4:1.2);
