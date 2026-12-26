@@ -1417,7 +1417,7 @@ function sizeScene(S,V){const u=S.u,sm=small();S.dz=1.2;
     only2D(S);S.view=flatV;S.two=over(svg2(W,(sm?175:400),s,'Raised letters. Lines 0.3 mm wide are thinner than one bead and do not print. Lines 1 mm wide print.'),'full');say(S,[[0,'Features below one bead width do not print','r'],[.88,'Minimum feature width: 1 mm','g']]);}}
 
 /* the slicer preview: drag through the layers and look for one that starts in the air */
-function previewScene(S,V){const u=S.u,A=u<.56,n=A?Math.min(16,Math.floor(mix(1,17,seg(u,.03,.34)))):Math.min(NL,Math.floor(mix(1,NL+1,seg(u,.6,.88)))),bad=A&&n>NSH;S.view={yaw:-30,pitch:26,fit:[72,52],c:[2,0,9]};
+function previewScene(S,V){const u=S.u,A=u<.56,n=A?Math.min(14,Math.floor(mix(1,15,seg(u,.03,.34)))):Math.min(NL,Math.floor(mix(1,NL+1,seg(u,.6,.88)))),bad=A&&n>NSH;S.view={yaw:-30,pitch:26,fit:[72,52],c:[2,0,9]};
   if(V){const at=(k,l)=>beads(V,k).at[l].at(-1),add=(k,c)=>{const m={...beads(V,k).m,n:at(k,n-1)};if(!m.n)return;if(!A||n<=NSH||k===2)S.meshes.push({m,color:c});else S.meshes.push({m,color:c,k1:[1,0,0,PX1+.05]},{m,color:BADR,k1:[-1,0,0,-PX1-.05]});};S.meshes.push({m:PLATE(V),color:GPL});add(0,CW);add(1,CI);if(!A)add(2,CS);}
   const y=mix(290,40,(n-1)/(NL-1));if(!small())S.two=over(svg2(120,330,`<rect x="56" y="36" width="8" height="258" rx="4" fill="#D9DDE3"/><rect x="56" y="${y}" width="8" height="${294-y}" rx="4" fill="${PUR}"/><circle cx="60" cy="${y}" r="12" fill="${PUR}"/>`+T2(60,320,`Layer ${n}`,17,INK,'m',1),'Layer slider in the slicer'),'sld');
   if(bad)S.labs.push({p:[9,-9,NSH+1],t:'No layer below',c:RED,dx:60,dy:70});else if(A)S.labs=[];
@@ -1507,7 +1507,7 @@ function pullScene(S){const u=S.u,sm=innerWidth<640,W=sm?400:750,H=sm?250:392,e=
 /* how each process builds the same part (Marty, Dec 26: show the X and Y movement, the beads, the infill, the support and its removal, and depowdering.
    Then: round the corners so every wall is one continuous loop, show gyroid infill and tree support, and take the part off the plate before the support comes off).
    The part is a post with an overhang, 30 x 18 x 20 mm, with R3 mm corners. Beads and layers are drawn 1 mm wide and 1 mm high, so each one is visible. */
-const PX0=-14,PX1=-2,SX1=16,PY=9,NL=20,NSH=14,W1=1,RC=3;
+const PX0=-14,PX1=-2,SX1=16,PY=9,NL=20,NSH=12,W1=1,RC=3;
 /* contour lines of f(x,y) = 0 on a grid of pitch h, joined into polylines. A closed line repeats its first point */
 function contour(f,x0,x1,y0,y1,h=.5){const nx=Math.round((x1-x0)/h),ny=Math.round((y1-y0)/h),F=[],P={},N={},add=(a,b)=>{(N[a]=N[a]||[]).push(b);(N[b]=N[b]||[]).push(a);};
   for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)F.push(f(x0+i*h,y0+j*h)||1e-9);const at=(i,j)=>F[i*(ny+1)+j];
@@ -1554,35 +1554,42 @@ function fdmBuild(S,V){const u=S.u,L0=3,slow=u<.4;let l,done,pos,frac=0,seg0=0,k
   if(u>.95)S.labs.push({p:[7,-6,z+14],t:'Rough support interface',dx:-60,dy:84},{p:[33,-7,z+9],t:'Support, discarded',c:GRN,dx:20,dy:-90});
   S.legend=chip(CW,'Walls')+chip(CI,'Infill')+chip(CS,'Support');S.note=slow?`<span><b>${['Walls: two continuous loops','Infill: gyroid pattern','Tree support: carries the overhang above'][kind]}</b></span>`:u<.7?`<span><b>Layer ${top} of ${NL}</b></span>`:u<.745?'':`<span><b>${u<.84?'1. Remove the part from the build plate':'2. Remove the support'}</b></span>`;}
 
-/* SLS: the same part in a block of powder, in section through its center until the block is full */
-const PC='#F3F0E8',PH='#C2BCAB',PWX=24,PWY=15,/* the part with R2 mm edges. secP is the half behind the section, up to height h */
- PARTF=(()=>{const a=boxF([PX0,-PY,0],[SX1,PY,NL],2);return (x,y,z)=>ri2(a(x,y,z),fu(x-PX1,NSH-z,2),2);})(),secP=(V,h)=>kit(V,'sp'+h,()=>h<1?[]:solidM((x,y,z)=>Math.max(PARTF(x,y,z),-y,z-h),[PX0,0,0])),fullP=V=>kit(V,'fp',()=>solidM(PARTF,[PX0,-PY,0])),
- alongY=(P,a,b)=>moved(prismM(P,[],a,b),([x,y,z])=>[x,-z,y],([x,y,z])=>[x,-z,y]);
-/* the powder stands 0.03 mm behind the section and below the top, so the rounded part shows in front of it */
+/* SLS: the same part in a block of powder, in section through its center until the end.
+   Marty, Dec 26: shell the part, fuse the filleted section, and move the build chamber down to show the part, with no jump between views */
+const PC='#F3F0E8',PH='#C2BCAB',PWX=24,PWY=15,SW=2,
+ /* 2 mm walls, R3 mm outside and R1 mm inside. The front face, y = -9, is open so the powder comes out */
+ SOUT=(()=>{const a=boxF([PX0,-PY-8,0],[SX1,PY,NL],3);return (x,y,z)=>ri2(a(x,y,z),fu(x-PX1,NSH-z,2),3);})(),PARTF=(x,y,z)=>{const d=SOUT(x,y,z);return ri2(Math.max(d,-d-SW),-PY-y,.5);},
+ /* secP is the half behind the section, up to height h. fullP is the complete part */
+ secP=(V,h)=>kit(V,'sp'+h,()=>h<1?[]:solidM((x,y,z)=>Math.max(PARTF(x,y,z),-y,z-h),[PX0,0,0])),fullP=V=>kit(V,'fp',()=>solidM(PARTF,[PX0,-PY,0])),
+ alongY=(P,a,b)=>moved(prismM(P,[],a,b),([x,y,z])=>[x,-z,y],([x,y,z])=>[x,-z,y]),
+ /* the cut face of the walls, 0.2 mm thick. It moves forward while the section opens */
+ RIM=V=>kit(V,'rim',()=>{const [o,i]=[p=>SOUT(p[0],0,p[1]),p=>SOUT(p[0],0,p[1])+SW].map(f=>contour((x,z)=>f([x,z]),PX0-1,SX1+1,-1,NL+1).sort((a,b)=>b.length-a.length)[0].slice(1));return moved(prismM(o,[i],0,.2),([x,y,z])=>[x,-z,y],([x,y,z])=>[x,-z,y]);});
+/* the powder stands 0.03 mm behind the section and below the top, so the part shows in front of it */
 const POWB=(V,h)=>kit(V,'pb'+h,()=>boxM([-PWX,.03,0],[PWX,PWY,Math.max(.1,h-.03)])),
  WALLS=V=>kit(V,'cw',()=>[...boxM([-PWX-2,0,-24],[-PWX,PWY+2,0]),...boxM([PWX,0,-24],[PWX+2,PWY+2,0]),...boxM([-PWX,PWY,-24],[PWX,PWY+2,0]),...boxM([-PWX-22,0,-2],[-PWX-2,PWY+2,0]),...boxM([PWX+2,0,-2],[PWX+22,PWY+2,0])]),PLTF=V=>kit(V,'pf',()=>boxM([-PWX,0,-2],[PWX,PWY,0])),ROLL=V=>kit(V,'roll',()=>alongY(circ(0,2.6,2.6,28),-PWY-1,0));
-/* the powder of the newest layer, 1 mm thick. x0 to x1 is spread. When xm is set, the laser has melted the part from PX0 to xm */
-const NEWP=(V,x0,x1)=>kit(V,`np${x0}/${x1}`,()=>boxM([x0,0,0],[x1,PWY,1])),/* section of the filleted part at the middle of layer h, from the cut plane y = 0 to its back edge. Marty, Dec 26: the laser region has the same fillets as the part */
- SECT=(h,xm)=>{const z=h+.5,g=d=>d>0?2-Math.sqrt(Math.max(0,4-d*d)):0,q=Math.max(g(z-NL+2),g(2-z)),top=h>=NSH,lip=top?g(NSH+2-z):0,x0=PX0+q,x1=top?SX1-Math.max(q,lip):PX1+g(z-NSH+2),R=2-q,b=PY-q,e=Math.min(xm,x1),n=24,P=[];
-  for(let i=0;i<=n;i++){const x=mix(x0,e,(1-Math.cos(i/n*Math.PI))/2),d=Math.max(x0+R-x,x-(x1-(top||z<=NSH-2?R:0)),0);P.push([x,b-R+Math.sqrt(Math.max(0,R*R-Math.min(d,R)**2))]);}return {x0,x1,e,P};},
- MELTP=(V,h,xm)=>kit(V,`mp${h}/${xm}`,()=>{const {x0,e,P}=SECT(h,xm);return prismM([[-PWX,0],[x0,0],...P,[e,0],[PWX,0],[PWX,PWY],[-PWX,PWY]],[],0,1);}),MELT=(V,h,xm)=>kit(V,`ml${h}/${xm}`,()=>{const {x0,e,P}=SECT(h,xm);return prismM([[x0,0],[e,0],...P.slice().reverse()],[],0,1);}),CAKE=(V,h)=>kit(V,'ck'+h,()=>boxM([-PWX,-PWY,0],[PWX,PWY,h]));
-function slsBuild(S,V){const u=S.u,G=.6,CH=NL+3;
+/* the powder of the newest layer, 1 mm thick, spread from x0 to x1 */
+const NEWP=(V,x0,x1)=>kit(V,`np${x0}/${x1}`,()=>boxM([x0,0,0],[x1,PWY,1])),
+ /* the section of the part at the middle of layer h, as columns 0.25 mm wide from left to right, so the laser can draw the first ones only. at[i] is the vertex count after column i */
+ MELT=(V,h)=>{const key='ml'+h,at=(MELT.at=MELT.at||{});const m=kit(V,key,()=>{const O=[],n=at[h]=[],z=h+.5,run=x=>{const r=[];let a=PARTF(x,0,z)<0?0:null;for(let y=.25;y<=PY+.5;y+=.25){const p=PARTF(x,y-.25,z),q=PARTF(x,y,z);if(p<0===q<0)continue;const c=y-.25+.25*p/(p-q);if(q<0)a=c;else{r.push([a??0,c]);a=null;}}return r;};
+   for(let x=PX0;x<SX1-.01;x+=.25){let A=run(x),B=run(x+.25);if(A.length!==B.length)A=B=run(x+.125);A.forEach(([a,b],i)=>{const [c,d]=B[i],e=x+.25,Q=(P,g)=>[0,1,2,0,2,3].forEach(k=>O.push(...P[k],...g,0));Q([[x,a,1],[e,c,1],[e,d,1],[x,b,1]],[0,0,1]);if(a<.01&&c<.01)Q([[x,0,0],[e,0,0],[e,0,1],[x,0,1]],[0,-1,0]);});n.push(O.length/7);}return O;});return {m,at:at[h]};};
+function slsBuild(S,V){const u=S.u,G=.62,CPW='#5E6B7A';
   if(u<G){/* two layers slowly, then the rest quickly. In each layer: the platform moves down, the roller covers the part, the laser melts the next section */
-    const L=Math.min(NL-.001,u<.4?10+u/.2:mix(12,NL,(u-.4)/(G-.4))),h=Math.floor(L),k=L-h,drop=ease(seg(k,0,.1)),dir=h%2?1:-1,sp=ease(seg(k,.12,.5)),ro=dir*mix(-34,34,sp),lz=seg(k,.56,.96),x1=h>=NSH?SX1:PX1,z=-h-drop,slow=u<.4;
-    if(V){const R=at3(0,0,z);S.meshes.push({m:POWB(V,h),color:PC,rot:R},{m:secP(V,h),color:PH,rot:R},{m:WALLS(V),color:'#5E6B7A'},{m:PLTF(V),color:'#8E9AA8',rot:R},{m:ROLL(V),color:'#AEB8C4',rot:at3(ro)});
-      if(lz>0){const q=SECT(h,99),x=+mix(q.x0,q.x1,Math.max(.06,Math.round(lz*24)/24)).toFixed(2);S.meshes.push({m:MELTP(V,h,x),color:PC,rot:at3(0,0,-1)},{m:MELT(V,h,x),color:lz<1?'#F08A24':PH,rot:at3(0,0,-1)});if(lz<1)S.lines.push(LN([x,PY*(.5+.5*Math.sin(u*2600)),.1],[4,PWY,46],'#C00000',2.6));}
+    const L=Math.min(NL-.001,u<.4?14+u/.2:mix(16,NL,(u-.4)/(G-.4))),h=Math.floor(L),k=L-h,drop=ease(seg(k,0,.1)),dir=h%2?1:-1,sp=ease(seg(k,.12,.5)),ro=dir*mix(-34,34,sp),lz=seg(k,.56,.96),z=-h-drop,slow=u<.4;
+    if(V){const R=at3(0,0,z);S.meshes.push({m:POWB(V,h),color:PC,rot:R},{m:secP(V,h),color:PH,rot:R},{m:WALLS(V),color:CPW},{m:PLTF(V),color:'#8E9AA8',rot:R},{m:ROLL(V),color:'#AEB8C4',rot:at3(ro)});
+      if(lz>0){const {m,at}=MELT(V,h),i=Math.max(1,Math.round(lz*at.length)),x=PX0+i*.25;S.meshes.push({m:kit(V,'npf',()=>boxM([-PWX,.03,0],[PWX,PWY,.97])),color:PC,rot:at3(0,0,-1)});if(at[i-1])S.meshes.push({m:{...m,n:at[i-1]},color:lz<1?'#F08A24':PH,rot:at3(0,0,-1)});if(lz<1)S.lines.push(LN([Math.min(x,SX1-1),PY*(.5+.45*Math.sin(u*2600)),.1],[4,PWY,46],'#C00000',2.6));}
       else{const e=cl(Math.round(ro*2)/2,-PWX,PWX),a=dir>0?-PWX:e,b=dir>0?e:PWX;if(b-a>.2)S.meshes.push({m:NEWP(V,a,b),color:PC,rot:at3(0,0,-1)});}}
     S.view={yaw:-28,pitch:32,fit:[100,70],c:[0,0,-3]};
     if(slow&&k>.1&&k<.54)S.labs.push({p:[ro,0,5],t:'New powder layer',dx:0,dy:-54});if(lz>0&&lz<1&&slow)S.labs.push({p:[4,PWY,40],t:'Laser fuses the part',c:RED,dx:70,dy:0});
-    S.labs.push({p:[-20,0,z*.5],t:'Unfused powder',dx:-70,dy:20});if(h>NSH)S.labs.push({p:[10,0,z+8],t:'Powder supports the overhang',dx:-20,dy:112});
+    S.labs.push({p:[-20,0,z*.5],t:'Unfused powder',dx:-70,dy:20},{p:[10,0,z+6],t:'Powder supports the overhang',dx:-20,dy:112});
     if(!slow||k<.1)S.lines.push(...ARR([PWX+8,-3,-4],[PWX+8,-3,-20],BLU,2.4,3)),S.labs.push({p:[PWX+8,-3,-12],t:'Platform moves down',c:BLU,dx:40,dy:62});
     S.note=slow?`<span><b>${k<.1?'1. Lower the platform by one layer height':k<.54?'2. Recoat: spread new powder':'3. Fuse the next cross section'}</b></span>`:`<span><b>4. Repeat: layer ${h+1} of ${NL}</b></span>`;return;}
-  /* the block of powder, called the cake, is removed as one volume from the top down, like an extruded cut. Red marks the cut, as in SolidWorks steps on the other pages */
-  const c=ease(seg(u,.7,.92)),h=Math.round(CH*(1-c)*4)/4,B=-NL-1.5,T=B+CH,f=ease(seg(u,.6,.67)),RD='#C0281E',P=[[-PWX,-PWY],[PWX,-PWY],[PWX,PWY],[-PWX,PWY]];
-  if(V){S.meshes.push({m:fullP(V),color:PH,rot:at3(0,0,-NL)});if(h>0)S.meshes.push({m:CAKE(V,h),color:PC,rot:at3(0,0,B)});}
-  if(u>.67&&u<.94){P.forEach((p,i)=>{const q=P[(i+1)%4];S.lines.push(LN([...p,T],[...q,T],RD,1.8),LN([...p,B+h],[...q,B+h],RD,2.6),LN([...p,B+h],[...p,T],RD,1.8));});if(c<.9)S.lines.push(...ARR([PWX+7,-PWY,T],[PWX+7,-PWY,T-13],RD,2.6,3.5));S.labs.push({p:[PWX+7,-PWY,T],t:'Remove the powder',c:RD,dx:-10,dy:-30});}
-  S.view={yaw:-28,pitch:mix(32,20,f),fit:[mix(100,88,f),mix(70,58,f)],c:[mix(0,1,f),0,mix(-3,-9,f)]};
-  S.note=u<.69?'<span><b>5. Cool the powder cake</b></span>':u<.94?'<span><b>6. Depowder: remove the cake</b></span>':isIntro()?noteH(1,'Finished part: no support to remove'):noteH(1,'Finished part','No support to remove');}
+  /* the chamber, the platform and the powder move down together, and the part stays. Then the section opens to show the complete part */
+  const d=-95*seg(u,.69,.84)**2,o=ease(seg(u,.86,.94)),f=ease(seg(u,.72,.9)),R=at3(0,0,-NL);
+  if(V){if(!o)S.meshes.push({m:secP(V,NL),color:PH,rot:R});if(o>0)S.meshes.push({m:fullP(V),color:PH,rot:R,...(o<1?{k1:[0,-1,0,PY*o]}:{})});if(o>0&&o<1)S.meshes.push({m:RIM(V),color:PH,rot:at3(0,-PY*o,-NL)});
+    if(d>-94)S.meshes.push({m:POWB(V,NL),color:PC,rot:at3(0,0,-NL+d)},{m:WALLS(V),color:CPW,rot:at3(0,0,d)},{m:PLTF(V),color:'#8E9AA8',rot:at3(0,0,-NL+d)},{m:ROLL(V),color:'#AEB8C4',rot:at3(34,0,d)});}
+  S.view={yaw:-28,pitch:mix(32,22,f),fit:[mix(100,74,f),mix(70,50,f)],c:[mix(0,1,f),0,mix(-3,-10,f)]};
+  if(o>=1)S.labs.push({p:[PX1-1,-PY,-NL+5],t:'2 mm walls',c:BLU,dx:80,dy:50});
+  S.note=u<.69?'<span><b>5. Cool the powder cake</b></span>':u<.94?'<span><b>6. Remove the powder</b></span>':isIntro()?noteH(1,'Finished part: no support to remove'):noteH(1,'Finished part','No support to remove');}
 
 const tb=(head,rows)=>`<table class="res cmp"><thead><tr>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([a,...c])=>`<tr><th scope="row">${a}</th>${c.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const card=(k,i)=>`<div class="qa">${['fdm','sls'].map(p=>`<div class="${p===k?'on':''}"><span>${p.toUpperCase()}</span><p>${ANS[p][i]}</p></div>`).join('')}</div>`;
@@ -1640,7 +1647,7 @@ track({id:'start',name:'Start here',title:'Design for 3D printing',lede:'Most de
   ['edge','Chamfer at the build plate',22,'A fillet on the bottom edge starts nearly horizontal, so its first layers are unsupported and sag to the plate. A 45° chamfer extends by the same amount on every layer, so each layer is supported. Use a chamfer on edges that touch the plate, and fillets everywhere else.',edgeScene,{},'Edges that touch the plate',tb(['Edge','Result'],[['Fillet','First layers sag'],['45° chamfer','Prints cleanly'],['Sharp corner','Prints, but the first layer can bulge']]),'',''],
   ['size','Build volume and minimum feature size',40,'The P1S and X1C printers hold parts up to 256 mm on each side. Split a longer part, and design the joint so the two parts can be aligned in only one way. In this lap joint, the shoulders set the length, a hex boss and hex socket set the location, and two screws clamp the joint. Print each part with its lap on the plate, so the joint needs no support. The bead width of 0.42 mm sets the minimum feature size, so a thinner feature does not print. Specify text and thin features at least 1 mm wide.',sizeScene,{},'Size limits',tb(['Feature','Limit'],[['Part, P1S and X1C printers','256 mm on each side'],['Thinnest line that prints','0.42 mm, one bead'],['Text and small details','Use 1 mm or wider'],['Joint in a split part','Lap joint, hex boss and 2 screws']]),'fdm-supports','supports and splitting'],
   ['preview','Slicer preview',22,'The slicer shows the print one layer at a time. Drag the slider from the bottom to the top. If a layer is unsupported, add support or revise the geometry. This check takes one minute, and a failed print can take hours.',previewScene,{},'Look for these in the preview',tb(['Look for','Fix'],[['An unsupported layer','Support, or a new orientation'],['A very small first layer','A brim, or a new orientation'],['A wall or detail that is missing','Make it thicker']]),'',''],
-  ['sls','SLS process',30,'This is the same part, with R2 mm fillets on all of its edges. The platform moves down one layer, a roller covers the part with new nylon powder, and a laser melts the next section. The cycle repeats. Loose powder holds up the overhang, so there is no support. When the block is cool, remove the powder, and the part is finished.',slsBuild,{},'Choose the process',tb(['','FDM','SLS'],[['Use it for','Prototypes, test fits','Final Individual Project parts'],['Time','Hours','About a week'],['Remove','Support','Powder'],['Watch for','Overhangs, layer direction','Heat, trapped powder']]),'','']],
+  ['sls','SLS process',30,'This is the same part, shelled to a uniform wall of 2 mm, because a solid block holds heat. The edges have R3 mm fillets outside and R1 mm inside. One face is open so the powder comes out. The platform moves down one layer, a roller covers the part with new nylon powder, and a laser melts the next section. The cycle repeats. Loose powder holds up the overhang, so there is no support. When the block is cool, remove the powder, and the part is finished.',slsBuild,{},'Choose the process',tb(['','FDM','SLS'],[['Use it for','Prototypes, test fits','Final Individual Project parts'],['Time','Hours','About a week'],['Remove','Support','Powder'],['Watch for','Overhangs, layer direction','Heat, trapped powder']]),'','']],
  heads:['','Rules for every printed part'],
  notice:[],
  rules:['Define the function and the load before the shape.','The part has a wide, flat face on the plate.','I can see and reach every support.','Edges on the plate have a chamfer, not a fillet.','The part fits inside 256 mm, and small details are at least 1 mm wide.','I checked every layer in the slicer preview.','Give each part one job.','Purchase screws, nuts, bearings, pins and shafts. Model the real McMaster-Carr part, then design around it.',['Start from a shape because it looks familiar.']],
