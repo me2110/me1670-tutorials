@@ -1078,7 +1078,7 @@ T.globals={name:'Global variables',tag:'One number drives a whole part family',
   {ok:1,t:'Link one dimension at a time and change its variable once as a test. The model must move.'},
   {t:'Type the number a variable already holds into a dimension. It looks right today and drifts tomorrow.'}],
  ideas:['A global variable drives nothing until a dimension is linked to it. Creating it changes no geometry.','Each linked dimension shows a red Σ. A dimension with no Σ is still a typed value. Color does not tell you: SOLIDWORKS shows feature dimensions in blue and sketch dimensions in black, linked or not.','Equations can use other variables, so <code>Nominal</code> drives <code>PipeOD</code>, and <code>PipeOD</code> drives everything else.'],
- beats:[['intro','Start from typed numbers',4,'This valve body was built with typed numbers. Watch what changes as each one becomes a global variable.'],
+ beats:[['intro','Start from typed numbers',6,'A configuration table holds a typed value for every size. A global variable lets SOLIDWORKS calculate them from one number. Watch what changes as each typed number on this body becomes a variable.'],
   ['start','Create Nominal and PipeOD',11,'Open <b>Tools &gt; Equations</b>, check <b>Automatically rebuild</b>, and create <code>Nominal</code> and <code>PipeOD</code>. Nothing on the model moves, because no dimension uses them yet.'],
   ['len','BodyLength',19,'Create <code>BodyLength</code> at 2.6 × PipeOD: it reads 2.730 and the body stays at 2.310. Click <b>OK</b>, then double-click the length and type <code>="BodyLength"</code>. The body stretches, then follows the equation back to 2.2.'],
   ['af','Wall and across flats',19,'Create <code>Wall</code> and <code>BodyAF</code>, then link the across flats dimension. Make the wall 0.30 × PipeOD and the hex grows to 1.680, then set it back.'],
@@ -1087,8 +1087,18 @@ T.globals={name:'Global variables',tag:'One number drives a whole part family',
   ['boss','Stem boss',18,'Create <code>BossHeight</code> and <code>StemDia</code> and link the boss. At 0.5 × PipeOD the boss rises from 0.315 to 0.525.'],
   ['nominal','Now change only Nominal',12,'Every dimension is linked. Change <code>Nominal</code> to 1, then to 0.5, then back to 0.75. The whole body follows one number.'],
   ['check','Check the Equations list',5,'The Equations section lists every linked dimension. Any dimension missing from this list is still a typed number.'],
+  ['broken','If you delete a feature',17,'Delete Cut-Extrude2 and <b>What\'s Wrong</b> opens. Its equation stays in the list with a red X until you delete it. Check <b>Delete equations</b> before you click Yes to avoid that. In a configuration table, the column leaves with the feature.'],
   ['reflect','Your turn',4,'Which dimensions of this valve should stay the same at every size? How would you show that in the Equations manager?']],
- pose(id,u,d){d.frameSize='1';let g,win=true;const P=Object.assign({},P0),PT=Object.assign({},P0);
+ pose(id,u,d){
+  if(id==='broken'){const v3=V('3/4'),del=u>=.24;asm(d,'3/4',0,{noInt:1,v:tw(v3,Object.assign({},v3,{ThreadDepth:.01}),ease(seg(u,.24,.29)))});
+   d.act.push([.05,{c:'t:Cut-Extrude2'},'right'],[.12,{c:'m:Delete...'},'click'],[.235,{c:'cd:yes'},'click'],[.4,{c:'ww:close'},'click'],[.46,{c:'t:Equations'},'right'],[.51,{c:'m:Manage Equations...'},'click']);
+   tree(d,u>=.05&&!del?'Cut-Extrude2':u>=.46&&u<.52?'Equations':'',{err:del,del:del?{'Cut-Extrude2':'Sketch5',Mirror1:''}:null});
+   if(u>=.05&&u<.13)menu(d,'t:Cut-Extrude2',MENUS.feature,u>=.1?'Delete...':'','Feature (Cut-Extrude2)');
+   if(u>=.13&&u<.24)d.cdel={x:520,y:250,item:'Cut-Extrude2 ( Feature )',deps:['Mirror1 ( Feature )']};
+   if(u>=.27&&u<.41)d.ww={x:330,y:180,w:729,ic:'eqfold',feat:'Equations',lines:['Valve Body:','','The following equations could not be evaluated because of deleted/invalid dimensions:','Equation 5:','"D1@Cut-Extrude2"']};
+   if(u>=.46&&u<.52)menu(d,'t:Equations',MENUS.equations,u>=.49?'Manage Equations...':'');
+   if(u>=.52)eqWin(d,{v:v3,rows:9,eqs:linkRows(v3).slice(0,4).concat([['D1@Cut-Extrude2','"ThreadDepth"','',{err:1,mark:u>=.56}]])});return;}
+  d.frameSize='1';let g,win=true;const P=Object.assign({},P0),PT=Object.assign({},P0);
   if(id==='intro'){g={p:P,pt:PT,link:{}};win=false;tree(d,'',{eqs:0});}
   else if(id==='start'){d.act.push([.06,{c:'m:Tools'},'click'],[.15,{c:'m:Equations...'},'click'],[.22,{c:'eq:auto'},'click'],[.31,{c:'eq:addg'},'click'],[.62,{c:'eq:addg'},'click']);tree(d,'',{eqs:0});
    const tr=typeRows(u,.33,.93,[['Nominal','0.75'],['PipeOD','IIF ( "Nominal" < 0.6 , 0.84 , IIF ( "Nominal" < 0.9 , 1.05 , 1.315 ) )']]);
@@ -1255,19 +1265,19 @@ T.names={name:'Every dimension is a variable',tag:'Pro tip: you already have the
   if(id==='reflect'){asm(d,'3/4',0,{noInt:1});dimLen(d,v3,'2.310','dumb');dimAF(d,v3,'1.470','dumb');d.dn={'d-len':'Length','d-af':'D1'};tree(d,'');}
  }};
 
-T.configure={name:'Configure Feature',tag:'Build first, wire it up after',
+T.configure={name:'Configure Feature',tag:'Start here: build first, then set every size in one table',
  rules:[{ok:1,t:'Right-click a feature and choose <b>Configure Feature</b>. One table holds every configuration and every value you add.'},
   {ok:1,t:'Build the geometry first. Add dimensions to the table after the solid is done, as you find what changes.'},
   {ok:1,t:'Add a suppression column to turn features on and off by configuration.'},
   {t:'Configure the same dimension in a table and drive it with an equation. Pick one method for each dimension.'}],
- ideas:['This is the best route for a novice. You focus on geometry while you build, and on the family afterward.','Every value is visible in one table, so a missed dimension shows up as a blank or a wrong number in a row you can read.','Delete a feature and its column leaves the table. An equation that pointed at it stays, marked with a red X, until you delete the equation too.','Configuration names cannot contain / or @, so the 3/4 inch size is named 0.75 NPT.'],
- beats:[['intro','A different route',4,'Here is the same valve family with no equations. Every size is a row in a configuration table.'],
+ ideas:['Consider this option first. You focus on geometry while you build, and on the family afterward.','Use an equation when one value must be calculated from another, such as a wall that is 20 % of the pipe diameter. The next tabs show how.','Every value is visible in one table, so a missed dimension shows up as a blank or a wrong number in a row you can read.','Delete a feature and its column leaves the table. Nothing is left behind to repair.','Configuration names cannot contain / or @, so the 3/4 inch size is named 0.75 NPT.'],
+ beats:[['intro','Start with a table',5,'This valve comes in three pipe sizes, and each size is a row in one configuration table. Every number in it is typed. There are no equations to write.'],
   ['menu','Right-click, Configure Feature',5,'Right-click Boss-Extrude1 in the design tree and choose <b>Configure Feature</b>. The table opens with a Suppress column and the active configuration, renamed here from Default to 0.75 NPT.'],
   ['table','Add the dimensions you need',22,'Double-click each dimension on the model to add its column. Then click the last row to create a configuration for each size. A new row copies the active one, so type its values.'],
   ['sup','Suppress by row',7,'Double-click LockTab in the tree to add it, then check <b>Suppress</b> in the 0.50 NPT row. The ear disappears from that size.'],
   ['cycle','Switch configurations',8,'In the ConfigurationManager, double-click each configuration to activate it. The whole valve takes the values from that row.'],
-  ['delete','Delete a feature',19,'With equations, deleting Cut-Extrude2 opens <b>What\'s Wrong</b>, and its equation stays in the list with a red X until you delete it. Check <b>Delete equations</b> before you click Yes to avoid that. In a configuration table, the column leaves with the feature.'],
-  ['reflect','Your turn',4,'For your next part family, which would you use, global variables or Configure Feature? What would make you switch?']],
+  ['delete','Delete a feature',10,'Right-click Cut-Extrude2, choose <b>Delete</b> and confirm. The feature leaves the model, and its column leaves the table with it.'],
+  ['reflect','Your turn',4,'For your next part family, which dimensions would you put in the table? Which of them, if any, would need an equation instead?']],
  pose(id,u,d){const v3=V('3/4');
   if(id==='intro'){asm(d,'3/4',0);tree(d,'',{eqs:0});cfgTable(d,1,{sup:1});return;}
   if(id==='menu'){asm(d,'3/4',0,{noInt:1});d.act.push([.2,{c:'t:Boss-Extrude1'},'right'],[.55,{c:'m:Configure Feature'},'click']);tree(d,u>=.2?'Boss-Extrude1':'',{eqs:0});
@@ -1283,14 +1293,11 @@ T.configure={name:'Configure Feature',tag:'Build first, wire it up after',
    d.act.push([.25,{c:'t:LockTab'},'dbl'],[.6,{c:'cf:0:8'},'click']);tree(d,u>=.25&&u<.5?'LockTab':'',{eqs:0,size:'1/2',lockSup:on});cfgTable(d,0,{sup:u>=.29,supOn:[on,false,false],mk:u>=.29?-1:null});return;}
   if(id==='cycle'){const ts=[.3,.63],q=nomSeq(u,SZ,ts);asm(d,q.size,0,{noInt:1,v:q.v});d.frameSize='1';dimLen(d,q.v,f3(q.v.BodyLength),'dumb');dimAF(d,q.v,f3(q.v.BodyAF),'dumb');
    ts.forEach((t,i)=>d.act.push([t,{c:'cm:'+CN[SZ[i+1]]},'dbl']));CFGS(d,q.size);return;}
-  if(id==='delete'){const del=u>=.24,late=u>=.76;asm(d,'3/4',0,{noInt:1,v:tw(v3,Object.assign({},v3,{ThreadDepth:.01}),ease(seg(u,.24,.29)))});
-   d.act.push([.05,{c:'t:Cut-Extrude2'},'right'],[.12,{c:'m:Delete...'},'click'],[.235,{c:'cd:yes'},'click'],[.4,{c:'ww:close'},'click'],[.46,{c:'t:Equations'},'right'],[.51,{c:'m:Manage Equations...'},'click']);
-   tree(d,u>=.05&&!del?'Cut-Extrude2':u>=.46&&u<.52?'Equations':'',Object.assign({cfg:late},late?{eqs:0}:{err:del},del?{del:{'Cut-Extrude2':late?'':'Sketch5',Mirror1:''}}:{}));
-   if(u>=.05&&u<.13)menu(d,'t:Cut-Extrude2',MENUS.feature,u>=.1?'Delete...':'','Feature (Cut-Extrude2)');
-   if(u>=.13&&u<.24)d.cdel={x:520,y:250,item:'Cut-Extrude2 ( Feature )',deps:['Mirror1 ( Feature )']};
-   if(u>=.27&&u<.41)d.ww={x:330,y:180,w:729,ic:'eqfold',feat:'Equations',lines:['Valve Body:','','The following equations could not be evaluated because of deleted/invalid dimensions:','Equation 5:','"D1@Cut-Extrude2"']};
-   if(u>=.46&&u<.52)menu(d,'t:Equations',MENUS.equations,u>=.49?'Manage Equations...':'');
-   if(u>=.52&&!late)eqWin(d,{v:v3,rows:9,eqs:linkRows(v3).slice(0,4).concat([['D1@Cut-Extrude2','"ThreadDepth"','',{err:1,mark:u>=.56}]])});else if(late)cfgTable(d,1,{sup:1,del:'Cut-Extrude2'});return;}
+  if(id==='delete'){const del=u>=.46;asm(d,'3/4',0,{noInt:1,v:tw(v3,Object.assign({},v3,{ThreadDepth:.01}),ease(seg(u,.46,.56)))});
+   d.act.push([.1,{c:'t:Cut-Extrude2'},'right'],[.24,{c:'m:Delete...'},'click'],[.45,{c:'cd:yes'},'click']);tree(d,u>=.1&&!del?'Cut-Extrude2':'',{eqs:0,del:del?{'Cut-Extrude2':'Sketch5',Mirror1:''}:null});
+   if(u>=.1&&u<.25)menu(d,'t:Cut-Extrude2',MENUS.feature,u>=.2?'Delete...':'','Feature (Cut-Extrude2)');
+   if(u>=.25&&!del)d.cdel={x:520,y:250,item:'Cut-Extrude2 ( Feature )',deps:['Mirror1 ( Feature )']};
+   if(u>=.64)cfgTable(d,1,{sup:1,del:'Cut-Extrude2'});return;}
   if(id==='reflect'){asm(d,'1',0);d.frameSize='1';tree(d,'',{eqs:0,size:'1'});cfgTable(d,2,{sup:1});}
  }};
 
@@ -1318,7 +1325,7 @@ T.properties={name:'File properties',tag:'Text that follows the model',
   if(id==='reflect'){asm(d,'1',0);d.frameSize='1';tree(d,'',{size:'1'});propWin(d,'1');}
  }};
 
-const TABS=[['globals','Global variables'],['sigma','The Σ check'],['modify','Planes and mates'],['iif','Robust equations'],['names','Dimension names'],['configure','Configure Feature'],['properties','File properties']];
+const TABS=[['configure','Configure Feature'],['globals','Global variables'],['sigma','The Σ check'],['modify','Planes and mates'],['iif','Robust equations'],['names','Dimension names'],['properties','File properties']];
 
 /* ---------- three.js ---------- */
 const cv=document.createElement('canvas');cv.style.cssText='left:0;top:0;width:943px;height:564px;display:block';
@@ -1414,7 +1421,7 @@ function proj(p){const v=toW(p).project(cam);return [(v.x+1)/2*VW,(1-v.y)/2*VH];
 
 /* ---------- state ---------- */
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let lastV=null,lastA=0,cur='globals',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1,snap=false,frameDt=.016;
+let lastV=null,lastA=0,cur='configure',bi=0,t=0,playing=true,auto=true,man=null,dirty=true,lastBi=-1,snap=false,frameDt=.016;
 const icons={play:'<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 3.5v11l9-5.5z"/></svg><span class="lbl">Play</span>',
   pause:'<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="4.5" y="3.5" width="3" height="11" rx="1"/><rect x="10.5" y="3.5" width="3" height="11" rx="1"/></svg><span class="lbl">Pause</span>',
   replay:'<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.7-4"/><path d="M4.5 2.5v3h3"/></svg><span class="lbl">Replay</span>'};
@@ -1566,7 +1573,7 @@ win=SW.frame($('vp0'),{live:cv,scale:z=>{R.setPixelRatio(Math.min(2.5,Math.max(1
 /* rect of a target in the window, SVG text included */
 win.rect2=c=>{const e=[...win.win.querySelectorAll('[data-t]')].find(x=>x.dataset.t===c);if(!e)return null;const r=e.getBoundingClientRect(),w=win.win.getBoundingClientRect();return r.width||r.height?[(r.left-w.left)/win.z,(r.top-w.top)/win.z,r.width/win.z,r.height/win.z]:null;};
 const dlg=document.createElement('div');dlg.style.cssText='left:0;top:0;width:1200px;height:720px';win.top.append(dlg);
-const h0=location.hash.slice(1);cur=T[h0]?h0:'globals';buildTab();go(0);requestAnimationFrame(tick);
+const h0=location.hash.slice(1);cur=T[h0]?h0:TABS[0][0];buildTab();go(0);requestAnimationFrame(tick);
 }
 </script>
 </body>
