@@ -5365,7 +5365,7 @@ import ManifoldModule from 'manifold-3d';
 
 const CFG = Object.assign({
   partName:'Part', material:'AISI 1020 Steel', densityGcc:7.9,
-  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[]
+  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[], fullTurn:false
 }, JSON.parse(document.getElementById('cfg').textContent));
 
 // Ignore zones (reference frame): cylindrical bands left out of alignment, scoring and the difference view,
@@ -5384,9 +5384,12 @@ function zoneEdges(g){   // edge lines minus those inside an ignore zone (a thre
 }
 function dropZone(pts){ if(!ZONES.length) return pts; const o=[]; for(let i=0;i<pts.length;i+=3) if(!inZone(pts[i],pts[i+1],pts[i+2])) o.push(pts[i],pts[i+1],pts[i+2]); return Float32Array.from(o); }
 const $ = id => document.getElementById(id);
+// units: "in" shows inches and pounds for an IPS part. The comparison itself always runs in mm and grams
+const IPS=CFG.units==='in', LEN=d=>IPS?(d/25.4).toFixed(3)+' in':d.toFixed(2)+' mm', TOL=IPS?'±'+(CFG.geomTolMm/25.4).toFixed(3)+' in':'±'+CFG.geomTolMm+' mm', MU=IPS?'pounds':'grams';
+if(IPS){ $('swMass').placeholder='Mass in pounds'; $('swMass').setAttribute('aria-label','Mass from SOLIDWORKS in pounds'); }
 $('kvPart').textContent = CFG.partName;
 $('kvMat').textContent = CFG.material;
-$('kvTol').textContent = '±' + CFG.geomTolMm + ' mm';
+$('kvTol').textContent = TOL;
 if(CFG.exportNote){ $('exportNote').textContent=CFG.exportNote; $('exportNote').hidden=false; }   // e.g. which configuration to export
 
 const COL = { extra:new THREE.Color('#D33A2C'), missing:new THREE.Color('#1F6FD6'), ok:new THREE.Color('#C3C8D0') };
@@ -5417,7 +5420,7 @@ function fillOverlay(){
   if(!overCol) return;
   const a=overCol.array, t=CFG.geomTolMm, R=CFG.colorRangeMm, c=new THREE.Color();
   for(let i=0;i<devArr.length;i++){
-    const e=Math.abs(devArr[i])||0, w=(diffGroup||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
+    const e=Math.abs(devArr[i])||0, w=(diffGroup||current.scale||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
     c.copy(OV_MATCH).lerp(OV_OFF,w);
     a[4*i]=c.r; a[4*i+1]=c.g; a[4*i+2]=c.b; a[4*i+3]=overOpacity+(1-overOpacity)*Math.max(w?0.85:0,w);
   }
@@ -5455,9 +5458,9 @@ function occt(){
     .catch(()=>occtimportjs({ locateFile:f=>CDN+f }));
   return occtP;
 }
-async function readStep(bytes){
+async function readStep(bytes, size=1){   // size: how many times larger than the reference the part is, so a wrong-scale part gets the same number of triangles
   const o = await occt();
-  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm, angularDeflection:CFG.angularDeflection });
+  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm*size, angularDeflection:CFG.angularDeflection });
   if(!r || !r.success || !r.meshes.length) throw new Error('This file could not be read as a STEP solid.');
   const pos=[], idx=[]; let off=0;
   for(const m of r.meshes){
@@ -5651,7 +5654,7 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
     rots.push(base);
     // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 10 degree turns about each axis
     // (a small notch on a round part, like the spring seat keyway, needs the fine step: the fit alone treats it as noise).
-    for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
+    if(!CFG.fullTurn) for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
   }
   const cands=[];
   for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
@@ -5661,6 +5664,7 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
   // Shortlist distinct orientations: with 10 degree turns many near-twins score alike, and six of them can crowd out the right one.
   const rotAng=(A,B)=>{ const a=A.elements,b=B.elements; let t=0; for(const [i,j] of [[0,0],[1,1],[2,2]]) for(let k=0;k<3;k++) t+=a[k*4+i]*b[k*4+i]; return Math.acos(Math.max(-1,Math.min(1,(t-1)/2))); };
   const short=[]; for(const c of cands){ if(short.every(o=>rotAng(o.M,c.M)>25*Math.PI/180)) short.push(c); if(short.length>=8) break; }
+  if(CFG.fullTurn && short.length>3) short.length=3;   // the full turn below settles the rest
   for(const c of short){
     const M=icpPlane(icp(c.M,S2,refB,25),S2,refB,30);
     // Rank by consensus (share of points within 0.3 mm), which a small feature such as an eye or a notch can swing,
@@ -5672,7 +5676,8 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
   out.sort((a,b)=>a.s-b.s);
   // Fine turn: round faces do not hold the turn about an axis and the fit treats a small notch as noise,
   // so sweep 1 degree turns about each reference principal and modeling axis through the best fit and keep the best on the full surface.
-  if(out.length){
+  if(out.length && CFG.fullTurn) out[0].M=await fullTurn(out[0].M, ra[ra.length-1], refG, stuG, refInfo, refB, stuB);
+  else if(out.length){
     busy('Fine-tuning the alignment'); await tick();
     const S3=samplePoints(stuG,2500,29).pts, R3=dropZone(samplePoints(refG,2500,31).pts), c=refInfo.c;
     const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
@@ -5684,6 +5689,29 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
     out[0].M=icpPlane(best,S3,refB,20);
   }
   return out;
+}
+// Parts of revolution with repeating features (the brake rotor: 18 vane pairs, 6 grooves, 5 lug holes) look nearly the same at
+// many turns, and only a few small features tell the right one. Turn the part all the way around its axis in 1 degree steps:
+// first with a wide band to land on the repeating features, then, once those are locked, among their exact repeats.
+async function fullTurn(M0, axis, refG, stuG, refInfo, refB, stuB){
+  const S=samplePoints(stuG,6000,37).pts, R=dropZone(samplePoints(refG,6000,41).pts), S2=samplePoints(stuG,2500,43).pts, c=refInfo.c;
+  const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
+  const turn=(M,deg)=>T.clone().multiply(new THREE.Matrix4().makeRotationAxis(axis,deg*Math.PI/180)).multiply(Ti).multiply(M);
+  const few=S.slice(0,3*1200), fewR=R.slice(0,3*1200);   // samples are in random order, so the first ones cover the part
+  const sweep=async(M,tol)=>{ const o=[]; for(let k=0;k<360;k++){ const X=turn(M,k); o.push({M:X, k, s:inlierScore(X,few,refB,fewR,stuB,tol)}); if(k%20===0){ busy('Turning the part to match, '+k+' of 360 degrees'); await tick(); } } return o.sort((a,b)=>a.s-b.s); };
+  let best={M:M0, s:inlierScore(M0,S,refB,R,stuB)};
+  const wide=[]; for(const x of await sweep(M0,1.2)){ if(wide.every(w=>Math.abs(w.k-x.k)>2 && Math.abs(w.k-x.k)<358)) wide.push(x); if(wide.length>=6) break; }
+  for(const x of wide){ const M=icpPlane(x.M,S2,refB,30), s=inlierScore(M,S,refB,R,stuB); if(s<best.s) best={M,s}; await tick(); }
+  const exact=(await sweep(best.M,0.3)).slice(0,14).map(x=>({M:x.M, s:inlierScore(x.M,S,refB,R,stuB)})).sort((a,b)=>a.s-b.s)[0];
+  // The fit leaves out the worst 20 % of the points. On a round part these are the features that hold the turn, so it can stop a fraction of a degree off.
+  // Settle the last degree by the share of points in tolerance.
+  const tight=(M,P,Q)=>inlierScore(M,P,refB,Q,stuB,CFG.geomTolMm);
+  let M=icpPlane(exact.s<best.s?exact.M:best.M,S2,refB,20), s=tight(M,S,R);
+  if(s>-1.98) for(const step of [0.05,0.005]){
+    const X=[]; for(let k=-20;k<=20;k++){ const Y=turn(M,k*step); X.push({M:Y, s:tight(Y,few,fewR)}); }
+    const top=X.sort((a,b)=>a.s-b.s)[0].M; for(const Y of [top, icpPlane(top,S2,refB,20)]){ const q=tight(Y,S,R); if(q<s){ s=q; M=Y; } } await tick();
+  }
+  return M;
 }
 function sameMat(A,B){ const a=A.elements,b=B.elements; for(let i=0;i<16;i++) if(Math.abs(a[i]-b[i])>1e-3*(i>=12?100:1)) return false; return true; }
 
@@ -5714,6 +5742,54 @@ function subdivide(g, L){
   const ng=new THREE.BufferGeometry(); ng.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); ng.setIndex(out); return ng;
 }
 
+// ---------- scale ----------
+// The comparison always runs at true size, so a part at the wrong scale fails. These functions find out if the scale is the reason, and the message says so.
+// Units: the size ratio when dimensions are entered in another unit system. This ratio is safe to show. Any other ratio is never shown,
+// because the student's own mass divided by its cube is the reference mass.
+const UNITS=IPS ? [[1/25.4,'millimeters'],[1/2.54,'centimeters'],[1000/25.4,'meters'],[25.4,'']] : [[25.4,'inches'],[10,'centimeters'],[1000,'meters'],[1/25.4,'']];
+function stepSize(txt){   // rough size in mm from the text of the file, before any meshing: the unit times the range of the point coordinates. 0 if unknown
+  const SI={MILLI:1,CENTI:10,DECI:100,MICRO:0.001}, si=s=>{ const m=/SI_UNIT\s*\(\s*(?:\.(\w+)\.|\$)\s*,\s*\.METRE\.\s*\)/.exec(s||''); return m ? (m[1]?SI[m[1]]||0:1000) : 0; };
+  const line=id=>(new RegExp('#'+id+'\\s*=([^;]*);').exec(txt)||[])[1]||'';
+  const u=(/=\s*(\([^;]*LENGTH_UNIT\s*\(\s*\)[^;]*\))\s*;/.exec(txt)||[])[1]||'', cv=/CONVERSION_BASED_UNIT\s*\([^,]*,\s*#(\d+)/.exec(u);
+  let mm=si(u);
+  if(cv){ const w=line(cv[1]), v=/LENGTH_MEASURE\s*\(\s*([\d.E+-]+)/i.exec(w), b=/#(\d+)\s*\)\s*$/.exec(w); mm=v&&b ? parseFloat(v[1])*si(line(b[1])) : 0; }
+  const lo=[1e30,1e30,1e30], hi=[-1e30,-1e30,-1e30], re=/CARTESIAN_POINT\s*\([^(]*\(([^)]*)\)/g; let m;
+  while((m=re.exec(txt))) m[1].split(',').forEach((s,i)=>{ const v=parseFloat(s); if(i<3&&isFinite(v)){ lo[i]=Math.min(lo[i],v); hi[i]=Math.max(hi[i],v); } });
+  const d=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]); return isFinite(d) ? d*mm : 0;
+}
+function area(g){ const p=g.attributes.position.array, ix=g.index.array, a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(); let A=0;
+  for(let t=0;t<ix.length;t+=3){ a.fromArray(p,3*ix[t]); b.fromArray(p,3*ix[t+1]).sub(a); c.fromArray(p,3*ix[t+2]).sub(a); A+=b.cross(c).length()/2; } return A; }
+// Returns null, or {ratio, unit, exact, cands}: how many times too large, the unit row if it is one, if the shape matches completely at the correct scale,
+// and the alignments, moved back to true size.
+async function findScale(g, info){
+  const f=Math.cbrt(info.V/REF.info.V), unit=UNITS.find(u=>Math.abs(Math.log(f/u[0]))<0.1)||null, ratio=unit?unit[0]:f;
+  if(!unit){   // a quick test first, so most parts with an ordinary error skip the second alignment
+    const d=new THREE.Box3().setFromBufferAttribute(REF.g.attributes.position).getSize(new THREE.Vector3()).length()/2;
+    if(!(Math.abs(f-1)>0.01 && d*Math.abs(f-1)>2*CFG.geomTolMm)) return null;
+    if(Math.abs(area(g)/area(REF.g)/(f*f)-1)>0.01) return null;
+  }
+  busy('Checking the scale'); await tick();
+  const s=g.clone().scale(1/ratio,1/ratio,1/ratio), bvh=new MeshBVH(s), cands=await align(REF.g,s,REF.info,massProps(s),REF.bvh,bvh);
+  const q=await measure(s.clone().applyMatrix4(cands[0].M), cands[0].M, bvh);
+  const lim=CFG.geomTolMm+2*CFG.deflectionMm;   // the two parts are meshed at different sizes, so single points can be off by the mesh error of both
+  const exact=q.pct>=99 && q.cov>=99 && q.mxE<=lim && q.mxM<=lim;
+  if(!exact && !unit) return null;
+  const c=REF.info.c, S=k=>new THREE.Matrix4().makeScale(k,k,k), T=k=>new THREE.Matrix4().makeTranslation(k*c.x,k*c.y,k*c.z);
+  return {ratio, unit, exact, cands:cands.map(o=>({M:T(1).multiply(S(ratio)).multiply(T(-1)).multiply(o.M).multiply(S(1/ratio)), s:o.s}))};
+}
+function scaleMsgs({ratio, unit, exact}){
+  const dir=ratio>1?'large':'small', m=[];
+  if(!unit) return [li(SCORE(0),`Your part has the correct shape at the wrong scale. Every dimension is too ${dir} by the same factor.`),
+    li('#C98A00','Measure one length and compare it with the drawing. Then check the document units, and look for a Scale feature in the FeatureManager design tree.')];
+  const n=ratio>1?ratio:1/ratio, sys=IPS?'IPS':'MMGS', own=IPS?'inches':'millimeters';
+  m.push(li(SCORE(0),`${exact?'Your part has the correct shape at the wrong scale. Every dimension is':'Your part is about'} ${+n.toFixed(2)} times too ${dir}. The dashed edges show the correct size.`));
+  m.push(li('#C98A00', unit[1]
+    ? `This is the ratio you get when dimensions in ${own} are entered in ${unit[1]}. Set the document units to ${sys}, then enter each dimension again. Changing only the units converts the numbers and keeps the wrong size.`
+    : `This is the ratio between an inch and a millimeter. Set the document units to ${sys}, then compare each dimension with the drawing.`));
+  if(!exact) m.push(li('#C98A00','The shape also has other differences. Correct the scale first, then check the part again to see them.'));
+  return m;
+}
+
 // ---------- state ----------
 let REF=null; // {g, info, bvh, edges}
 let current=null; // {g, info, bvh, cands, k}
@@ -5730,17 +5806,35 @@ async function checkBytes(bytes, label){
   try{
     if(!REF) await loadReference();
     busy('Reading '+label); await tick();
-    const g=await readStep(bytes), info=massProps(g), bvh=new MeshBVH(g);
+    if(!REF.size) REF.size=stepSize(document.getElementById('ref-step').textContent);
+    const guess=stepSize(new TextDecoder().decode(bytes))/REF.size, off=r=>!(r>1/3 && r<3);
+    let size=guess>0 && isFinite(guess) && off(guess) ? guess : 1;   // a threaded part entered in inches takes minutes to mesh without this
+    let g=await readStep(bytes,size), info=massProps(g);
+    const real=Math.cbrt(info.V/REF.info.V);
+    if(real>0 && off(real/size)){ size=off(real)?real:1; g=await readStep(bytes,size); info=massProps(g); }
+    const bvh=new MeshBVH(g);
     busy('Finding the best alignment'); await tick();
-    const cands=await align(REF.g,g,REF.info,info,REF.bvh,bvh);
-    current={g,info,bvh,cands,k:0,label};
+    const scale=await findScale(g,info), cands=scale ? scale.cands : await align(REF.g,g,REF.info,info,REF.bvh,bvh);
+    current={g,info,bvh,cands,k:0,label,scale};
     await showCandidate(0);
     showMass();
+    if(scale) $('massMsgs').innerHTML=li('#D33A2C',`Your part is ${scale.ratio>1?'heavier':'lighter'} than the reference because its scale is wrong. Correct the scale, then check the mass again.`);
   }catch(err){
     console.error(err); busy(null);
     $('hint').textContent = !REF ? 'The STEP reader could not load. Check your connection and try again.' : ((err && err.message) ? err.message : 'That file could not be checked.');
   }
 }
+async function measure(g, M, bvh){   // g: the part after alignment M, bvh: the part before it
+  // stats from area-weighted samples
+  const S=samplePoints(g,12000,21).pts; let inTol=0, mxE=0, mxM=0;
+  let nS=0;
+  for(let i=0;i<S.length;i+=3){ if(inZone(S[i],S[i+1],S[i+2])) continue; nS++; const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
+  // reference surface the student never reaches (e.g. a missing face)
+  const Rs=dropZone(samplePoints(REF.g,6000,23).pts), inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
+  for(let i=0;i<rs.length;i+=3){ if(closest(bvh,rs[i],rs[i+1],rs[i+2])<=CFG.geomTolMm) refCov++; }
+  return {pct:100*inTol/Math.max(1,nS), cov:100*refCov/Math.max(1,rs.length/3), mxE, mxM};
+}
+const viewBox=b=>current.scale ? b.clone().union(new THREE.Box3().setFromBufferAttribute(REF.g.attributes.position)) : b;   // a part that is too small still shows the whole reference
 async function showCandidate(k){
   current.k=k; const M=current.cands[k].M;
   busy('Measuring deviation'); await tick();
@@ -5767,17 +5861,12 @@ async function showCandidate(k){
   root.add(stuEdges);
   if(refEdges) root.remove(refEdges);
   refEdges=REF.edges; refEdges.computeLineDistances(); root.add(refEdges);
-  if(k===0) fitView(box);
-  // stats from area-weighted samples
-  const S=samplePoints(g,12000,21).pts; let inTol=0, mxE=0, mxM=0;
-  let nS=0;
-  for(let i=0;i<S.length;i+=3){ if(inZone(S[i],S[i+1],S[i+2])) continue; nS++; const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
-  // reference surface the student never reaches (e.g. a missing face)
-  const Rs=dropZone(samplePoints(REF.g,6000,23).pts), inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
-  for(let i=0;i<rs.length;i+=3){ if(closest(current.bvh,rs[i],rs[i+1],rs[i+2])<=CFG.geomTolMm) refCov++; }
-  const pct=100*inTol/Math.max(1,nS), cov=100*refCov/Math.max(1,rs.length/3);
+  if(k===0) fitView(viewBox(box));
+  const {pct,cov,mxE,mxM}=await measure(g,M,current.bvh);
   busy(null);
   renderResults(pct,cov,mxE,mxM);
+  if(current.scale) $('okeys').innerHTML='<span><i class="sw" style="background:rgba(185,163,217,.45);border-color:#7B3FBF"></i>Your part</span><span><i class="sw ghost" style="background:transparent;border-color:#111"></i>Reference, correct size</span>';
+  if(current.scale) $('msgs').innerHTML=scaleMsgs(current.scale).join('');   // the usual messages would send the student after features that are correct
   ['bAlign','bFit'].forEach(id=>$(id).disabled=false);
   $('bAlign').disabled=current.cands.length<2;
   $('drop').classList.add('hidden'); $('olegend').classList.add('on');
@@ -5793,9 +5882,9 @@ function renderResults(pct,cov,mxE,mxM){
   $('sMeter').style.width=low+'%'; $('sMeter').style.background=col;
   const m=[];
   const ok=pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
-  if(ok) m.push(li('#1F9D55','Your geometry matches the reference within ±'+CFG.geomTolMm+' mm. Well modeled.'));
-  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${mxE.toFixed(2)} mm, shown in red. Look for a missing cut or a feature that is too large.`));
-  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${mxM.toFixed(2)} mm, shown in blue. Look for a cut that is too large or too deep.`));
+  if(ok) m.push(li('#1F9D55','Your geometry matches the reference within '+TOL+'. Well modeled.'));
+  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${LEN(mxE)}, shown in red. Look for a missing cut or a feature that is too large.`));
+  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${LEN(mxM)}, shown in blue. Look for a cut that is too large or too deep.`));
   if(cov<99 && !ok) m.push(li(SCORE(cov),`${(100-cov).toFixed(1)}% of the reference surface has no matching face on your part.`));
   for(const Z of ZONES) m.push(li('#9AA2AD',`${Z.label} is not compared face by face, because correct models can differ there. The mass check still covers it.`));
   if(!ok && pct<50) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
@@ -5810,11 +5899,11 @@ function showMass(){
 }
 function checkSwMass(){
   if(!current) return;
-  const v=parseFloat($('swMass').value.replace(/,/g,'')); if(!(v>0)){ $('swMsgs').innerHTML=li('#C98A00','Enter the mass in grams, for example 1234.56.'); return; }
-  const own=current.info.V*CFG.densityGcc/1000, r=v/own-1;
+  const v=parseFloat($('swMass').value.replace(/,/g,'')); if(!(v>0)){ $('swMsgs').innerHTML=li('#C98A00','Enter the mass in '+MU+', for example '+(IPS?'1.234.':'1234.56.')); return; }
+  const own=current.info.V*CFG.densityGcc/1000/(IPS?453.59237:1), r=v/own-1;
   $('swMsgs').innerHTML = Math.abs(r)<=0.005
     ? li('#1F9D55',`That mass agrees with your geometry in ${CFG.material}. Your material is set correctly.`)
-    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. Check the material in the FeatureManager design tree and that units are MMGS.`);
+    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. Check the material in the FeatureManager design tree and that units are ${IPS?'IPS':'MMGS'}.`);
 }
 
 // ---------- difference volumes ----------
@@ -5864,6 +5953,7 @@ function outOfTol(geo, stuBvh, inv){
 }
 async function buildDifference(gAligned, M){
   if(diffGroup){ root.remove(diffGroup); diffGroup.traverse(o=>o.geometry&&o.geometry.dispose()); diffGroup=null; }
+  if(current.scale) return 0;   // at the wrong scale everything is extra or missing, and solid red would hide the reference inside
   try{
     const w=await manifold();
     if(!REF.M) REF.M=toManifold(w,REF.g);
@@ -5904,7 +5994,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
   if(!h){ tip.style.display='none'; return; }
   const {a,b,c}=h.face, bc=h.barycoord||new THREE.Vector3(1/3,1/3,1/3);
   const d=devArr[a]*bc.x+devArr[b]*bc.y+devArr[c]*bc.z;
-  tip.textContent = Number.isNaN(d) ? 'Not compared here. The mass check covers this region.' : Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${Math.abs(d).toFixed(2)} mm ${d>0?'extra material':'material removed'}`;
+  tip.textContent = Number.isNaN(d) ? 'Not compared here. The mass check covers this region.' : Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${LEN(Math.abs(d))} ${d>0?'extra material':'material removed'}`;
   tip.style.left=(e.clientX-view.getBoundingClientRect().left)+'px'; tip.style.top=(e.clientY-view.getBoundingClientRect().top)+'px'; tip.style.display='block';
 });
 renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
@@ -5918,7 +6008,7 @@ view.addEventListener('dragover',e=>{e.preventDefault(); drop.classList.remove('
 view.addEventListener('dragleave',()=>{drop.classList.remove('hot'); if(studentMesh) drop.classList.add('hidden');});
 view.addEventListener('drop',async e=>{ e.preventDefault(); drop.classList.remove('hot'); const f=e.dataTransfer.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); });
 $('bAlign').onclick=()=>{ if(current) showCandidate((current.k+1)%current.cands.length); };
-$('bFit').onclick=()=>{ if(studentMesh) fitView(new THREE.Box3().setFromObject(studentMesh)); };
+$('bFit').onclick=()=>{ if(studentMesh) fitView(viewBox(new THREE.Box3().setFromObject(studentMesh))); };
 $('bMass').onclick=checkSwMass;
 $('swMass').addEventListener('keydown',e=>{ if(e.key==='Enter') checkSwMass(); });
 addEventListener('keydown',e=>{
