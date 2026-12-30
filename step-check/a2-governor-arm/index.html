@@ -70,6 +70,7 @@ ul.msgs li{display:grid;grid-template-columns:8px 1fr;gap:10px;align-items:start
 ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--c)}
 .field{display:flex;gap:8px;margin-top:10px}
 .field input{flex:1;min-width:0;height:36px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--sheet)}
+#cfgSel{height:32px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);font:inherit;padding:0 6px}
 .quiet{height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);cursor:pointer;font-weight:500}
 .quiet:hover{background:var(--fill)}
 .howto{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2)}
@@ -130,6 +131,7 @@ ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6
       <h2>Part</h2>
       <dl class="kv">
         <dt>Model</dt><dd id="kvPart"></dd>
+        <dt id="cfgT" hidden><label for="cfgSel">Configuration</label></dt><dd id="cfgD" hidden><select id="cfgSel"></select></dd>
         <dt>Material</dt><dd id="kvMat"></dd>
         <dt>Geometry tolerance</dt><dd id="kvTol"></dd>
       </dl>
@@ -832,6 +834,22 @@ const CFG = Object.assign({
   geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[], fullTurn:false
 }, JSON.parse(document.getElementById('cfg').textContent));
 
+// Item bank quizzes: configs lists {code:[material, density]}. The quiz question links to ?c=<code>, and only that reference
+// is downloaded, from refs/<code>.step.gz next to the page. Every other page carries its one reference inside.
+const CODES=Object.keys(CFG.configs||{}), CODE=CODES.find(c=>c===new URLSearchParams(location.search).get('c'))||null;
+if(CODE) [CFG.material,CFG.densityGcc]=CFG.configs[CODE];
+let refTxt=null;
+async function refText(){
+  if(refTxt===null){
+    if(!CODES.length) refTxt=document.getElementById('ref-step').textContent;
+    else {
+      const f=await fetch('refs/'+CODE+'.step.gz'); if(!f.ok) throw new Error('reference '+f.status);
+      refTxt=await new Response(f.body.pipeThrough(new DecompressionStream('gzip'))).text();
+    }
+  }
+  return refTxt;
+}
+
 // Ignore zones (reference frame): cylindrical bands left out of alignment, scoring and the difference view,
 // e.g. a modeled thread whose start angle varies between correct models. The mass check still covers them.
 const ZONES=(CFG.ignore||[]).map(z=>({o:z.origin||[0,0,0], a:(()=>{const v=z.axis||[0,0,1], l=Math.hypot(...v); return v.map(x=>x/l);})(), r0:z.rMin||0, r1:z.rMax, t0:z.tMin, t1:z.tMax, label:z.label||'One region'}));
@@ -852,7 +870,14 @@ const $ = id => document.getElementById(id);
 const IPS=CFG.units==='in', LEN=d=>IPS?(d/25.4).toFixed(3)+' in':d.toFixed(2)+' mm', TOL=IPS?'±'+(CFG.geomTolMm/25.4).toFixed(3)+' in':'±'+CFG.geomTolMm+' mm', MU=IPS?'pounds':'grams';
 if(IPS){ $('swMass').placeholder='Mass in pounds'; $('swMass').setAttribute('aria-label','Mass from SOLIDWORKS in pounds'); }
 $('kvPart').textContent = CFG.partName;
-$('kvMat').textContent = CFG.material;
+$('kvMat').textContent = CODES.length && !CODE ? 'Set by the configuration' : CFG.material;
+const PICK='Select your configuration first. The code is in the quiz question.';
+if(CODES.length){
+  const s=$('cfgSel'); s.add(new Option('Select',''));
+  for(const c of CODES) s.add(new Option(c,c));
+  s.value=CODE||''; $('cfgT').hidden=$('cfgD').hidden=false;
+  s.onchange=()=>{ const u=new URL(location.href); if(s.value) u.searchParams.set('c',s.value); else u.searchParams.delete('c'); location.replace(u); };
+}
 $('kvTol').textContent = TOL;
 if(CFG.exportNote){ $('exportNote').textContent=CFG.exportNote; $('exportNote').hidden=false; }   // e.g. which configuration to export
 
@@ -1259,7 +1284,7 @@ let REF=null; // {g, info, bvh, edges}
 let current=null; // {g, info, bvh, cands, k}
 async function loadReference(){
   busy('Loading the STEP reader'); await tick();
-  const txt=document.getElementById('ref-step').textContent;
+  const txt=await refText();
   const g=await readStep(new TextEncoder().encode(txt));
   const info=massProps(g), bvh=new MeshBVH(g);
   const eg=zoneEdges(g);
@@ -1267,10 +1292,11 @@ async function loadReference(){
   REF={g,info,bvh,edges}; busy(null);
 }
 async function checkBytes(bytes, label){
+  if(CODES.length && !CODE){ $('hint').textContent=PICK; $('cfgSel').focus(); return; }
   try{
     if(!REF) await loadReference();
     busy('Reading '+label); await tick();
-    if(!REF.size) REF.size=stepSize(document.getElementById('ref-step').textContent);
+    if(!REF.size) REF.size=stepSize(await refText());
     const guess=stepSize(new TextDecoder().decode(bytes))/REF.size, off=r=>!(r>1/3 && r<3);
     let size=guess>0 && isFinite(guess) && off(guess) ? guess : 1;   // a threaded part entered in inches takes minutes to mesh without this
     let g=await readStep(bytes,size), info=massProps(g);
@@ -1465,7 +1491,7 @@ renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none'
 
 // ---------- inputs ----------
 const fileIn=$('file');
-$('bLoad').onclick=()=>fileIn.click();
+$('bLoad').onclick=()=>{ if(CODES.length && !CODE) checkBytes(); else fileIn.click(); };
 fileIn.onchange=async()=>{ const f=fileIn.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); fileIn.value=''; };
 const drop=$('drop');
 view.addEventListener('dragover',e=>{e.preventDefault(); drop.classList.remove('hidden'); drop.classList.add('hot');});
@@ -1482,6 +1508,7 @@ addEventListener('keydown',e=>{
   if(k==='f' && !$('bFit').disabled) $('bFit').click();
 });
 
+if(CODES.length && !CODE) $('hint').textContent=PICK;
 // instructor preview samples
 const sampleEls=[...document.querySelectorAll('script[data-sample]')];
 if(sampleEls.length){
