@@ -1,0 +1,1770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STEP Check A2 Governor Weight Arm, Rev B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F5F7; --sheet:#FFFFFF; --fill:#EEF0F3; --rule:#E3E6EA;
+  --ink:#1E2329; --ink2:#5E6773; --ink3:#9AA2AD;
+  --good:#1F9D55; --mid:#C98A00; --bad:#D33A2C;
+  --extra:#D33A2C; --missing:#1F6FD6; --ok:#C3C8D0; --curve:#7B3FBF;
+  --font:"Roboto Flex", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--sheet);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;padding:4px;max-width:1500px;margin:0 auto}
+.stage{align-self:start;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tools{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.tbtn{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink2);cursor:pointer;font-size:14px;font-weight:500}
+.tbtn:hover{background:var(--fill);color:var(--ink)}
+.tbtn[aria-pressed=true]{background:var(--fill);color:var(--ink)}
+.tbtn:disabled{opacity:.4;cursor:default;background:transparent}
+.tbtn svg{width:18px;height:18px;flex:none}
+.tools .sp{flex:1}
+.primary{height:34px;padding:0 14px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.primary:hover{background:#000}
+.view{position:relative;aspect-ratio:3/2;background:var(--fill);min-height:280px}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.drop{position:absolute;inset:16px;border:1.5px dashed var(--ink3);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:var(--ink2);background:rgba(255,255,255,.55)}
+.drop.hot{border-color:var(--curve);background:rgba(123,63,191,.06);color:var(--ink)}
+.drop .big{font-size:17px;font-weight:600;color:var(--ink)}
+.drop.hidden{display:none}
+.busy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-size:14px;display:none;align-items:center;gap:10px}
+.busy.on{display:flex}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.legend{position:absolute;left:14px;bottom:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--ink2);display:none}
+.legend.on{display:block}
+.keys2{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink);max-width:320px}
+.keys2 span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:16px;height:12px;border-radius:3px;border:1.5px solid}
+.sw.ghost{background:transparent;border:1.5px dashed #111}
+.op{display:flex;align-items:center;gap:8px;margin-top:8px}
+.op input{width:120px;accent-color:#7B3FBF}
+.op b{font-weight:550;color:var(--ink);font-variant-numeric:tabular-nums;min-width:34px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;white-space:nowrap;transform:translate(12px,12px);display:none;font-variant-numeric:tabular-nums}
+.hint{padding:9px 14px;border-top:1px solid var(--rule);color:var(--ink2);font-size:13px;min-height:38px}
+.insp{display:flex;flex-direction:column;min-width:0}
+.sec{padding:16px 0;border-bottom:1px solid var(--rule)}
+.sec:first-child{padding-top:2px}
+.sec:last-child{border-bottom:0}
+h2{font-size:15px;font-weight:650;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px}
+.kv dt{color:var(--ink2)} .kv dd{margin:0}
+.score{display:flex;align-items:baseline;gap:10px}
+.big{font-size:60px;font-weight:700;font-stretch:72%;font-variant-numeric:tabular-nums;line-height:1}
+.big small{font-size:28px}
+.cap{color:var(--ink2);font-size:13px}
+.meter{height:5px;background:var(--fill);border-radius:3px;overflow:hidden;margin:6px 0 2px}
+.meter i{display:block;height:100%;border-radius:3px}
+.mrow{margin-top:10px;font-size:13px;color:var(--ink2)}
+.mrow b{color:var(--ink);font-weight:550}
+ul.msgs{list-style:none;margin:12px 0 0;padding:0}
+ul.msgs li{display:grid;grid-template-columns:8px 1fr;gap:10px;align-items:start;font-size:13.5px;padding:5px 0}
+ul.msgs li:before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--c)}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input{flex:1;min-width:0;height:36px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--sheet)}
+.quiet{height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);cursor:pointer;font-weight:500}
+.quiet:hover{background:var(--fill)}
+.howto{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink2)}
+.howto li{margin:3px 0}
+.samples{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.samples button{height:30px;font-size:13px}
+.empty{color:var(--ink3);font-size:13.5px}
+.mut{color:var(--ink3)}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .wrap{padding:4px;gap:16px}
+  .tbtn span.l{display:none}
+  .primary{width:100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
+  "manifold-3d":"https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/manifold.js"
+}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.js"></script>
+</head>
+<body>
+
+<main class="wrap">
+  <section class="stage">
+    <div class="tools">
+      <button class="tbtn" id="bAlign" disabled title="Try the next best alignment (A)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9a6 6 0 0 1 10.4-4.1M15 9a6 6 0 0 1-10.4 4.1"/><path d="M13.6 1.8v3.3h-3.3M4.4 16.2v-3.3h3.3"/></svg><span class="l">Next alignment</span></button>
+      <button class="tbtn" id="bFit" disabled title="Fit the view (F)"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg><span class="l">Fit</span></button>
+      <span class="sp"></span>
+      <button class="primary" id="bLoad"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V2M4.5 5.5 8 2l3.5 3.5M2 11v3h12v-3"/></svg>Check my STEP file</button>
+      <input type="file" id="file" accept=".step,.stp,.STEP,.STP" hidden>
+    </div>
+    <div class="view" id="view">
+      <div class="drop" id="drop">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#5E6773" stroke-width="1.6"><path d="M6 13 20 6l14 7v14l-14 7-14-7z" stroke-linejoin="round"/><path d="M6 13l14 7 14-7M20 20v14" stroke-linejoin="round"/></svg>
+        <div class="big">Drop your STEP file here</div>
+        <div>In SOLIDWORKS: File &gt; Save As &gt; STEP AP214 (*.step)</div>
+        <div id="exportNote" hidden></div>
+        <div class="mut">The file stays on your computer. Nothing is uploaded.</div>
+      </div>
+      <div class="busy" id="busy"><div class="spin"></div><span id="busyMsg">Loading</span></div>
+      <div class="legend" id="olegend">
+        <div class="keys2" id="okeys"></div>
+        <label class="op">Your part opacity <input type="range" id="opac" min="0" max="100" value="30" aria-label="Your part opacity"><b id="opv">30%</b></label>
+      </div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="hint" id="hint">Export your part as STEP, then drop it on the view or click Check my STEP file.</div>
+  </section>
+
+  <aside class="insp">
+    <div class="sec">
+      <h2>Part</h2>
+      <dl class="kv">
+        <dt>Model</dt><dd id="kvPart"></dd>
+        <dt>Material</dt><dd id="kvMat"></dd>
+        <dt>Geometry tolerance</dt><dd id="kvTol"></dd>
+      </dl>
+      <div id="sampleBox" hidden>
+        <div class="cap" style="margin-top:12px">Instructor preview samples</div>
+        <div class="samples" id="samples"></div>
+      </div>
+    </div>
+    <div class="sec" id="results">
+      <h2>Results</h2>
+      <div class="empty" id="resEmpty">Results appear after you load a STEP file.</div>
+      <div id="resBody" hidden>
+        <div class="score"><div class="big" id="sBig"></div><div class="cap">of the surface<br>matches the reference</div></div>
+        <div class="meter"><i id="sMeter"></i></div>
+        <ul class="msgs" id="msgs"></ul>
+      </div>
+    </div>
+    <div class="sec" id="massSec" hidden>
+      <h2>Mass</h2>
+      <ul class="msgs" id="massMsgs" style="margin-top:0"></ul>
+      <div class="cap" style="margin-top:10px">Check your material: enter the mass SOLIDWORKS reports (Evaluate &gt; Mass Properties).</div>
+      <div class="field"><input id="swMass" inputmode="decimal" placeholder="Mass in grams" aria-label="Mass from SOLIDWORKS in grams"><button class="quiet" id="bMass">Check</button></div>
+      <ul class="msgs" id="swMsgs"></ul>
+    </div>
+    <div class="sec">
+      <h2>How to read it</h2>
+      <ol class="howto">
+        <li>Your part is shown in purple over the reference part's dashed edges.</li>
+        <li>Red regions are extra material your part has. Blue regions are material missing from your part.</li>
+        <li>Fade your part with the opacity slider to see the regions clearly.</li>
+        <li>Hover your part to read its deviation.</li>
+        <li>If most of the part is red or blue, try Next alignment.</li>
+      </ol>
+    </div>
+  </aside>
+</main>
+
+<script type="text/plain" id="ref-step">ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Open CASCADE Model'),'2;1');
+FILE_NAME('Open CASCADE Shape Model','2026-12-30T00:00:00',('Author'),(
+    'Open CASCADE'),'Open CASCADE STEP processor 7.9','Open CASCADE 7.9'
+  ,'Unknown');
+FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
+ENDSEC;
+DATA;
+#1 = APPLICATION_PROTOCOL_DEFINITION('international standard',
+  'automotive_design',2000,#2);
+#2 = APPLICATION_CONTEXT(
+  'core data for automotive mechanical design processes');
+#3 = SHAPE_DEFINITION_REPRESENTATION(#4,#10);
+#4 = PRODUCT_DEFINITION_SHAPE('','',#5);
+#5 = PRODUCT_DEFINITION('design','',#6,#9);
+#6 = PRODUCT_DEFINITION_FORMATION('','',#7);
+#7 = PRODUCT('Open CASCADE STEP translator 7.9 28',
+  'Open CASCADE STEP translator 7.9 28','',(#8));
+#8 = PRODUCT_CONTEXT('',#2,'mechanical');
+#9 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
+#10 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#15),#773);
+#11 = AXIS2_PLACEMENT_3D('',#12,#13,#14);
+#12 = CARTESIAN_POINT('',(0.,0.,0.));
+#13 = DIRECTION('',(0.,0.,1.));
+#14 = DIRECTION('',(1.,0.,-0.));
+#15 = MANIFOLD_SOLID_BREP('',#16);
+#16 = CLOSED_SHELL('',(#17,#137,#215,#293,#466,#619,#651,#676,#708,#719,
+    #746));
+#17 = ADVANCED_FACE('',(#18),#32,.T.);
+#18 = FACE_BOUND('',#19,.T.);
+#19 = EDGE_LOOP('',(#20,#55,#83,#111));
+#20 = ORIENTED_EDGE('',*,*,#21,.T.);
+#21 = EDGE_CURVE('',#22,#24,#26,.T.);
+#22 = VERTEX_POINT('',#23);
+#23 = CARTESIAN_POINT('',(-8.,-45.,-5.));
+#24 = VERTEX_POINT('',#25);
+#25 = CARTESIAN_POINT('',(-8.,-45.,5.));
+#26 = SURFACE_CURVE('',#27,(#31,#43),.PCURVE_S1.);
+#27 = LINE('',#28,#29);
+#28 = CARTESIAN_POINT('',(-8.,-45.,-5.));
+#29 = VECTOR('',#30,1.);
+#30 = DIRECTION('',(0.,0.,1.));
+#31 = PCURVE('',#32,#37);
+#32 = PLANE('',#33);
+#33 = AXIS2_PLACEMENT_3D('',#34,#35,#36);
+#34 = CARTESIAN_POINT('',(-8.,-45.,-5.));
+#35 = DIRECTION('',(-1.,1.110223024625E-16,0.));
+#36 = DIRECTION('',(1.110223024625E-16,1.,0.));
+#37 = DEFINITIONAL_REPRESENTATION('',(#38),#42);
+#38 = LINE('',#39,#40);
+#39 = CARTESIAN_POINT('',(0.,0.));
+#40 = VECTOR('',#41,1.);
+#41 = DIRECTION('',(0.,-1.));
+#42 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#43 = PCURVE('',#44,#49);
+#44 = CYLINDRICAL_SURFACE('',#45,8.);
+#45 = AXIS2_PLACEMENT_3D('',#46,#47,#48);
+#46 = CARTESIAN_POINT('',(-3.386180225107E-15,-45.,-5.));
+#47 = DIRECTION('',(0.,-0.,-1.));
+#48 = DIRECTION('',(1.,-1.110223024625E-16,0.));
+#49 = DEFINITIONAL_REPRESENTATION('',(#50),#54);
+#50 = LINE('',#51,#52);
+#51 = CARTESIAN_POINT('',(3.14159265359,0.));
+#52 = VECTOR('',#53,1.);
+#53 = DIRECTION('',(0.,-1.));
+#54 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#55 = ORIENTED_EDGE('',*,*,#56,.T.);
+#56 = EDGE_CURVE('',#24,#57,#59,.T.);
+#57 = VERTEX_POINT('',#58);
+#58 = CARTESIAN_POINT('',(-8.,0.,5.));
+#59 = SURFACE_CURVE('',#60,(#64,#71),.PCURVE_S1.);
+#60 = LINE('',#61,#62);
+#61 = CARTESIAN_POINT('',(-8.,-45.,5.));
+#62 = VECTOR('',#63,1.);
+#63 = DIRECTION('',(1.110223024625E-16,1.,0.));
+#64 = PCURVE('',#32,#65);
+#65 = DEFINITIONAL_REPRESENTATION('',(#66),#70);
+#66 = LINE('',#67,#68);
+#67 = CARTESIAN_POINT('',(0.,-10.));
+#68 = VECTOR('',#69,1.);
+#69 = DIRECTION('',(1.,0.));
+#70 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#71 = PCURVE('',#72,#77);
+#72 = PLANE('',#73);
+#73 = AXIS2_PLACEMENT_3D('',#74,#75,#76);
+#74 = CARTESIAN_POINT('',(-2.574430202029E-16,-22.5,5.));
+#75 = DIRECTION('',(-0.,-0.,-1.));
+#76 = DIRECTION('',(-1.,0.,0.));
+#77 = DEFINITIONAL_REPRESENTATION('',(#78),#82);
+#78 = LINE('',#79,#80);
+#79 = CARTESIAN_POINT('',(8.,-22.5));
+#80 = VECTOR('',#81,1.);
+#81 = DIRECTION('',(-1.110223024625E-16,1.));
+#82 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#83 = ORIENTED_EDGE('',*,*,#84,.F.);
+#84 = EDGE_CURVE('',#85,#57,#87,.T.);
+#85 = VERTEX_POINT('',#86);
+#86 = CARTESIAN_POINT('',(-8.,0.,-5.));
+#87 = SURFACE_CURVE('',#88,(#92,#99),.PCURVE_S1.);
+#88 = LINE('',#89,#90);
+#89 = CARTESIAN_POINT('',(-8.,0.,-5.));
+#90 = VECTOR('',#91,1.);
+#91 = DIRECTION('',(0.,0.,1.));
+#92 = PCURVE('',#32,#93);
+#93 = DEFINITIONAL_REPRESENTATION('',(#94),#98);
+#94 = LINE('',#95,#96);
+#95 = CARTESIAN_POINT('',(45.,0.));
+#96 = VECTOR('',#97,1.);
+#97 = DIRECTION('',(0.,-1.));
+#98 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#99 = PCURVE('',#100,#105);
+#100 = CYLINDRICAL_SURFACE('',#101,8.);
+#101 = AXIS2_PLACEMENT_3D('',#102,#103,#104);
+#102 = CARTESIAN_POINT('',(3.386180225107E-15,0.,-5.));
+#103 = DIRECTION('',(0.,0.,-1.));
+#104 = DIRECTION('',(-1.,1.110223024625E-16,0.));
+#105 = DEFINITIONAL_REPRESENTATION('',(#106),#110);
+#106 = LINE('',#107,#108);
+#107 = CARTESIAN_POINT('',(0.,0.));
+#108 = VECTOR('',#109,1.);
+#109 = DIRECTION('',(0.,-1.));
+#110 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#111 = ORIENTED_EDGE('',*,*,#112,.F.);
+#112 = EDGE_CURVE('',#22,#85,#113,.T.);
+#113 = SURFACE_CURVE('',#114,(#118,#125),.PCURVE_S1.);
+#114 = LINE('',#115,#116);
+#115 = CARTESIAN_POINT('',(-8.,-45.,-5.));
+#116 = VECTOR('',#117,1.);
+#117 = DIRECTION('',(1.110223024625E-16,1.,0.));
+#118 = PCURVE('',#32,#119);
+#119 = DEFINITIONAL_REPRESENTATION('',(#120),#124);
+#120 = LINE('',#121,#122);
+#121 = CARTESIAN_POINT('',(0.,0.));
+#122 = VECTOR('',#123,1.);
+#123 = DIRECTION('',(1.,0.));
+#124 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#125 = PCURVE('',#126,#131);
+#126 = PLANE('',#127);
+#127 = AXIS2_PLACEMENT_3D('',#128,#129,#130);
+#128 = CARTESIAN_POINT('',(-2.574430202029E-16,-22.5,-5.));
+#129 = DIRECTION('',(-0.,-0.,-1.));
+#130 = DIRECTION('',(-1.,0.,0.));
+#131 = DEFINITIONAL_REPRESENTATION('',(#132),#136);
+#132 = LINE('',#133,#134);
+#133 = CARTESIAN_POINT('',(8.,-22.5));
+#134 = VECTOR('',#135,1.);
+#135 = DIRECTION('',(-1.110223024625E-16,1.));
+#136 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#137 = ADVANCED_FACE('',(#138),#44,.T.);
+#138 = FACE_BOUND('',#139,.T.);
+#139 = EDGE_LOOP('',(#140,#164,#192,#214));
+#140 = ORIENTED_EDGE('',*,*,#141,.F.);
+#141 = EDGE_CURVE('',#142,#22,#144,.T.);
+#142 = VERTEX_POINT('',#143);
+#143 = CARTESIAN_POINT('',(-6.928203230276,-49.,-5.));
+#144 = SURFACE_CURVE('',#145,(#150,#157),.PCURVE_S1.);
+#145 = CIRCLE('',#146,8.);
+#146 = AXIS2_PLACEMENT_3D('',#147,#148,#149);
+#147 = CARTESIAN_POINT('',(-3.386180225107E-15,-45.,-5.));
+#148 = DIRECTION('',(0.,-0.,-1.));
+#149 = DIRECTION('',(1.,-1.110223024625E-16,0.));
+#150 = PCURVE('',#44,#151);
+#151 = DEFINITIONAL_REPRESENTATION('',(#152),#156);
+#152 = LINE('',#153,#154);
+#153 = CARTESIAN_POINT('',(0.,0.));
+#154 = VECTOR('',#155,1.);
+#155 = DIRECTION('',(1.,0.));
+#156 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#157 = PCURVE('',#126,#158);
+#158 = DEFINITIONAL_REPRESENTATION('',(#159),#163);
+#159 = CIRCLE('',#160,8.);
+#160 = AXIS2_PLACEMENT_2D('',#161,#162);
+#161 = CARTESIAN_POINT('',(3.128737204904E-15,-22.5));
+#162 = DIRECTION('',(-1.,-1.110223024625E-16));
+#163 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#164 = ORIENTED_EDGE('',*,*,#165,.T.);
+#165 = EDGE_CURVE('',#142,#166,#168,.T.);
+#166 = VERTEX_POINT('',#167);
+#167 = CARTESIAN_POINT('',(-6.928203230276,-49.,5.));
+#168 = SURFACE_CURVE('',#169,(#173,#180),.PCURVE_S1.);
+#169 = LINE('',#170,#171);
+#170 = CARTESIAN_POINT('',(-6.928203230276,-49.,-5.));
+#171 = VECTOR('',#172,1.);
+#172 = DIRECTION('',(0.,0.,1.));
+#173 = PCURVE('',#44,#174);
+#174 = DEFINITIONAL_REPRESENTATION('',(#175),#179);
+#175 = LINE('',#176,#177);
+#176 = CARTESIAN_POINT('',(2.617993877991,0.));
+#177 = VECTOR('',#178,1.);
+#178 = DIRECTION('',(0.,-1.));
+#179 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#180 = PCURVE('',#181,#186);
+#181 = PLANE('',#182);
+#182 = AXIS2_PLACEMENT_3D('',#183,#184,#185);
+#183 = CARTESIAN_POINT('',(30.571796769724,-113.9519052838,-5.));
+#184 = DIRECTION('',(-0.866025403784,-0.5,0.));
+#185 = DIRECTION('',(-0.5,0.866025403784,0.));
+#186 = DEFINITIONAL_REPRESENTATION('',(#187),#191);
+#187 = LINE('',#188,#189);
+#188 = CARTESIAN_POINT('',(75.,0.));
+#189 = VECTOR('',#190,1.);
+#190 = DIRECTION('',(0.,-1.));
+#191 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#192 = ORIENTED_EDGE('',*,*,#193,.T.);
+#193 = EDGE_CURVE('',#166,#24,#194,.T.);
+#194 = SURFACE_CURVE('',#195,(#200,#207),.PCURVE_S1.);
+#195 = CIRCLE('',#196,8.);
+#196 = AXIS2_PLACEMENT_3D('',#197,#198,#199);
+#197 = CARTESIAN_POINT('',(-3.386180225107E-15,-45.,5.));
+#198 = DIRECTION('',(0.,-0.,-1.));
+#199 = DIRECTION('',(1.,-1.110223024625E-16,0.));
+#200 = PCURVE('',#44,#201);
+#201 = DEFINITIONAL_REPRESENTATION('',(#202),#206);
+#202 = LINE('',#203,#204);
+#203 = CARTESIAN_POINT('',(0.,-10.));
+#204 = VECTOR('',#205,1.);
+#205 = DIRECTION('',(1.,0.));
+#206 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#207 = PCURVE('',#72,#208);
+#208 = DEFINITIONAL_REPRESENTATION('',(#209),#213);
+#209 = CIRCLE('',#210,8.);
+#210 = AXIS2_PLACEMENT_2D('',#211,#212);
+#211 = CARTESIAN_POINT('',(3.128737204904E-15,-22.5));
+#212 = DIRECTION('',(-1.,-1.110223024625E-16));
+#213 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#214 = ORIENTED_EDGE('',*,*,#21,.F.);
+#215 = ADVANCED_FACE('',(#216),#100,.T.);
+#216 = FACE_BOUND('',#217,.T.);
+#217 = EDGE_LOOP('',(#218,#219,#243,#271));
+#218 = ORIENTED_EDGE('',*,*,#84,.T.);
+#219 = ORIENTED_EDGE('',*,*,#220,.T.);
+#220 = EDGE_CURVE('',#57,#221,#223,.T.);
+#221 = VERTEX_POINT('',#222);
+#222 = CARTESIAN_POINT('',(8.,0.,5.));
+#223 = SURFACE_CURVE('',#224,(#229,#236),.PCURVE_S1.);
+#224 = CIRCLE('',#225,8.);
+#225 = AXIS2_PLACEMENT_3D('',#226,#227,#228);
+#226 = CARTESIAN_POINT('',(3.386180225107E-15,0.,5.));
+#227 = DIRECTION('',(0.,0.,-1.));
+#228 = DIRECTION('',(-1.,1.110223024625E-16,0.));
+#229 = PCURVE('',#100,#230);
+#230 = DEFINITIONAL_REPRESENTATION('',(#231),#235);
+#231 = LINE('',#232,#233);
+#232 = CARTESIAN_POINT('',(0.,-10.));
+#233 = VECTOR('',#234,1.);
+#234 = DIRECTION('',(1.,0.));
+#235 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#236 = PCURVE('',#72,#237);
+#237 = DEFINITIONAL_REPRESENTATION('',(#238),#242);
+#238 = CIRCLE('',#239,8.);
+#239 = AXIS2_PLACEMENT_2D('',#240,#241);
+#240 = CARTESIAN_POINT('',(-3.64362324531E-15,22.5));
+#241 = DIRECTION('',(1.,1.110223024625E-16));
+#242 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#243 = ORIENTED_EDGE('',*,*,#244,.F.);
+#244 = EDGE_CURVE('',#245,#221,#247,.T.);
+#245 = VERTEX_POINT('',#246);
+#246 = CARTESIAN_POINT('',(8.,0.,-5.));
+#247 = SURFACE_CURVE('',#248,(#252,#259),.PCURVE_S1.);
+#248 = LINE('',#249,#250);
+#249 = CARTESIAN_POINT('',(8.,0.,-5.));
+#250 = VECTOR('',#251,1.);
+#251 = DIRECTION('',(0.,0.,1.));
+#252 = PCURVE('',#100,#253);
+#253 = DEFINITIONAL_REPRESENTATION('',(#254),#258);
+#254 = LINE('',#255,#256);
+#255 = CARTESIAN_POINT('',(3.14159265359,0.));
+#256 = VECTOR('',#257,1.);
+#257 = DIRECTION('',(0.,-1.));
+#258 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#259 = PCURVE('',#260,#265);
+#260 = PLANE('',#261);
+#261 = AXIS2_PLACEMENT_3D('',#262,#263,#264);
+#262 = CARTESIAN_POINT('',(8.,0.,-5.));
+#263 = DIRECTION('',(1.,-1.110223024625E-16,0.));
+#264 = DIRECTION('',(-1.110223024625E-16,-1.,0.));
+#265 = DEFINITIONAL_REPRESENTATION('',(#266),#270);
+#266 = LINE('',#267,#268);
+#267 = CARTESIAN_POINT('',(0.,0.));
+#268 = VECTOR('',#269,1.);
+#269 = DIRECTION('',(0.,-1.));
+#270 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#271 = ORIENTED_EDGE('',*,*,#272,.F.);
+#272 = EDGE_CURVE('',#85,#245,#273,.T.);
+#273 = SURFACE_CURVE('',#274,(#279,#286),.PCURVE_S1.);
+#274 = CIRCLE('',#275,8.);
+#275 = AXIS2_PLACEMENT_3D('',#276,#277,#278);
+#276 = CARTESIAN_POINT('',(3.386180225107E-15,0.,-5.));
+#277 = DIRECTION('',(0.,0.,-1.));
+#278 = DIRECTION('',(-1.,1.110223024625E-16,0.));
+#279 = PCURVE('',#100,#280);
+#280 = DEFINITIONAL_REPRESENTATION('',(#281),#285);
+#281 = LINE('',#282,#283);
+#282 = CARTESIAN_POINT('',(0.,0.));
+#283 = VECTOR('',#284,1.);
+#284 = DIRECTION('',(1.,0.));
+#285 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#286 = PCURVE('',#126,#287);
+#287 = DEFINITIONAL_REPRESENTATION('',(#288),#292);
+#288 = CIRCLE('',#289,8.);
+#289 = AXIS2_PLACEMENT_2D('',#290,#291);
+#290 = CARTESIAN_POINT('',(-3.64362324531E-15,22.5));
+#291 = DIRECTION('',(1.,1.110223024625E-16));
+#292 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#293 = ADVANCED_FACE('',(#294,#404,#435),#126,.T.);
+#294 = FACE_BOUND('',#295,.T.);
+#295 = EDGE_LOOP('',(#296,#297,#320,#348,#381,#402,#403));
+#296 = ORIENTED_EDGE('',*,*,#272,.T.);
+#297 = ORIENTED_EDGE('',*,*,#298,.T.);
+#298 = EDGE_CURVE('',#245,#299,#301,.T.);
+#299 = VERTEX_POINT('',#300);
+#300 = CARTESIAN_POINT('',(8.,-42.85640646055,-5.));
+#301 = SURFACE_CURVE('',#302,(#306,#313),.PCURVE_S1.);
+#302 = LINE('',#303,#304);
+#303 = CARTESIAN_POINT('',(8.,0.,-5.));
+#304 = VECTOR('',#305,1.);
+#305 = DIRECTION('',(-1.110223024625E-16,-1.,0.));
+#306 = PCURVE('',#126,#307);
+#307 = DEFINITIONAL_REPRESENTATION('',(#308),#312);
+#308 = LINE('',#309,#310);
+#309 = CARTESIAN_POINT('',(-8.,22.5));
+#310 = VECTOR('',#311,1.);
+#311 = DIRECTION('',(1.110223024625E-16,-1.));
+#312 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#313 = PCURVE('',#260,#314);
+#314 = DEFINITIONAL_REPRESENTATION('',(#315),#319);
+#315 = LINE('',#316,#317);
+#316 = CARTESIAN_POINT('',(0.,0.));
+#317 = VECTOR('',#318,1.);
+#318 = DIRECTION('',(1.,0.));
+#319 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#320 = ORIENTED_EDGE('',*,*,#321,.T.);
+#321 = EDGE_CURVE('',#299,#322,#324,.T.);
+#322 = VERTEX_POINT('',#323);
+#323 = CARTESIAN_POINT('',(32.31416179069,-84.96977002547,-5.));
+#324 = SURFACE_CURVE('',#325,(#329,#336),.PCURVE_S1.);
+#325 = LINE('',#326,#327);
+#326 = CARTESIAN_POINT('',(6.928203230276,-41.,-5.));
+#327 = VECTOR('',#328,1.);
+#328 = DIRECTION('',(0.5,-0.866025403784,0.));
+#329 = PCURVE('',#126,#330);
+#330 = DEFINITIONAL_REPRESENTATION('',(#331),#335);
+#331 = LINE('',#332,#333);
+#332 = CARTESIAN_POINT('',(-6.928203230276,-18.5));
+#333 = VECTOR('',#334,1.);
+#334 = DIRECTION('',(-0.5,-0.866025403784));
+#335 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#336 = PCURVE('',#337,#342);
+#337 = PLANE('',#338);
+#338 = AXIS2_PLACEMENT_3D('',#339,#340,#341);
+#339 = CARTESIAN_POINT('',(6.928203230276,-41.,-5.));
+#340 = DIRECTION('',(0.866025403784,0.5,-0.));
+#341 = DIRECTION('',(0.5,-0.866025403784,0.));
+#342 = DEFINITIONAL_REPRESENTATION('',(#343),#347);
+#343 = LINE('',#344,#345);
+#344 = CARTESIAN_POINT('',(0.,0.));
+#345 = VECTOR('',#346,1.);
+#346 = DIRECTION('',(1.,0.));
+#347 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#348 = ORIENTED_EDGE('',*,*,#349,.T.);
+#349 = EDGE_CURVE('',#322,#350,#352,.T.);
+#350 = VERTEX_POINT('',#351);
+#351 = CARTESIAN_POINT('',(18.457755330139,-92.96977002547,-5.));
+#352 = SURFACE_CURVE('',#353,(#358,#369),.PCURVE_S1.);
+#353 = CIRCLE('',#354,25.514701644346);
+#354 = AXIS2_PLACEMENT_3D('',#355,#356,#357);
+#355 = CARTESIAN_POINT('',(37.5,-109.9519052838,-5.));
+#356 = DIRECTION('',(0.,0.,1.));
+#357 = DIRECTION('',(1.,0.,-0.));
+#358 = PCURVE('',#126,#359);
+#359 = DEFINITIONAL_REPRESENTATION('',(#360),#368);
+#360 = ( BOUNDED_CURVE() B_SPLINE_CURVE(2,(#361,#362,#363,#364,#365,#366
+,#367),.UNSPECIFIED.,.T.,.F.) B_SPLINE_CURVE_WITH_KNOTS((1,2,2,2,2,1),(
+    -2.094395102393,0.,2.094395102393,4.188790204786,6.28318530718,
+8.377580409573),.UNSPECIFIED.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() 
+RATIONAL_B_SPLINE_CURVE((1.,0.5,1.,0.5,1.,0.5,1.)) REPRESENTATION_ITEM(
+  '') );
+#361 = CARTESIAN_POINT('',(-63.01470164434,-87.45190528383));
+#362 = CARTESIAN_POINT('',(-63.01470164434,-43.25914569586));
+#363 = CARTESIAN_POINT('',(-24.74264917782,-65.35552548984));
+#364 = CARTESIAN_POINT('',(13.529403288692,-87.45190528383));
+#365 = CARTESIAN_POINT('',(-24.74264917782,-109.5482850778));
+#366 = CARTESIAN_POINT('',(-63.01470164434,-131.6446648718));
+#367 = CARTESIAN_POINT('',(-63.01470164434,-87.45190528383));
+#368 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#369 = PCURVE('',#370,#375);
+#370 = SPHERICAL_SURFACE('',#371,26.);
+#371 = AXIS2_PLACEMENT_3D('',#372,#373,#374);
+#372 = CARTESIAN_POINT('',(37.5,-109.9519052838,0.));
+#373 = DIRECTION('',(0.,0.,1.));
+#374 = DIRECTION('',(1.,0.,0.));
+#375 = DEFINITIONAL_REPRESENTATION('',(#376),#380);
+#376 = LINE('',#377,#378);
+#377 = CARTESIAN_POINT('',(0.,-0.193513192511));
+#378 = VECTOR('',#379,1.);
+#379 = DIRECTION('',(1.,0.));
+#380 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#381 = ORIENTED_EDGE('',*,*,#382,.T.);
+#382 = EDGE_CURVE('',#350,#142,#383,.T.);
+#383 = SURFACE_CURVE('',#384,(#388,#395),.PCURVE_S1.);
+#384 = LINE('',#385,#386);
+#385 = CARTESIAN_POINT('',(30.571796769724,-113.9519052838,-5.));
+#386 = VECTOR('',#387,1.);
+#387 = DIRECTION('',(-0.5,0.866025403784,0.));
+#388 = PCURVE('',#126,#389);
+#389 = DEFINITIONAL_REPRESENTATION('',(#390),#394);
+#390 = LINE('',#391,#392);
+#391 = CARTESIAN_POINT('',(-30.57179676972,-91.45190528383));
+#392 = VECTOR('',#393,1.);
+#393 = DIRECTION('',(0.5,0.866025403784));
+#394 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#395 = PCURVE('',#181,#396);
+#396 = DEFINITIONAL_REPRESENTATION('',(#397),#401);
+#397 = LINE('',#398,#399);
+#398 = CARTESIAN_POINT('',(0.,0.));
+#399 = VECTOR('',#400,1.);
+#400 = DIRECTION('',(1.,0.));
+#401 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#402 = ORIENTED_EDGE('',*,*,#141,.T.);
+#403 = ORIENTED_EDGE('',*,*,#112,.T.);
+#404 = FACE_BOUND('',#405,.T.);
+#405 = EDGE_LOOP('',(#406));
+#406 = ORIENTED_EDGE('',*,*,#407,.F.);
+#407 = EDGE_CURVE('',#408,#408,#410,.T.);
+#408 = VERTEX_POINT('',#409);
+#409 = CARTESIAN_POINT('',(4.1,-45.,-5.));
+#410 = SURFACE_CURVE('',#411,(#416,#423),.PCURVE_S1.);
+#411 = CIRCLE('',#412,4.1);
+#412 = AXIS2_PLACEMENT_3D('',#413,#414,#415);
+#413 = CARTESIAN_POINT('',(0.,-45.,-5.));
+#414 = DIRECTION('',(0.,0.,-1.));
+#415 = DIRECTION('',(1.,0.,0.));
+#416 = PCURVE('',#126,#417);
+#417 = DEFINITIONAL_REPRESENTATION('',(#418),#422);
+#418 = CIRCLE('',#419,4.1);
+#419 = AXIS2_PLACEMENT_2D('',#420,#421);
+#420 = CARTESIAN_POINT('',(-2.574430202029E-16,-22.5));
+#421 = DIRECTION('',(-1.,0.));
+#422 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#423 = PCURVE('',#424,#429);
+#424 = CYLINDRICAL_SURFACE('',#425,4.1);
+#425 = AXIS2_PLACEMENT_3D('',#426,#427,#428);
+#426 = CARTESIAN_POINT('',(0.,-45.,-20.));
+#427 = DIRECTION('',(-0.,-0.,-1.));
+#428 = DIRECTION('',(1.,0.,0.));
+#429 = DEFINITIONAL_REPRESENTATION('',(#430),#434);
+#430 = LINE('',#431,#432);
+#431 = CARTESIAN_POINT('',(-6.28318530718,-15.));
+#432 = VECTOR('',#433,1.);
+#433 = DIRECTION('',(1.,-0.));
+#434 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#435 = FACE_BOUND('',#436,.T.);
+#436 = EDGE_LOOP('',(#437));
+#437 = ORIENTED_EDGE('',*,*,#438,.F.);
+#438 = EDGE_CURVE('',#439,#439,#441,.T.);
+#439 = VERTEX_POINT('',#440);
+#440 = CARTESIAN_POINT('',(4.1,0.,-5.));
+#441 = SURFACE_CURVE('',#442,(#447,#454),.PCURVE_S1.);
+#442 = CIRCLE('',#443,4.1);
+#443 = AXIS2_PLACEMENT_3D('',#444,#445,#446);
+#444 = CARTESIAN_POINT('',(0.,0.,-5.));
+#445 = DIRECTION('',(0.,0.,-1.));
+#446 = DIRECTION('',(1.,0.,0.));
+#447 = PCURVE('',#126,#448);
+#448 = DEFINITIONAL_REPRESENTATION('',(#449),#453);
+#449 = CIRCLE('',#450,4.1);
+#450 = AXIS2_PLACEMENT_2D('',#451,#452);
+#451 = CARTESIAN_POINT('',(-2.574430202029E-16,22.5));
+#452 = DIRECTION('',(-1.,0.));
+#453 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#454 = PCURVE('',#455,#460);
+#455 = CYLINDRICAL_SURFACE('',#456,4.1);
+#456 = AXIS2_PLACEMENT_3D('',#457,#458,#459);
+#457 = CARTESIAN_POINT('',(0.,0.,-20.));
+#458 = DIRECTION('',(-0.,-0.,-1.));
+#459 = DIRECTION('',(1.,0.,0.));
+#460 = DEFINITIONAL_REPRESENTATION('',(#461),#465);
+#461 = LINE('',#462,#463);
+#462 = CARTESIAN_POINT('',(-6.28318530718,-15.));
+#463 = VECTOR('',#464,1.);
+#464 = DIRECTION('',(1.,-0.));
+#465 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#466 = ADVANCED_FACE('',(#467,#567,#593),#72,.F.);
+#467 = FACE_BOUND('',#468,.F.);
+#468 = EDGE_LOOP('',(#469,#470,#493,#516,#544,#565,#566));
+#469 = ORIENTED_EDGE('',*,*,#220,.T.);
+#470 = ORIENTED_EDGE('',*,*,#471,.T.);
+#471 = EDGE_CURVE('',#221,#472,#474,.T.);
+#472 = VERTEX_POINT('',#473);
+#473 = CARTESIAN_POINT('',(8.,-42.85640646055,5.));
+#474 = SURFACE_CURVE('',#475,(#479,#486),.PCURVE_S1.);
+#475 = LINE('',#476,#477);
+#476 = CARTESIAN_POINT('',(8.,0.,5.));
+#477 = VECTOR('',#478,1.);
+#478 = DIRECTION('',(-1.110223024625E-16,-1.,0.));
+#479 = PCURVE('',#72,#480);
+#480 = DEFINITIONAL_REPRESENTATION('',(#481),#485);
+#481 = LINE('',#482,#483);
+#482 = CARTESIAN_POINT('',(-8.,22.5));
+#483 = VECTOR('',#484,1.);
+#484 = DIRECTION('',(1.110223024625E-16,-1.));
+#485 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#486 = PCURVE('',#260,#487);
+#487 = DEFINITIONAL_REPRESENTATION('',(#488),#492);
+#488 = LINE('',#489,#490);
+#489 = CARTESIAN_POINT('',(0.,-10.));
+#490 = VECTOR('',#491,1.);
+#491 = DIRECTION('',(1.,0.));
+#492 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#493 = ORIENTED_EDGE('',*,*,#494,.T.);
+#494 = EDGE_CURVE('',#472,#495,#497,.T.);
+#495 = VERTEX_POINT('',#496);
+#496 = CARTESIAN_POINT('',(32.31416179069,-84.96977002547,5.));
+#497 = SURFACE_CURVE('',#498,(#502,#509),.PCURVE_S1.);
+#498 = LINE('',#499,#500);
+#499 = CARTESIAN_POINT('',(6.928203230276,-41.,5.));
+#500 = VECTOR('',#501,1.);
+#501 = DIRECTION('',(0.5,-0.866025403784,0.));
+#502 = PCURVE('',#72,#503);
+#503 = DEFINITIONAL_REPRESENTATION('',(#504),#508);
+#504 = LINE('',#505,#506);
+#505 = CARTESIAN_POINT('',(-6.928203230276,-18.5));
+#506 = VECTOR('',#507,1.);
+#507 = DIRECTION('',(-0.5,-0.866025403784));
+#508 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#509 = PCURVE('',#337,#510);
+#510 = DEFINITIONAL_REPRESENTATION('',(#511),#515);
+#511 = LINE('',#512,#513);
+#512 = CARTESIAN_POINT('',(0.,-10.));
+#513 = VECTOR('',#514,1.);
+#514 = DIRECTION('',(1.,0.));
+#515 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#516 = ORIENTED_EDGE('',*,*,#517,.T.);
+#517 = EDGE_CURVE('',#495,#518,#520,.T.);
+#518 = VERTEX_POINT('',#519);
+#519 = CARTESIAN_POINT('',(18.457755330139,-92.96977002547,5.));
+#520 = SURFACE_CURVE('',#521,(#526,#537),.PCURVE_S1.);
+#521 = CIRCLE('',#522,25.514701644346);
+#522 = AXIS2_PLACEMENT_3D('',#523,#524,#525);
+#523 = CARTESIAN_POINT('',(37.5,-109.9519052838,5.));
+#524 = DIRECTION('',(0.,0.,1.));
+#525 = DIRECTION('',(1.,0.,-0.));
+#526 = PCURVE('',#72,#527);
+#527 = DEFINITIONAL_REPRESENTATION('',(#528),#536);
+#528 = ( BOUNDED_CURVE() B_SPLINE_CURVE(2,(#529,#530,#531,#532,#533,#534
+,#535),.UNSPECIFIED.,.T.,.F.) B_SPLINE_CURVE_WITH_KNOTS((1,2,2,2,2,1),(
+    -2.094395102393,0.,2.094395102393,4.188790204786,6.28318530718,
+8.377580409573),.UNSPECIFIED.) CURVE() GEOMETRIC_REPRESENTATION_ITEM() 
+RATIONAL_B_SPLINE_CURVE((1.,0.5,1.,0.5,1.,0.5,1.)) REPRESENTATION_ITEM(
+  '') );
+#529 = CARTESIAN_POINT('',(-63.01470164434,-87.45190528383));
+#530 = CARTESIAN_POINT('',(-63.01470164434,-43.25914569586));
+#531 = CARTESIAN_POINT('',(-24.74264917782,-65.35552548984));
+#532 = CARTESIAN_POINT('',(13.529403288692,-87.45190528383));
+#533 = CARTESIAN_POINT('',(-24.74264917782,-109.5482850778));
+#534 = CARTESIAN_POINT('',(-63.01470164434,-131.6446648718));
+#535 = CARTESIAN_POINT('',(-63.01470164434,-87.45190528383));
+#536 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#537 = PCURVE('',#370,#538);
+#538 = DEFINITIONAL_REPRESENTATION('',(#539),#543);
+#539 = LINE('',#540,#541);
+#540 = CARTESIAN_POINT('',(0.,0.193513192511));
+#541 = VECTOR('',#542,1.);
+#542 = DIRECTION('',(1.,0.));
+#543 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#544 = ORIENTED_EDGE('',*,*,#545,.T.);
+#545 = EDGE_CURVE('',#518,#166,#546,.T.);
+#546 = SURFACE_CURVE('',#547,(#551,#558),.PCURVE_S1.);
+#547 = LINE('',#548,#549);
+#548 = CARTESIAN_POINT('',(30.571796769724,-113.9519052838,5.));
+#549 = VECTOR('',#550,1.);
+#550 = DIRECTION('',(-0.5,0.866025403784,0.));
+#551 = PCURVE('',#72,#552);
+#552 = DEFINITIONAL_REPRESENTATION('',(#553),#557);
+#553 = LINE('',#554,#555);
+#554 = CARTESIAN_POINT('',(-30.57179676972,-91.45190528383));
+#555 = VECTOR('',#556,1.);
+#556 = DIRECTION('',(0.5,0.866025403784));
+#557 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#558 = PCURVE('',#181,#559);
+#559 = DEFINITIONAL_REPRESENTATION('',(#560),#564);
+#560 = LINE('',#561,#562);
+#561 = CARTESIAN_POINT('',(0.,-10.));
+#562 = VECTOR('',#563,1.);
+#563 = DIRECTION('',(1.,0.));
+#564 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#565 = ORIENTED_EDGE('',*,*,#193,.T.);
+#566 = ORIENTED_EDGE('',*,*,#56,.T.);
+#567 = FACE_BOUND('',#568,.F.);
+#568 = EDGE_LOOP('',(#569));
+#569 = ORIENTED_EDGE('',*,*,#570,.F.);
+#570 = EDGE_CURVE('',#571,#571,#573,.T.);
+#571 = VERTEX_POINT('',#572);
+#572 = CARTESIAN_POINT('',(4.1,-45.,5.));
+#573 = SURFACE_CURVE('',#574,(#579,#586),.PCURVE_S1.);
+#574 = CIRCLE('',#575,4.1);
+#575 = AXIS2_PLACEMENT_3D('',#576,#577,#578);
+#576 = CARTESIAN_POINT('',(0.,-45.,5.));
+#577 = DIRECTION('',(0.,0.,-1.));
+#578 = DIRECTION('',(1.,0.,0.));
+#579 = PCURVE('',#72,#580);
+#580 = DEFINITIONAL_REPRESENTATION('',(#581),#585);
+#581 = CIRCLE('',#582,4.1);
+#582 = AXIS2_PLACEMENT_2D('',#583,#584);
+#583 = CARTESIAN_POINT('',(-2.574430202029E-16,-22.5));
+#584 = DIRECTION('',(-1.,0.));
+#585 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#586 = PCURVE('',#424,#587);
+#587 = DEFINITIONAL_REPRESENTATION('',(#588),#592);
+#588 = LINE('',#589,#590);
+#589 = CARTESIAN_POINT('',(-6.28318530718,-25.));
+#590 = VECTOR('',#591,1.);
+#591 = DIRECTION('',(1.,-0.));
+#592 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#593 = FACE_BOUND('',#594,.F.);
+#594 = EDGE_LOOP('',(#595));
+#595 = ORIENTED_EDGE('',*,*,#596,.F.);
+#596 = EDGE_CURVE('',#597,#597,#599,.T.);
+#597 = VERTEX_POINT('',#598);
+#598 = CARTESIAN_POINT('',(4.1,0.,5.));
+#599 = SURFACE_CURVE('',#600,(#605,#612),.PCURVE_S1.);
+#600 = CIRCLE('',#601,4.1);
+#601 = AXIS2_PLACEMENT_3D('',#602,#603,#604);
+#602 = CARTESIAN_POINT('',(0.,0.,5.));
+#603 = DIRECTION('',(0.,0.,-1.));
+#604 = DIRECTION('',(1.,0.,0.));
+#605 = PCURVE('',#72,#606);
+#606 = DEFINITIONAL_REPRESENTATION('',(#607),#611);
+#607 = CIRCLE('',#608,4.1);
+#608 = AXIS2_PLACEMENT_2D('',#609,#610);
+#609 = CARTESIAN_POINT('',(-2.574430202029E-16,22.5));
+#610 = DIRECTION('',(-1.,0.));
+#611 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#612 = PCURVE('',#455,#613);
+#613 = DEFINITIONAL_REPRESENTATION('',(#614),#618);
+#614 = LINE('',#615,#616);
+#615 = CARTESIAN_POINT('',(-6.28318530718,-25.));
+#616 = VECTOR('',#617,1.);
+#617 = DIRECTION('',(1.,-0.));
+#618 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#619 = ADVANCED_FACE('',(#620),#181,.T.);
+#620 = FACE_BOUND('',#621,.T.);
+#621 = EDGE_LOOP('',(#622,#623,#649,#650));
+#622 = ORIENTED_EDGE('',*,*,#382,.F.);
+#623 = ORIENTED_EDGE('',*,*,#624,.F.);
+#624 = EDGE_CURVE('',#518,#350,#625,.T.);
+#625 = SURFACE_CURVE('',#626,(#631,#638),.PCURVE_S1.);
+#626 = CIRCLE('',#627,24.738633753706);
+#627 = AXIS2_PLACEMENT_3D('',#628,#629,#630);
+#628 = CARTESIAN_POINT('',(30.571796769724,-113.9519052838,0.));
+#629 = DIRECTION('',(-0.866025403784,-0.5,0.));
+#630 = DIRECTION('',(0.5,-0.866025403784,0.));
+#631 = PCURVE('',#181,#632);
+#632 = DEFINITIONAL_REPRESENTATION('',(#633),#637);
+#633 = CIRCLE('',#634,24.738633753706);
+#634 = AXIS2_PLACEMENT_2D('',#635,#636);
+#635 = CARTESIAN_POINT('',(1.7763568394E-15,-5.));
+#636 = DIRECTION('',(-1.,-0.));
+#637 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#638 = PCURVE('',#370,#639);
+#639 = DEFINITIONAL_REPRESENTATION('',(#640),#648);
+#640 = B_SPLINE_CURVE_WITH_KNOTS('',6,(#641,#642,#643,#644,#645,#646,
+    #647),.UNSPECIFIED.,.F.,.F.,(7,7),(2.938077663349,3.345107643831),
+  .PIECEWISE_BEZIER_KNOTS.);
+#641 = CARTESIAN_POINT('',(2.413318806748,0.193513192511));
+#642 = CARTESIAN_POINT('',(2.40915055298,0.129095716403));
+#643 = CARTESIAN_POINT('',(2.406752792535,6.457186887207E-02));
+#644 = CARTESIAN_POINT('',(2.405966435082,-3.330669073875E-16));
+#645 = CARTESIAN_POINT('',(2.406752792535,-6.457186887207E-02));
+#646 = CARTESIAN_POINT('',(2.40915055298,-0.129095716403));
+#647 = CARTESIAN_POINT('',(2.413318806748,-0.193513192511));
+#648 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#649 = ORIENTED_EDGE('',*,*,#545,.T.);
+#650 = ORIENTED_EDGE('',*,*,#165,.F.);
+#651 = ADVANCED_FACE('',(#652),#260,.T.);
+#652 = FACE_BOUND('',#653,.T.);
+#653 = EDGE_LOOP('',(#654,#655,#656,#657));
+#654 = ORIENTED_EDGE('',*,*,#298,.F.);
+#655 = ORIENTED_EDGE('',*,*,#244,.T.);
+#656 = ORIENTED_EDGE('',*,*,#471,.T.);
+#657 = ORIENTED_EDGE('',*,*,#658,.F.);
+#658 = EDGE_CURVE('',#299,#472,#659,.T.);
+#659 = SURFACE_CURVE('',#660,(#664,#670),.PCURVE_S1.);
+#660 = LINE('',#661,#662);
+#661 = CARTESIAN_POINT('',(8.,-42.85640646055,-5.));
+#662 = VECTOR('',#663,1.);
+#663 = DIRECTION('',(0.,0.,1.));
+#664 = PCURVE('',#260,#665);
+#665 = DEFINITIONAL_REPRESENTATION('',(#666),#669);
+#666 = B_SPLINE_CURVE_WITH_KNOTS('',1,(#667,#668),.UNSPECIFIED.,.F.,.F.,
+  (2,2),(0.,10.),.PIECEWISE_BEZIER_KNOTS.);
+#667 = CARTESIAN_POINT('',(42.856406460551,0.));
+#668 = CARTESIAN_POINT('',(42.856406460551,-10.));
+#669 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#670 = PCURVE('',#337,#671);
+#671 = DEFINITIONAL_REPRESENTATION('',(#672),#675);
+#672 = B_SPLINE_CURVE_WITH_KNOTS('',1,(#673,#674),.UNSPECIFIED.,.F.,.F.,
+  (2,2),(0.,10.),.PIECEWISE_BEZIER_KNOTS.);
+#673 = CARTESIAN_POINT('',(2.143593539449,0.));
+#674 = CARTESIAN_POINT('',(2.143593539449,-10.));
+#675 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#676 = ADVANCED_FACE('',(#677),#337,.T.);
+#677 = FACE_BOUND('',#678,.T.);
+#678 = EDGE_LOOP('',(#679,#680,#681,#682));
+#679 = ORIENTED_EDGE('',*,*,#321,.F.);
+#680 = ORIENTED_EDGE('',*,*,#658,.T.);
+#681 = ORIENTED_EDGE('',*,*,#494,.T.);
+#682 = ORIENTED_EDGE('',*,*,#683,.F.);
+#683 = EDGE_CURVE('',#322,#495,#684,.T.);
+#684 = SURFACE_CURVE('',#685,(#690,#697),.PCURVE_S1.);
+#685 = CIRCLE('',#686,24.738633753706);
+#686 = AXIS2_PLACEMENT_3D('',#687,#688,#689);
+#687 = CARTESIAN_POINT('',(44.428203230276,-105.9519052838,0.));
+#688 = DIRECTION('',(0.866025403784,0.5,-0.));
+#689 = DIRECTION('',(-0.5,0.866025403784,0.));
+#690 = PCURVE('',#337,#691);
+#691 = DEFINITIONAL_REPRESENTATION('',(#692),#696);
+#692 = CIRCLE('',#693,24.738633753706);
+#693 = AXIS2_PLACEMENT_2D('',#694,#695);
+#694 = CARTESIAN_POINT('',(75.,-5.));
+#695 = DIRECTION('',(-1.,-0.));
+#696 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#697 = PCURVE('',#370,#698);
+#698 = DEFINITIONAL_REPRESENTATION('',(#699),#707);
+#699 = B_SPLINE_CURVE_WITH_KNOTS('',6,(#700,#701,#702,#703,#704,#705,
+    #706),.UNSPECIFIED.,.F.,.F.,(7,7),(6.079670316939,6.48670029742),
+  .PIECEWISE_BEZIER_KNOTS.);
+#700 = CARTESIAN_POINT('',(1.775471398038,-0.193513192511));
+#701 = CARTESIAN_POINT('',(1.779639651807,-0.129095716403));
+#702 = CARTESIAN_POINT('',(1.782037412252,-6.457186887207E-02));
+#703 = CARTESIAN_POINT('',(1.782823769704,-2.22044604925E-16));
+#704 = CARTESIAN_POINT('',(1.782037412252,6.457186887207E-02));
+#705 = CARTESIAN_POINT('',(1.779639651807,0.129095716403));
+#706 = CARTESIAN_POINT('',(1.775471398038,0.193513192511));
+#707 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#708 = ADVANCED_FACE('',(#709,#713),#370,.T.);
+#709 = FACE_BOUND('',#710,.T.);
+#710 = VERTEX_LOOP('',#711);
+#711 = VERTEX_POINT('',#712);
+#712 = CARTESIAN_POINT('',(37.5,-109.9519052838,26.));
+#713 = FACE_BOUND('',#714,.T.);
+#714 = EDGE_LOOP('',(#715,#716,#717,#718));
+#715 = ORIENTED_EDGE('',*,*,#349,.F.);
+#716 = ORIENTED_EDGE('',*,*,#683,.T.);
+#717 = ORIENTED_EDGE('',*,*,#517,.T.);
+#718 = ORIENTED_EDGE('',*,*,#624,.T.);
+#719 = ADVANCED_FACE('',(#720),#424,.F.);
+#720 = FACE_BOUND('',#721,.T.);
+#721 = EDGE_LOOP('',(#722,#723,#744,#745));
+#722 = ORIENTED_EDGE('',*,*,#407,.T.);
+#723 = ORIENTED_EDGE('',*,*,#724,.T.);
+#724 = EDGE_CURVE('',#408,#571,#725,.T.);
+#725 = SEAM_CURVE('',#726,(#730,#737),.PCURVE_S1.);
+#726 = LINE('',#727,#728);
+#727 = CARTESIAN_POINT('',(4.1,-45.,-20.));
+#728 = VECTOR('',#729,1.);
+#729 = DIRECTION('',(0.,0.,1.));
+#730 = PCURVE('',#424,#731);
+#731 = DEFINITIONAL_REPRESENTATION('',(#732),#736);
+#732 = LINE('',#733,#734);
+#733 = CARTESIAN_POINT('',(-6.28318530718,0.));
+#734 = VECTOR('',#735,1.);
+#735 = DIRECTION('',(-0.,-1.));
+#736 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#737 = PCURVE('',#424,#738);
+#738 = DEFINITIONAL_REPRESENTATION('',(#739),#743);
+#739 = LINE('',#740,#741);
+#740 = CARTESIAN_POINT('',(-0.,0.));
+#741 = VECTOR('',#742,1.);
+#742 = DIRECTION('',(-0.,-1.));
+#743 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#744 = ORIENTED_EDGE('',*,*,#570,.F.);
+#745 = ORIENTED_EDGE('',*,*,#724,.F.);
+#746 = ADVANCED_FACE('',(#747),#455,.F.);
+#747 = FACE_BOUND('',#748,.T.);
+#748 = EDGE_LOOP('',(#749,#750,#771,#772));
+#749 = ORIENTED_EDGE('',*,*,#438,.T.);
+#750 = ORIENTED_EDGE('',*,*,#751,.T.);
+#751 = EDGE_CURVE('',#439,#597,#752,.T.);
+#752 = SEAM_CURVE('',#753,(#757,#764),.PCURVE_S1.);
+#753 = LINE('',#754,#755);
+#754 = CARTESIAN_POINT('',(4.1,0.,-20.));
+#755 = VECTOR('',#756,1.);
+#756 = DIRECTION('',(0.,0.,1.));
+#757 = PCURVE('',#455,#758);
+#758 = DEFINITIONAL_REPRESENTATION('',(#759),#763);
+#759 = LINE('',#760,#761);
+#760 = CARTESIAN_POINT('',(-6.28318530718,0.));
+#761 = VECTOR('',#762,1.);
+#762 = DIRECTION('',(-0.,-1.));
+#763 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#764 = PCURVE('',#455,#765);
+#765 = DEFINITIONAL_REPRESENTATION('',(#766),#770);
+#766 = LINE('',#767,#768);
+#767 = CARTESIAN_POINT('',(-0.,0.));
+#768 = VECTOR('',#769,1.);
+#769 = DIRECTION('',(-0.,-1.));
+#770 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) 
+PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D SPACE',''
+  ) );
+#771 = ORIENTED_EDGE('',*,*,#596,.F.);
+#772 = ORIENTED_EDGE('',*,*,#751,.F.);
+#773 = ( GEOMETRIC_REPRESENTATION_CONTEXT(3) 
+GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#777)) GLOBAL_UNIT_ASSIGNED_CONTEXT
+((#774,#775,#776)) REPRESENTATION_CONTEXT('Context #1',
+  '3D Context with UNIT and UNCERTAINTY') );
+#774 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );
+#775 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );
+#776 = ( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() );
+#777 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#774,
+  'distance_accuracy_value','confusion accuracy');
+#778 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#7));
+ENDSEC;
+END-ISO-10303-21;
+</script>
+
+<script type="application/json" id="cfg">{"partName": "A2 Governor Weight Arm, Rev B", "material": "AISI 1020", "densityGcc": 7.9, "geomTolMm": 0.1, "massTolPct": 0.2, "colorRangeMm": 1.0}</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshBVH } from 'three-mesh-bvh';
+import ManifoldModule from 'manifold-3d';
+
+const CFG = Object.assign({
+  partName:'Part', material:'AISI 1020 Steel', densityGcc:7.9,
+  geomTolMm:0.1, massTolPct:0.5, colorRangeMm:1.0, deflectionMm:0.02, angularDeflection:0.2, ignore:[], fullTurn:false
+}, JSON.parse(document.getElementById('cfg').textContent));
+
+// Ignore zones (reference frame): cylindrical bands left out of alignment, scoring and the difference view,
+// e.g. a modeled thread whose start angle varies between correct models. The mass check still covers them.
+const ZONES=(CFG.ignore||[]).map(z=>({o:z.origin||[0,0,0], a:(()=>{const v=z.axis||[0,0,1], l=Math.hypot(...v); return v.map(x=>x/l);})(), r0:z.rMin||0, r1:z.rMax, t0:z.tMin, t1:z.tMax, label:z.label||'One region'}));
+function inZone(x,y,z){
+  for(const Z of ZONES){ const dx=x-Z.o[0], dy=y-Z.o[1], dz=z-Z.o[2], t=dx*Z.a[0]+dy*Z.a[1]+dz*Z.a[2];
+    if(t<Z.t0||t>Z.t1) continue; const r=Math.hypot(dx-t*Z.a[0], dy-t*Z.a[1], dz-t*Z.a[2]); if(r>=Z.r0&&r<=Z.r1) return true; }
+  return false;
+}
+function zoneEdges(g){   // edge lines minus those inside an ignore zone (a thread's helix edges would bury the view)
+  const e=new THREE.EdgesGeometry(g,25); if(!ZONES.length) return e;
+  const p=e.attributes.position.array, o=[];
+  for(let i=0;i<p.length;i+=6) if(!inZone((p[i]+p[i+3])/2,(p[i+1]+p[i+4])/2,(p[i+2]+p[i+5])/2)) for(let k=0;k<6;k++) o.push(p[i+k]);
+  const out=new THREE.BufferGeometry(); out.setAttribute('position',new THREE.Float32BufferAttribute(o,3)); return out;
+}
+function dropZone(pts){ if(!ZONES.length) return pts; const o=[]; for(let i=0;i<pts.length;i+=3) if(!inZone(pts[i],pts[i+1],pts[i+2])) o.push(pts[i],pts[i+1],pts[i+2]); return Float32Array.from(o); }
+const $ = id => document.getElementById(id);
+// units: "in" shows inches and pounds for an IPS part. The comparison itself always runs in mm and grams
+const IPS=CFG.units==='in', LEN=d=>IPS?(d/25.4).toFixed(3)+' in':d.toFixed(2)+' mm', TOL=IPS?'±'+(CFG.geomTolMm/25.4).toFixed(3)+' in':'±'+CFG.geomTolMm+' mm', MU=IPS?'pounds':'grams';
+if(IPS){ $('swMass').placeholder='Mass in pounds'; $('swMass').setAttribute('aria-label','Mass from SOLIDWORKS in pounds'); }
+$('kvPart').textContent = CFG.partName;
+$('kvMat').textContent = CFG.material;
+$('kvTol').textContent = TOL;
+if(CFG.exportNote){ $('exportNote').textContent=CFG.exportNote; $('exportNote').hidden=false; }   // e.g. which configuration to export
+
+const COL = { extra:new THREE.Color('#D33A2C'), missing:new THREE.Color('#1F6FD6'), ok:new THREE.Color('#C3C8D0') };
+const SCORE = p => p>=90?'#1F9D55':p>=60?'#C98A00':'#D33A2C';
+
+// ---------- viewer ----------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0xEEF0F3);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1.5, 0.1, 1e5);
+camera.up.set(0,1,0);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(1,1.4,1.1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-1,-0.4,-0.8); scene.add(fill);
+const root = new THREE.Group(); scene.add(root);
+let studentMesh=null, refEdges=null, devArr=null, stuEdges=null, overCol=null, overOpacity=0.3, diffGroup=null;
+const extraMat=new THREE.MeshStandardMaterial({color:0xD33A2C, flatShading:true, roughness:.6, metalness:0, transparent:true, opacity:.8, side:THREE.DoubleSide});
+const missMat=new THREE.MeshStandardMaterial({color:0x1F6FD6, flatShading:true, roughness:.6, metalness:0, transparent:true, opacity:.8, side:THREE.DoubleSide});
+// Overlay: matching surface fades with the slider, surface off the reference stays shaded purple.
+const overMat=new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:.7, metalness:0, transparent:true, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
+const OV_MATCH=new THREE.Color('#B9A3D9'), OV_OFF=new THREE.Color('#7B3FBF');
+function fillOverlay(){
+  if(!overCol) return;
+  const a=overCol.array, t=CFG.geomTolMm, R=CFG.colorRangeMm, c=new THREE.Color();
+  for(let i=0;i<devArr.length;i++){
+    const e=Math.abs(devArr[i])||0, w=(diffGroup||current.scale||e<=t)?0:Math.min(1,0.45+0.55*(e-t)/(R-t));
+    c.copy(OV_MATCH).lerp(OV_OFF,w);
+    a[4*i]=c.r; a[4*i+1]=c.g; a[4*i+2]=c.b; a[4*i+3]=overOpacity+(1-overOpacity)*Math.max(w?0.85:0,w);
+  }
+  overCol.needsUpdate=true;
+}
+
+function resize(){
+  const r=view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect=r.width/r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view); resize();
+(function loop(){ requestAnimationFrame(loop); controls.update(); key.position.copy(camera.position).add(new THREE.Vector3(30,60,20)); renderer.render(scene,camera); })();
+
+function fitView(box){
+  const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3()).length();
+  const d = s/(2*Math.tan(camera.fov*Math.PI/360))*1.05;
+  const dir = new THREE.Vector3(1,0.8,1.3).normalize();
+  camera.position.copy(c).addScaledVector(dir,d);
+  camera.near=d/100; camera.far=d*10; camera.updateProjectionMatrix();
+  controls.target.copy(c); controls.update();
+}
+
+
+// ---------- busy ----------
+const busy = (msg)=>{ $('busy').classList.toggle('on',!!msg); if(msg) $('busyMsg').textContent=msg; };
+const tick = ()=>new Promise(r=>setTimeout(r,16));
+
+// ---------- STEP loading ----------
+let occtP=null;
+function occt(){
+  // The WASM engine is served next to the page first (artifact hosts block cross-site fetches), then from jsDelivr.
+  const CDN='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
+  if(!occtP) occtP = occtimportjs({ locateFile:f=>f })
+    .catch(()=>occtimportjs({ locateFile:f=>CDN+f }));
+  return occtP;
+}
+async function readStep(bytes, size=1){   // size: how many times larger than the reference the part is, so a wrong-scale part gets the same number of triangles
+  const o = await occt();
+  const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm*size, angularDeflection:CFG.angularDeflection });
+  if(!r || !r.success || !r.meshes.length) throw new Error('This file could not be read as a STEP solid.');
+  const pos=[], idx=[]; let off=0;
+  for(const m of r.meshes){
+    const p=m.attributes.position.array, ix=m.index.array;
+    for(let i=0;i<p.length;i++) pos.push(p[i]);
+    for(let i=0;i<ix.length;i++) idx.push(ix[i]+off);
+    off+=p.length/3;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);
+  return weld(g);
+}
+function weld(g){ // merge coincident vertices so ray parity and subdivision see one surface
+  const p=g.attributes.position.array, ix=g.index.array, map=new Map(), np=[], remap=new Uint32Array(p.length/3);
+  const q=1e4;
+  for(let i=0;i<p.length/3;i++){
+    const k=Math.round(p[3*i]*q)+','+Math.round(p[3*i+1]*q)+','+Math.round(p[3*i+2]*q);
+    let j=map.get(k); if(j===undefined){ j=np.length/3; map.set(k,j); np.push(p[3*i],p[3*i+1],p[3*i+2]); }
+    remap[i]=j;
+  }
+  const ni=[]; for(let t=0;t<ix.length;t+=3){ const a=remap[ix[t]],b=remap[ix[t+1]],c=remap[ix[t+2]]; if(a!==b&&b!==c&&a!==c) ni.push(a,b,c); }
+  const out=new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(np,3)); out.setIndex(ni);
+  return out;
+}
+
+// ---------- geometry helpers ----------
+function massProps(g){ // volume and centroid by signed tetrahedra
+  const p=g.attributes.position.array, ix=g.index.array; let V=0,cx=0,cy=0,cz=0;
+  for(let t=0;t<ix.length;t+=3){
+    const a=3*ix[t],b=3*ix[t+1],c=3*ix[t+2];
+    const ax=p[a],ay=p[a+1],az=p[a+2],bx=p[b],by=p[b+1],bz=p[b+2],qx=p[c],qy=p[c+1],qz=p[c+2];
+    const v=(ax*(by*qz-bz*qy)-ay*(bx*qz-bz*qx)+az*(bx*qy-by*qx))/6;
+    V+=v; cx+=v*(ax+bx+qx)/4; cy+=v*(ay+by+qy)/4; cz+=v*(az+bz+qz)/4;
+  }
+  return { V:Math.abs(V), c:new THREE.Vector3(cx/V,cy/V,cz/V) };
+}
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s+0x6D2B79F5)>>>0; let t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function samplePoints(g, n, seed=1){ // area-weighted surface samples
+  const p=g.attributes.position.array, ix=g.index.array, T=ix.length/3, cum=new Float64Array(T); let A=0;
+  const va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
+  for(let t=0;t<T;t++){ va.fromArray(p,3*ix[3*t]); vb.fromArray(p,3*ix[3*t+1]); vc.fromArray(p,3*ix[3*t+2]);
+    A+=e1.subVectors(vb,va).cross(e2.subVectors(vc,va)).length()/2; cum[t]=A; }
+  const r=rng(seed), out=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const u=r()*A; let lo=0,hi=T-1; while(lo<hi){const m=(lo+hi)>>1; if(cum[m]<u) lo=m+1; else hi=m;}
+    va.fromArray(p,3*ix[3*lo]); vb.fromArray(p,3*ix[3*lo+1]); vc.fromArray(p,3*ix[3*lo+2]);
+    let s=r(),q=r(); if(s+q>1){s=1-s;q=1-q;}
+    out[3*i]=va.x+s*(vb.x-va.x)+q*(vc.x-va.x); out[3*i+1]=va.y+s*(vb.y-va.y)+q*(vc.y-va.y); out[3*i+2]=va.z+s*(vb.z-va.z)+q*(vc.z-va.z);
+  }
+  return { pts:out, area:A };
+}
+function jacobi(Ain, n){ // symmetric eigen: returns {vals, vecs(column-major n x n)}
+  const A=Ain.slice(), V=new Float64Array(n*n); for(let i=0;i<n;i++) V[i*n+i]=1;
+  for(let sweep=0;sweep<60;sweep++){
+    let off=0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) off+=A[i*n+j]**2;
+    if(off<1e-22) break;
+    for(let p=0;p<n;p++) for(let q=p+1;q<n;q++){
+      const apq=A[p*n+q]; if(Math.abs(apq)<1e-300) continue;
+      const th=(A[q*n+q]-A[p*n+p])/(2*apq), t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)), c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){ const akp=A[k*n+p], akq=A[k*n+q]; A[k*n+p]=c*akp-s*akq; A[k*n+q]=s*akp+c*akq; }
+      for(let k=0;k<n;k++){ const apk=A[p*n+k], aqk=A[q*n+k]; A[p*n+k]=c*apk-s*aqk; A[q*n+k]=s*apk+c*aqk; }
+      for(let k=0;k<n;k++){ const vkp=V[k*n+p], vkq=V[k*n+q]; V[k*n+p]=c*vkp-s*vkq; V[k*n+q]=s*vkp+c*vkq; }
+    }
+  }
+  const vals=[]; for(let i=0;i<n;i++) vals.push(A[i*n+i]);
+  return {vals, V};
+}
+// Principal axes of the surface about c, from exact triangle moments. Random samples are too noisy on a part that is about
+// as tall as it is wide (the tank): the axes of two copies of the same part then disagree by more than the turn step.
+function pcaAxes(g, c){
+  const C=new Float64Array(9), p=g.attributes.position.array, ix=g.index.array, o=[c.x,c.y,c.z];
+  for(let t=0;t<ix.length;t+=3){
+    const v=[0,1,2].map(k=>[0,1,2].map(a=>p[3*ix[t+k]+a]-o[a])), u=v[1].map((x,a)=>x-v[0][a]), w=v[2].map((x,a)=>x-v[0][a]);
+    const A=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2, m=[0,1,2].map(a=>v[0][a]+v[1][a]+v[2][a]);
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++) C[a*3+b]+=A/12*(m[a]*m[b]+v[0][a]*v[0][b]+v[1][a]*v[1][b]+v[2][a]*v[2][b]);
+  }
+  const {vals,V}=jacobi(C,3); const ord=[0,1,2].sort((a,b)=>vals[b]-vals[a]);
+  return ord.map(k=>new THREE.Vector3(V[k],V[3+k],V[6+k]));
+}
+// Horn's quaternion method: best rotation taking P (centered) onto Q (centered)
+function hornRotation(S){
+  const [Sxx,Sxy,Sxz,Syx,Syy,Syz,Szx,Szy,Szz]=S;
+  const N=[Sxx+Syy+Szz, Syz-Szy, Szx-Sxz, Sxy-Syx,
+           Syz-Szy, Sxx-Syy-Szz, Sxy+Syx, Szx+Sxz,
+           Szx-Sxz, Sxy+Syx, -Sxx+Syy-Szz, Syz+Szy,
+           Sxy-Syx, Szx+Sxz, Syz+Szy, -Sxx-Syy+Szz];
+  const {vals,V}=jacobi(N,4); let k=0; for(let i=1;i<4;i++) if(vals[i]>vals[k]) k=i;
+  return new THREE.Quaternion(V[4+k],V[8+k],V[12+k],V[k]).normalize();
+}
+
+// ---------- alignment ----------
+const tmpV=new THREE.Vector3(), hit={};
+function closest(bvh, x,y,z){ tmpV.set(x,y,z); bvh.closestPointToPoint(tmpV, hit); return hit.distance; }
+function trimmedMean(arr, keep=0.8){ const s=Float64Array.from(arr).sort(); const n=Math.max(1,Math.floor(s.length*keep)); let m=0; for(let i=0;i<n;i++) m+=s[i]; return m/n; }
+function xformPts(pts, M){ const e=M.elements, out=new Float32Array(pts.length);
+  for(let i=0;i<pts.length;i+=3){ const x=pts[i],y=pts[i+1],z=pts[i+2];
+    out[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; out[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; out[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]; }
+  return out; }
+function scoreM(M, S, refB, Rp, stuB, keep=0.97){
+  const ps=xformPts(S,M), d1=[]; for(let i=0;i<ps.length;i+=3) if(!inZone(ps[i],ps[i+1],ps[i+2])) d1.push(closest(refB,ps[i],ps[i+1],ps[i+2]));
+  const rs=xformPts(Rp, M.clone().invert()), d2=[]; for(let i=0;i<rs.length;i+=3) d2.push(closest(stuB,rs[i],rs[i+1],rs[i+2]));
+  return (trimmedMean(d1,keep)+trimmedMean(d2,keep))/2;   // nearly the whole surface, so a small feature (flats, an eye) still counts
+}
+// Consensus score: share of points (both ways) within 0.3 mm. A lined-up notch adds points, a real error region
+// is out either way, so this picks the right turn without being pulled by student mistakes. Lower is better.
+function inlierScore(M, S, refB, Rp, stuB, tol=0.3){
+  const ps=xformPts(S,M); let a=0, na=0; for(let i=0;i<ps.length;i+=3){ if(inZone(ps[i],ps[i+1],ps[i+2])) continue; na++; if(closest(refB,ps[i],ps[i+1],ps[i+2])<=tol) a++; }
+  const rs=xformPts(Rp, M.clone().invert()); let b=0; for(let i=0;i<rs.length;i+=3) if(closest(stuB,rs[i],rs[i+1],rs[i+2])<=tol) b++;
+  return -(a/Math.max(1,na) + b/Math.max(1,rs.length/3));
+}
+function icp(M0, S, refB, iters){
+  let M=M0.clone(); const n=S.length/3;
+  for(let it=0;it<iters;it++){
+    const ps=xformPts(S,M), pr=[], d=[];
+    let nz=0;
+    for(let i=0;i<n;i++){
+      if(inZone(ps[3*i],ps[3*i+1],ps[3*i+2])){ d.push(Infinity); pr.push(0,0,0); continue; }
+      tmpV.set(ps[3*i],ps[3*i+1],ps[3*i+2]); refB.closestPointToPoint(tmpV,hit); d.push(hit.distance); pr.push(hit.point.x,hit.point.y,hit.point.z); nz++; }
+    const cut=Float64Array.from(d).sort()[Math.floor(nz*0.8)];
+    let cp=new THREE.Vector3(), cq=new THREE.Vector3(), m=0;
+    for(let i=0;i<n;i++) if(d[i]<=cut){ cp.x+=ps[3*i];cp.y+=ps[3*i+1];cp.z+=ps[3*i+2]; cq.x+=pr[3*i];cq.y+=pr[3*i+1];cq.z+=pr[3*i+2]; m++; }
+    cp.divideScalar(m); cq.divideScalar(m);
+    const Sm=new Float64Array(9);
+    for(let i=0;i<n;i++) if(d[i]<=cut){
+      const a=[ps[3*i]-cp.x,ps[3*i+1]-cp.y,ps[3*i+2]-cp.z], b=[pr[3*i]-cq.x,pr[3*i+1]-cq.y,pr[3*i+2]-cq.z];
+      for(let r=0;r<3;r++) for(let c=0;c<3;c++) Sm[r*3+c]+=a[r]*b[c];
+    }
+    const q=hornRotation(Sm);
+    const step=new THREE.Matrix4().makeTranslation(cq.x,cq.y,cq.z)
+      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
+      .multiply(new THREE.Matrix4().makeTranslation(-cp.x,-cp.y,-cp.z));
+    M=step.multiply(M);
+    const ang=2*Math.acos(Math.min(1,Math.abs(q.w))); if(ang<1e-6 && cp.distanceTo(cq)<1e-6) break;
+  }
+  return M;
+}
+// Point-to-plane refinement: each step solves the small rotation and translation that slide the student's
+// points onto the reference faces' planes. Converges in a few steps where point-to-point creeps along flat faces.
+function refNormal(fi){
+  const p=REF.g.attributes.position.array, ix=REF.g.index.array, a=3*ix[3*fi], b=3*ix[3*fi+1], c=3*ix[3*fi+2];
+  const ux=p[b]-p[a], uy=p[b+1]-p[a+1], uz=p[b+2]-p[a+2], vx=p[c]-p[a], vy=p[c+1]-p[a+1], vz=p[c+2]-p[a+2];
+  const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=Math.hypot(nx,ny,nz)||1; return [nx/l,ny/l,nz/l];
+}
+function solve6(A,b){ const n=6, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){ let piv=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c])) piv=r; [M[c],M[piv]]=[M[piv],M[c]];
+    if(Math.abs(M[c][c])<1e-12) return null; for(let r=0;r<n;r++) if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+  return M.map((r,i)=>r[n]/r[i]); }
+function icpPlane(M0, S, refB, iters){
+  let M=M0.clone(); const n=S.length/3;
+  for(let it=0;it<iters;it++){
+    const ps=xformPts(S,M), rows=[];
+    for(let i=0;i<n;i++){ const x=ps[3*i],y=ps[3*i+1],z=ps[3*i+2]; if(inZone(x,y,z)) continue;
+      tmpV.set(x,y,z); refB.closestPointToPoint(tmpV,hit); rows.push([x,y,z,hit.point.x,hit.point.y,hit.point.z,hit.distance,hit.faceIndex]); }
+    if(rows.length<12) break;
+    const cut=Float64Array.from(rows.map(r=>r[6])).sort()[Math.floor(rows.length*0.8)];   // trim like the point-to-point fit, so a real error region does not pull the fit
+    const A=Array.from({length:6},()=>new Float64Array(6)), b=new Float64Array(6);
+    for(const [x,y,z,qx,qy,qz,d,fi] of rows){ if(d>cut) continue; const [nx,ny,nz]=refNormal(fi);
+      const a=[y*nz-z*ny, z*nx-x*nz, x*ny-y*nx, nx, ny, nz], r=(qx-x)*nx+(qy-y)*ny+(qz-z)*nz;
+      for(let i=0;i<6;i++){ b[i]+=a[i]*r; for(let j=0;j<6;j++) A[i][j]+=a[i]*a[j]; } }
+    const x=solve6(A.map(r=>Array.from(r)),Array.from(b)); if(!x) break;
+    const w=new THREE.Vector3(x[0],x[1],x[2]), ang=w.length();
+    const step=new THREE.Matrix4().makeTranslation(x[3],x[4],x[5]).multiply(ang>1e-12?new THREE.Matrix4().makeRotationAxis(w.clone().normalize(),ang):new THREE.Matrix4());
+    M=step.multiply(M);
+    if(ang<1e-7 && Math.hypot(x[3],x[4],x[5])<1e-6) break;
+  }
+  return M;
+}
+function cubeRotations(){
+  const out=[], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  for(const p of perms) for(let s=0;s<8;s++){
+    const sg=[s&1?-1:1, s&2?-1:1, s&4?-1:1], m=new THREE.Matrix4(), e=Array(16).fill(0); e[15]=1;
+    for(let r=0;r<3;r++) e[p[r]*4+r]=sg[r]; // column-major: column p[r], row r
+    m.fromArray(e); if(m.determinant()>0) out.push(m);
+  }
+  return out;
+}
+async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
+  const S=samplePoints(stuG,900,7).pts, Rp=dropZone(samplePoints(refG,900,11).pts);
+  const toRef=new THREE.Matrix4().makeTranslation(refInfo.c.x,refInfo.c.y,refInfo.c.z);
+  const fromStu=new THREE.Matrix4().makeTranslation(-stuInfo.c.x,-stuInfo.c.y,-stuInfo.c.z);
+  const rots=cubeRotations();
+  // PCA based candidates, to catch parts not modeled on the principal planes
+  const ra=pcaAxes(refG, refInfo.c), sa=pcaAxes(stuG, stuInfo.c);
+  for(const sg of [[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const Rr=new THREE.Matrix4().makeBasis(ra[0],ra[1],ra[0].clone().cross(ra[1]));
+    const s0=sa[0].clone().multiplyScalar(sg[0]), s1=sa[1].clone().multiplyScalar(sg[1]);
+    const Rs=new THREE.Matrix4().makeBasis(s0,s1,s0.clone().cross(s1));
+    const base=Rr.clone().multiply(Rs.transpose());
+    rots.push(base);
+    // Nearly round parts: the principal axes fix the long axis but not the turn about it, so try 10 degree turns about each axis
+    // (a small notch on a round part, like the spring seat keyway, needs the fine step: the fit alone treats it as noise).
+    if(!CFG.fullTurn) for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
+  }
+  const cands=[];
+  for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
+  cands.sort((a,b)=>a.s-b.s);
+  busy('Refining the alignment'); await tick();
+  const S2=samplePoints(stuG,1500,13).pts, out=[];
+  // Shortlist distinct orientations: with 10 degree turns many near-twins score alike, and six of them can crowd out the right one.
+  const rotAng=(A,B)=>{ const a=A.elements,b=B.elements; let t=0; for(const [i,j] of [[0,0],[1,1],[2,2]]) for(let k=0;k<3;k++) t+=a[k*4+i]*b[k*4+i]; return Math.acos(Math.max(-1,Math.min(1,(t-1)/2))); };
+  const short=[]; for(const c of cands){ if(short.every(o=>rotAng(o.M,c.M)>25*Math.PI/180)) short.push(c); if(short.length>=8) break; }
+  if(CFG.fullTurn && short.length>3) short.length=3;   // the full turn below settles the rest
+  for(const c of short){
+    const M=icpPlane(icp(c.M,S2,refB,25),S2,refB,30);
+    // Rank by consensus (share of points within 0.3 mm), which a small feature such as an eye or a notch can swing,
+    // instead of the average distance, which the large round faces dominate.
+    const s=inlierScore(M,S,refB,Rp,stuB);
+    if(!out.some(o=>Math.abs(o.s-s)<0.004)) out.push({M,s}); // symmetric twins give the same map
+    await tick();
+  }
+  out.sort((a,b)=>a.s-b.s);
+  // Fine turn: round faces do not hold the turn about an axis and the fit treats a small notch as noise,
+  // so sweep 1 degree turns about each reference principal and modeling axis through the best fit and keep the best on the full surface.
+  if(out.length && CFG.fullTurn) out[0].M=await fullTurn(out[0].M, ra[ra.length-1], refG, stuG, refInfo, refB, stuB);
+  else if(out.length){
+    busy('Fine-tuning the alignment'); await tick();
+    const S3=samplePoints(stuG,2500,29).pts, R3=dropZone(samplePoints(refG,2500,31).pts), c=refInfo.c;
+    const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
+    let best=out[0].M, bs=inlierScore(best,S3,refB,R3,stuB);
+    const axes=[...ra, new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];   // a round body is modeled about an origin axis
+    for(const ax of axes) for(let k=-12;k<=12;k++){ if(!k) continue;
+      const M=T.clone().multiply(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/180)).multiply(Ti).multiply(out[0].M);
+      const sc=inlierScore(M,S3,refB,R3,stuB); if(sc<bs){ bs=sc; best=M; } }
+    out[0].M=icpPlane(best,S3,refB,20);
+  }
+  return out;
+}
+// Parts of revolution with repeating features (the brake rotor: 18 vane pairs, 6 grooves, 5 lug holes) look nearly the same at
+// many turns, and only a few small features tell the right one. Turn the part all the way around its axis in 1 degree steps:
+// first with a wide band to land on the repeating features, then, once those are locked, among their exact repeats.
+async function fullTurn(M0, axis, refG, stuG, refInfo, refB, stuB){
+  const S=samplePoints(stuG,6000,37).pts, R=dropZone(samplePoints(refG,6000,41).pts), S2=samplePoints(stuG,2500,43).pts, c=refInfo.c;
+  const T=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z), Ti=new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z);
+  const turn=(M,deg)=>T.clone().multiply(new THREE.Matrix4().makeRotationAxis(axis,deg*Math.PI/180)).multiply(Ti).multiply(M);
+  const few=S.slice(0,3*1200), fewR=R.slice(0,3*1200);   // samples are in random order, so the first ones cover the part
+  const sweep=async(M,tol)=>{ const o=[]; for(let k=0;k<360;k++){ const X=turn(M,k); o.push({M:X, k, s:inlierScore(X,few,refB,fewR,stuB,tol)}); if(k%20===0){ busy('Turning the part to match, '+k+' of 360 degrees'); await tick(); } } return o.sort((a,b)=>a.s-b.s); };
+  let best={M:M0, s:inlierScore(M0,S,refB,R,stuB)};
+  const wide=[]; for(const x of await sweep(M0,1.2)){ if(wide.every(w=>Math.abs(w.k-x.k)>2 && Math.abs(w.k-x.k)<358)) wide.push(x); if(wide.length>=6) break; }
+  for(const x of wide){ const M=icpPlane(x.M,S2,refB,30), s=inlierScore(M,S,refB,R,stuB); if(s<best.s) best={M,s}; await tick(); }
+  const exact=(await sweep(best.M,0.3)).slice(0,14).map(x=>({M:x.M, s:inlierScore(x.M,S,refB,R,stuB)})).sort((a,b)=>a.s-b.s)[0];
+  // The fit leaves out the worst 20 % of the points. On a round part these are the features that hold the turn, so it can stop a fraction of a degree off.
+  // Settle the last degree by the share of points in tolerance.
+  const tight=(M,P,Q)=>inlierScore(M,P,refB,Q,stuB,CFG.geomTolMm);
+  let M=icpPlane(exact.s<best.s?exact.M:best.M,S2,refB,20), s=tight(M,S,R);
+  if(s>-1.98) for(const step of [0.05,0.005]){
+    const X=[]; for(let k=-20;k<=20;k++){ const Y=turn(M,k*step); X.push({M:Y, s:tight(Y,few,fewR)}); }
+    const top=X.sort((a,b)=>a.s-b.s)[0].M; for(const Y of [top, icpPlane(top,S2,refB,20)]){ const q=tight(Y,S,R); if(q<s){ s=q; M=Y; } } await tick();
+  }
+  return M;
+}
+function sameMat(A,B){ const a=A.elements,b=B.elements; for(let i=0;i<16;i++) if(Math.abs(a[i]-b[i])>1e-3*(i>=12?100:1)) return false; return true; }
+
+// ---------- deviation ----------
+const RAYDIR=new THREE.Vector3(0.5774,0.5912,0.5636).normalize();
+function insideRef(bvh, p){
+  const ray=new THREE.Ray(p.clone(), RAYDIR); const hits=bvh.raycast(ray, THREE.DoubleSide);
+  let n=0; for(const h of hits) if(h.distance>1e-7) n++; return n%2===1;
+}
+function signedDev(bvh, x,y,z){
+  tmpV.set(x,y,z); bvh.closestPointToPoint(tmpV,hit); const d=hit.distance;
+  if(d<CFG.geomTolMm*0.25) return d;
+  return insideRef(bvh,new THREE.Vector3(x,y,z)) ? -d : d;
+}
+function subdivide(g, L){
+  const p=Array.from(g.attributes.position.array), tris=[], mid=new Map();
+  const ix=g.index.array; for(let t=0;t<ix.length;t+=3) tris.push([ix[t],ix[t+1],ix[t+2]]);
+  const len=(a,b)=>Math.hypot(p[3*a]-p[3*b],p[3*a+1]-p[3*b+1],p[3*a+2]-p[3*b+2]);
+  const mp=(a,b)=>{ const k=a<b?a+'_'+b:b+'_'+a; let m=mid.get(k); if(m===undefined){ m=p.length/3; p.push((p[3*a]+p[3*b])/2,(p[3*a+1]+p[3*b+1])/2,(p[3*a+2]+p[3*b+2])/2); mid.set(k,m);} return m; };
+  const out=[]; let guard=0;
+  while(tris.length && guard++<4e6){
+    const [a,b,c]=tris.pop(); const lab=len(a,b),lbc=len(b,c),lca=len(c,a), mx=Math.max(lab,lbc,lca);
+    if(mx<=L){ out.push(a,b,c); continue; }
+    if(mx===lab){ const m=mp(a,b); tris.push([a,m,c],[m,b,c]); }
+    else if(mx===lbc){ const m=mp(b,c); tris.push([a,b,m],[a,m,c]); }
+    else { const m=mp(c,a); tris.push([a,b,m],[m,b,c]); }
+  }
+  const ng=new THREE.BufferGeometry(); ng.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); ng.setIndex(out); return ng;
+}
+
+// ---------- scale ----------
+// The comparison always runs at true size, so a part at the wrong scale fails. These functions find out if the scale is the reason, and the message says so.
+// Units: the size ratio when dimensions are entered in another unit system. This ratio is safe to show. Any other ratio is never shown,
+// because the student's own mass divided by its cube is the reference mass.
+const UNITS=IPS ? [[1/25.4,'millimeters'],[1/2.54,'centimeters'],[1000/25.4,'meters'],[25.4,'']] : [[25.4,'inches'],[10,'centimeters'],[1000,'meters'],[1/25.4,'']];
+function stepSize(txt){   // rough size in mm from the text of the file, before any meshing: the unit times the range of the point coordinates. 0 if unknown
+  const SI={MILLI:1,CENTI:10,DECI:100,MICRO:0.001}, si=s=>{ const m=/SI_UNIT\s*\(\s*(?:\.(\w+)\.|\$)\s*,\s*\.METRE\.\s*\)/.exec(s||''); return m ? (m[1]?SI[m[1]]||0:1000) : 0; };
+  const line=id=>(new RegExp('#'+id+'\\s*=([^;]*);').exec(txt)||[])[1]||'';
+  const u=(/=\s*(\([^;]*LENGTH_UNIT\s*\(\s*\)[^;]*\))\s*;/.exec(txt)||[])[1]||'', cv=/CONVERSION_BASED_UNIT\s*\([^,]*,\s*#(\d+)/.exec(u);
+  let mm=si(u);
+  if(cv){ const w=line(cv[1]), v=/LENGTH_MEASURE\s*\(\s*([\d.E+-]+)/i.exec(w), b=/#(\d+)\s*\)\s*$/.exec(w); mm=v&&b ? parseFloat(v[1])*si(line(b[1])) : 0; }
+  const lo=[1e30,1e30,1e30], hi=[-1e30,-1e30,-1e30], re=/CARTESIAN_POINT\s*\([^(]*\(([^)]*)\)/g; let m;
+  while((m=re.exec(txt))) m[1].split(',').forEach((s,i)=>{ const v=parseFloat(s); if(i<3&&isFinite(v)){ lo[i]=Math.min(lo[i],v); hi[i]=Math.max(hi[i],v); } });
+  const d=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]); return isFinite(d) ? d*mm : 0;
+}
+function area(g){ const p=g.attributes.position.array, ix=g.index.array, a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(); let A=0;
+  for(let t=0;t<ix.length;t+=3){ a.fromArray(p,3*ix[t]); b.fromArray(p,3*ix[t+1]).sub(a); c.fromArray(p,3*ix[t+2]).sub(a); A+=b.cross(c).length()/2; } return A; }
+// Returns null, or {ratio, unit, exact, cands}: how many times too large, the unit row if it is one, if the shape matches completely at the correct scale,
+// and the alignments, moved back to true size.
+async function findScale(g, info){
+  const f=Math.cbrt(info.V/REF.info.V), unit=UNITS.find(u=>Math.abs(Math.log(f/u[0]))<0.1)||null, ratio=unit?unit[0]:f;
+  if(!unit){   // a quick test first, so most parts with an ordinary error skip the second alignment
+    const d=new THREE.Box3().setFromBufferAttribute(REF.g.attributes.position).getSize(new THREE.Vector3()).length()/2;
+    if(!(Math.abs(f-1)>0.01 && d*Math.abs(f-1)>2*CFG.geomTolMm)) return null;
+    if(Math.abs(area(g)/area(REF.g)/(f*f)-1)>0.01) return null;
+  }
+  busy('Checking the scale'); await tick();
+  const s=g.clone().scale(1/ratio,1/ratio,1/ratio), bvh=new MeshBVH(s), cands=await align(REF.g,s,REF.info,massProps(s),REF.bvh,bvh);
+  const q=await measure(s.clone().applyMatrix4(cands[0].M), cands[0].M, bvh);
+  const lim=CFG.geomTolMm+2*CFG.deflectionMm;   // the two parts are meshed at different sizes, so single points can be off by the mesh error of both
+  const exact=q.pct>=99 && q.cov>=99 && q.mxE<=lim && q.mxM<=lim;
+  if(!exact && !unit) return null;
+  const c=REF.info.c, S=k=>new THREE.Matrix4().makeScale(k,k,k), T=k=>new THREE.Matrix4().makeTranslation(k*c.x,k*c.y,k*c.z);
+  return {ratio, unit, exact, cands:cands.map(o=>({M:T(1).multiply(S(ratio)).multiply(T(-1)).multiply(o.M).multiply(S(1/ratio)), s:o.s}))};
+}
+function scaleMsgs({ratio, unit, exact}){
+  const dir=ratio>1?'large':'small', m=[];
+  if(!unit) return [li(SCORE(0),`Your part has the correct shape at the wrong scale. Every dimension is too ${dir} by the same factor.`),
+    li('#C98A00','Measure one length and compare it with the drawing. Then check the document units, and look for a Scale feature in the FeatureManager design tree.')];
+  const n=ratio>1?ratio:1/ratio, sys=IPS?'IPS':'MMGS', own=IPS?'inches':'millimeters';
+  m.push(li(SCORE(0),`${exact?'Your part has the correct shape at the wrong scale. Every dimension is':'Your part is about'} ${+n.toFixed(2)} times too ${dir}. The dashed edges show the correct size.`));
+  m.push(li('#C98A00', unit[1]
+    ? `This is the ratio you get when dimensions in ${own} are entered in ${unit[1]}. Set the document units to ${sys}, then enter each dimension again. Changing only the units converts the numbers and keeps the wrong size.`
+    : `This is the ratio between an inch and a millimeter. Set the document units to ${sys}, then compare each dimension with the drawing.`));
+  if(!exact) m.push(li('#C98A00','The shape also has other differences. Correct the scale first, then check the part again to see them.'));
+  return m;
+}
+
+// ---------- state ----------
+let REF=null; // {g, info, bvh, edges}
+let current=null; // {g, info, bvh, cands, k}
+async function loadReference(){
+  busy('Loading the STEP reader'); await tick();
+  const txt=document.getElementById('ref-step').textContent;
+  const g=await readStep(new TextEncoder().encode(txt));
+  const info=massProps(g), bvh=new MeshBVH(g);
+  const eg=zoneEdges(g);
+  const edges=new THREE.LineSegments(eg, new THREE.LineDashedMaterial({color:0x111111, dashSize:1, gapSize:1, transparent:true, opacity:.85}));
+  REF={g,info,bvh,edges}; busy(null);
+}
+async function checkBytes(bytes, label){
+  try{
+    if(!REF) await loadReference();
+    busy('Reading '+label); await tick();
+    if(!REF.size) REF.size=stepSize(document.getElementById('ref-step').textContent);
+    const guess=stepSize(new TextDecoder().decode(bytes))/REF.size, off=r=>!(r>1/3 && r<3);
+    let size=guess>0 && isFinite(guess) && off(guess) ? guess : 1;   // a threaded part entered in inches takes minutes to mesh without this
+    let g=await readStep(bytes,size), info=massProps(g);
+    const real=Math.cbrt(info.V/REF.info.V);
+    if(real>0 && off(real/size)){ size=off(real)?real:1; g=await readStep(bytes,size); info=massProps(g); }
+    const bvh=new MeshBVH(g);
+    busy('Finding the best alignment'); await tick();
+    const scale=await findScale(g,info), cands=scale ? scale.cands : await align(REF.g,g,REF.info,info,REF.bvh,bvh);
+    current={g,info,bvh,cands,k:0,label,scale};
+    await showCandidate(0);
+    showMass();
+    if(scale) $('massMsgs').innerHTML=li('#D33A2C',`Your part is ${scale.ratio>1?'heavier':'lighter'} than the reference because its scale is wrong. Correct the scale, then check the mass again.`);
+  }catch(err){
+    console.error(err); busy(null);
+    $('hint').textContent = !REF ? 'The STEP reader could not load. Check your connection and try again.' : ((err && err.message) ? err.message : 'That file could not be checked.');
+  }
+}
+async function measure(g, M, bvh){   // g: the part after alignment M, bvh: the part before it
+  // stats from area-weighted samples
+  const S=samplePoints(g,12000,21).pts; let inTol=0, mxE=0, mxM=0;
+  let nS=0;
+  for(let i=0;i<S.length;i+=3){ if(inZone(S[i],S[i+1],S[i+2])) continue; nS++; const d=signedDev(REF.bvh,S[i],S[i+1],S[i+2]); if(Math.abs(d)<=CFG.geomTolMm) inTol++; else if(d>0) mxE=Math.max(mxE,d); else mxM=Math.max(mxM,-d); if(i%3000===0) await tick(); }
+  // reference surface the student never reaches (e.g. a missing face)
+  const Rs=dropZone(samplePoints(REF.g,6000,23).pts), inv=M.clone().invert(); const rs=xformPts(Rs,inv); let refCov=0;
+  for(let i=0;i<rs.length;i+=3){ if(closest(bvh,rs[i],rs[i+1],rs[i+2])<=CFG.geomTolMm) refCov++; }
+  return {pct:100*inTol/Math.max(1,nS), cov:100*refCov/Math.max(1,rs.length/3), mxE, mxM};
+}
+const viewBox=b=>current.scale ? b.clone().union(new THREE.Box3().setFromBufferAttribute(REF.g.attributes.position)) : b;   // a part that is too small still shows the whole reference
+async function showCandidate(k){
+  current.k=k; const M=current.cands[k].M;
+  busy('Measuring deviation'); await tick();
+  const g=current.g.clone(); g.applyMatrix4(M);
+  const box=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  const L=box.getSize(new THREE.Vector3()).length()/110;
+  const sg=subdivide(g,L), p=sg.attributes.position.array, nv=p.length/3;
+  const dev=new Float32Array(nv);
+  for(let i=0;i<nv;i++){
+    dev[i]=inZone(p[3*i],p[3*i+1],p[3*i+2]) ? NaN : signedDev(REF.bvh,p[3*i],p[3*i+1],p[3*i+2]);
+    if(i%4000===0) await tick();
+  }
+  overCol=new THREE.Float32BufferAttribute(new Float32Array(nv*4),4);
+  sg.setAttribute('color',overCol);
+  sg.computeVertexNormals();
+  devArr=dev;
+  await buildDifference(g, M);
+  fillOverlay(); overlayKeys();
+  if(studentMesh){ root.remove(studentMesh); studentMesh.geometry.dispose(); }
+  studentMesh=new THREE.Mesh(sg,overMat); studentMesh.renderOrder=2;
+  root.add(studentMesh);
+  if(stuEdges){ root.remove(stuEdges); stuEdges.geometry.dispose(); }
+  stuEdges=new THREE.LineSegments(zoneEdges(g), new THREE.LineBasicMaterial({color:0x7B3FBF}));
+  root.add(stuEdges);
+  if(refEdges) root.remove(refEdges);
+  refEdges=REF.edges; refEdges.computeLineDistances(); root.add(refEdges);
+  if(k===0) fitView(viewBox(box));
+  const {pct,cov,mxE,mxM}=await measure(g,M,current.bvh);
+  busy(null);
+  renderResults(pct,cov,mxE,mxM);
+  if(current.scale) $('okeys').innerHTML='<span><i class="sw" style="background:rgba(185,163,217,.45);border-color:#7B3FBF"></i>Your part</span><span><i class="sw ghost" style="background:transparent;border-color:#111"></i>Reference, correct size</span>';
+  if(current.scale) $('msgs').innerHTML=scaleMsgs(current.scale).join('');   // the usual messages would send the student after features that are correct
+  ['bAlign','bFit'].forEach(id=>$(id).disabled=false);
+  $('bAlign').disabled=current.cands.length<2;
+  $('drop').classList.add('hidden'); $('olegend').classList.add('on');
+  $('hint').textContent = current.cands.length>1
+    ? `Alignment ${k+1} of ${current.cands.length}. Drag to orbit, scroll to zoom, hover a surface to read its deviation.`
+    : 'Drag to orbit, scroll to zoom, hover a surface to read its deviation.';
+}
+function li(color,text){ return `<li style="--c:${color}">${text}</li>`; }
+function renderResults(pct,cov,mxE,mxM){
+  $('resEmpty').hidden=true; $('resBody').hidden=false;
+  const low=Math.min(pct, cov>=99?100:cov), p=Math.floor(low*10)/10, col=SCORE(low);   // an unshelled part matches on every outside face, so missing reference surface counts too
+  $('sBig').innerHTML=(p>=99.95?'100':p.toFixed(1))+'<small>%</small>'; $('sBig').style.color=col;
+  $('sMeter').style.width=low+'%'; $('sMeter').style.background=col;
+  const m=[];
+  const ok=pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
+  if(ok) m.push(li('#1F9D55','Your geometry matches the reference within '+TOL+'. Well modeled.'));
+  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${LEN(mxE)}, shown in red. Look for a missing cut or a feature that is too large.`));
+  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${LEN(mxM)}, shown in blue. Look for a cut that is too large or too deep.`));
+  if(cov<99 && !ok) m.push(li(SCORE(cov),`${(100-cov).toFixed(1)}% of the reference surface has no matching face on your part.`));
+  for(const Z of ZONES) m.push(li('#9AA2AD',`${Z.label} is not compared face by face, because correct models can differ there. The mass check still covers it.`));
+  if(!ok && pct<50) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
+  $('msgs').innerHTML=m.join('');
+}
+function showMass(){
+  $('massSec').hidden=false; $('swMsgs').innerHTML='';
+  const r=current.info.V/REF.info.V-1, tol=CFG.massTolPct/100, m=[];
+  if(Math.abs(r)<=tol) m.push(li('#1F9D55',`Your part's mass in ${CFG.material} matches the reference within ${CFG.massTolPct}%.`));
+  else m.push(li('#D33A2C',`Your part is ${r>0?'heavier':'lighter'} than the reference by more than ${CFG.massTolPct}%. ${r>0?'Look for material that should be cut away.':'Look for material that was cut away by mistake.'}`));
+  $('massMsgs').innerHTML=m.join('');
+}
+function checkSwMass(){
+  if(!current) return;
+  const v=parseFloat($('swMass').value.replace(/,/g,'')); if(!(v>0)){ $('swMsgs').innerHTML=li('#C98A00','Enter the mass in '+MU+', for example '+(IPS?'1.234.':'1234.56.')); return; }
+  const own=current.info.V*CFG.densityGcc/1000/(IPS?453.59237:1), r=v/own-1;
+  $('swMsgs').innerHTML = Math.abs(r)<=0.005
+    ? li('#1F9D55',`That mass agrees with your geometry in ${CFG.material}. Your material is set correctly.`)
+    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. Check the material in the FeatureManager design tree and that units are ${IPS?'IPS':'MMGS'}.`);
+}
+
+// ---------- difference volumes ----------
+// Boolean subtraction gives the actual 3D regions: extra = yours minus reference, missing = reference minus yours.
+let mfP=null;
+function manifold(){
+  const CDN='https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/';
+  if(!mfP) mfP=ManifoldModule({locateFile:f=>f}).catch(()=>ManifoldModule({locateFile:f=>CDN+f}))
+    .then(w=>{ w.setup(); return w; });
+  return mfP;
+}
+function toManifold(w, g){
+  const m=new w.Mesh({numProp:3, vertProperties:Float32Array.from(g.attributes.position.array), triVerts:Uint32Array.from(g.index.array)});
+  m.merge(); const M=new w.Manifold(m);
+  if(M.status()!=='NoError') throw new Error('not a closed solid');
+  return M;
+}
+function manifoldGeo(M){
+  const m=M.getMesh(), n=m.numProp, v=m.vertProperties, pos=new Float32Array(m.numVert*3);
+  for(let i=0;i<m.numVert;i++){ pos[3*i]=v[n*i]; pos[3*i+1]=v[n*i+1]; pos[3*i+2]=v[n*i+2]; }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.triVerts),1));
+  g.computeVertexNormals(); return g;
+}
+// Alignment leaves faces a few microns apart, so the subtraction also returns a skin over the whole part.
+// Keep only the surface where the region is thicker than half the tolerance: there the far side is far away.
+function trimSkin(geo, stuBvh, inv, L){
+  const sg=subdivide(geo,L), p=sg.attributes.position.array, ix=sg.index.array, keep=[];
+  const c=new THREE.Vector3(), q=new THREE.Vector3(), lim=CFG.geomTolMm*0.5;
+  for(let t=0;t<ix.length;t+=3){
+    const a=3*ix[t],b=3*ix[t+1],d=3*ix[t+2];
+    c.set((p[a]+p[b]+p[d])/3,(p[a+1]+p[b+1]+p[d+1])/3,(p[a+2]+p[b+2]+p[d+2])/3);
+    const dr=closest(REF.bvh,c.x,c.y,c.z); q.copy(c).applyMatrix4(inv);
+    const ds=closest(stuBvh,q.x,q.y,q.z);
+    if(Math.max(dr,ds)>lim && !inZone(c.x,c.y,c.z)) keep.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2]);
+  }
+  if(!keep.length) return null;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(keep,3)); g.computeVertexNormals(); return g;
+}
+function outOfTol(geo, stuBvh, inv){
+  const p=geo.attributes.position.array, q=new THREE.Vector3(), lim=CFG.geomTolMm*1.5;
+  for(let i=0;i<p.length;i+=3){
+    if(inZone(p[i],p[i+1],p[i+2])) continue;
+    if(closest(REF.bvh,p[i],p[i+1],p[i+2])>lim) return true;
+    q.set(p[i],p[i+1],p[i+2]).applyMatrix4(inv); if(closest(stuBvh,q.x,q.y,q.z)>lim) return true;
+  }
+  return false;
+}
+async function buildDifference(gAligned, M){
+  if(diffGroup){ root.remove(diffGroup); diffGroup.traverse(o=>o.geometry&&o.geometry.dispose()); diffGroup=null; }
+  if(current.scale) return 0;   // at the wrong scale everything is extra or missing, and solid red would hide the reference inside
+  try{
+    const w=await manifold();
+    if(!REF.M) REF.M=toManifold(w,REF.g);
+    const S=toManifold(w,gAligned), grp=new THREE.Group(); let n=0;
+    const inv=M.clone().invert(), L=new THREE.Box3().setFromBufferAttribute(gAligned.attributes.position).getSize(new THREE.Vector3()).length()/110;
+    for(const [M,mat] of [[S.subtract(REF.M),extraMat],[REF.M.subtract(S),missMat]]){
+      for(const c of M.decompose()){
+        const v=c.volume(), a=c.surfaceArea();
+        const cg=a>0?manifoldGeo(c):null;
+        // A small real region (a missing chamfer) can hang on the skin, which makes its average thickness tiny. Keep it if any point is out of tolerance.
+        if(cg && (2*v/a >= CFG.geomTolMm*0.5 || outOfTol(cg, current.bvh, inv))){ const tg=trimSkin(cg, current.bvh, inv, L); if(tg){ const mm=new THREE.Mesh(tg,mat); mm.renderOrder=1; grp.add(mm); n++; } }
+        c.delete();
+      }
+      M.delete();
+    }
+    S.delete();
+    diffGroup=grp; root.add(grp);
+    return n;
+  }catch(err){ console.warn('Difference volumes unavailable:',err); diffGroup=null; return -1; }
+}
+function overlayKeys(){
+  const sw=(bg,bd,t,cls='')=>`<span><i class="sw ${cls}" style="background:${bg};border-color:${bd}"></i>${t}</span>`;
+  $('okeys').innerHTML = diffGroup
+    ? sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#D33A2C','#D33A2C','Extra material')+sw('#1F6FD6','#1F6FD6','Missing material')+sw('transparent','#111','Reference','ghost')
+    : sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#7B3FBF','#7B3FBF','Off the reference')+sw('transparent','#111','Reference','ghost');
+}
+
+// ---------- opacity ----------
+$('opac').addEventListener('input',e=>{ overOpacity=e.target.value/100; fillOverlay(); $('opv').textContent=e.target.value+'%'; });
+
+// ---------- hover ----------
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(), tip=$('tip');
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!studentMesh||e.buttons){ tip.style.display='none'; return; }
+  const r=renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera); const h=ray.intersectObject(studentMesh)[0];
+  if(!h){ tip.style.display='none'; return; }
+  const {a,b,c}=h.face, bc=h.barycoord||new THREE.Vector3(1/3,1/3,1/3);
+  const d=devArr[a]*bc.x+devArr[b]*bc.y+devArr[c]*bc.z;
+  tip.textContent = Number.isNaN(d) ? 'Not compared here. The mass check covers this region.' : Math.abs(d)<=CFG.geomTolMm ? 'Within tolerance' : `${d>0?'+':'−'}${LEN(Math.abs(d))} ${d>0?'extra material':'material removed'}`;
+  tip.style.left=(e.clientX-view.getBoundingClientRect().left)+'px'; tip.style.top=(e.clientY-view.getBoundingClientRect().top)+'px'; tip.style.display='block';
+});
+renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+
+// ---------- inputs ----------
+const fileIn=$('file');
+$('bLoad').onclick=()=>fileIn.click();
+fileIn.onchange=async()=>{ const f=fileIn.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); fileIn.value=''; };
+const drop=$('drop');
+view.addEventListener('dragover',e=>{e.preventDefault(); drop.classList.remove('hidden'); drop.classList.add('hot');});
+view.addEventListener('dragleave',()=>{drop.classList.remove('hot'); if(studentMesh) drop.classList.add('hidden');});
+view.addEventListener('drop',async e=>{ e.preventDefault(); drop.classList.remove('hot'); const f=e.dataTransfer.files[0]; if(f) checkBytes(new Uint8Array(await f.arrayBuffer()), f.name); });
+$('bAlign').onclick=()=>{ if(current) showCandidate((current.k+1)%current.cands.length); };
+$('bFit').onclick=()=>{ if(studentMesh) fitView(viewBox(new THREE.Box3().setFromObject(studentMesh))); };
+$('bMass').onclick=checkSwMass;
+$('swMass').addEventListener('keydown',e=>{ if(e.key==='Enter') checkSwMass(); });
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const k=e.key.toLowerCase();
+  if(k==='a' && !$('bAlign').disabled) $('bAlign').click();
+  if(k==='f' && !$('bFit').disabled) $('bFit').click();
+});
+
+// instructor preview samples
+const sampleEls=[...document.querySelectorAll('script[data-sample]')];
+if(sampleEls.length){
+  $('sampleBox').hidden=false;
+  for(const s of sampleEls){
+    const b=document.createElement('button'); b.className='quiet'; b.textContent=s.dataset.sample;
+    b.onclick=()=>checkBytes(new TextEncoder().encode(s.textContent), s.dataset.sample);
+    $('samples').appendChild(b);
+  }
+}
+window.__stepcheck={checkBytes, get state(){return current}};
+// The engines (about 8 MB) load on the first file, not on page open, so a page that embeds or links the checker costs nothing until it is used.
+</script>
+</body>
+</html>
