@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D view</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&display=swap" rel="stylesheet">
+<style>
+:root{--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;
+  --font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--sheet);color:var(--ink);font:14px/1.4 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.stage{height:100%;min-height:320px;border:1px solid var(--rule);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.tools{display:flex;align-items:center;gap:6px 18px;padding:7px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.grp{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.grp>span{color:var(--ink2);font-size:13px;margin-right:2px}
+.seg{display:flex;background:var(--fill);border-radius:8px;padding:2px}
+.seg button,.tbtn{height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--ink2);cursor:pointer;font-weight:500}
+.seg button:hover,.tbtn:hover{color:var(--ink)}
+.tbtn:hover{background:var(--fill)}
+.seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px rgba(30,35,41,.18)}
+.cut{display:flex;align-items:center;gap:10px;flex:1;min-width:230px}
+.cut[hidden]{display:none}
+.cut input{flex:1;min-width:90px;height:32px;accent-color:var(--ink)}
+.cut output{min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #1F6FD6;outline-offset:1px}
+.view{position:relative;flex:1;min-height:180px;background:var(--fill)}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.view canvas:active{cursor:grabbing}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--ink2)}
+.msg[hidden]{display:none}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);font-size:19px;line-height:1;cursor:pointer}
+.hint{padding:8px 14px;border-top:1px solid var(--rule);color:var(--ink2);font-size:13px}
+.hint b{color:var(--ink);font-weight:550}
+@media (max-width:560px){.tools{gap:6px 10px;padding:6px 8px}.grp>span{display:none}.seg button,.tbtn{padding:0 8px;font-size:13px}.how{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main class="stage">
+  <div class="tools">
+    <div class="grp" id="rev" hidden><span>Question</span><div class="seg" id="revs" role="group" aria-label="Question"></div></div>
+    <div class="grp" role="group" aria-label="View"><span>View</span>
+      <button class="tbtn" data-view="iso">Isometric</button><button class="tbtn" data-view="z">Front</button><button class="tbtn" data-view="y">Top</button><button class="tbtn" data-view="x">Right</button></div>
+    <div class="grp"><span>Section</span>
+      <div class="seg" role="group" aria-label="Section plane">
+        <button data-cut="" aria-pressed="true">Off</button><button data-cut="z" aria-pressed="false" title="Cut parallel to the Front Plane">Front</button><button data-cut="y" aria-pressed="false" title="Cut parallel to the Top Plane">Top</button><button data-cut="x" aria-pressed="false" title="Cut parallel to the Right Plane">Right</button></div></div>
+    <div class="cut" id="cut" hidden><input type="range" id="pos" aria-label="Position of the section plane"><output id="out" for="pos"></output><button class="tbtn" id="flip">Flip</button></div>
+  </div>
+  <div class="view" id="view">
+    <div class="msg" id="msg">Loading the 3D view</div>
+    <div class="zoom" id="zoom" hidden><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+  </div>
+  <div class="hint"><b id="cap"></b> <span class="how">Drag to rotate. Drag with the right button to pan. Click the part, then scroll to zoom.</span></div>
+</main>
+<script type="application/json" id="cfg">{"part": "That Green Part", "color": "#548E4C", "unit": "mm", "stages": {"Q1": {"model": "Q1", "caption": "The solid part at the Q1 values.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q2": {"model": "Q1", "caption": "The solid part at the Q1 values. Your values are different.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q3": {"model": "Q3", "caption": "Pockets in both sides at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in both sides."}, "Q4": {"model": "Q4", "caption": "Pocket in one side at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in the front side only and a fork that is not symmetric."}}}</script>
+
+<script type="module">
+const $=id=>document.getElementById(id), CFG=JSON.parse($('cfg').textContent);
+const q=new URLSearchParams(location.search).get('q'), KEYS=Object.keys(CFG.stages), IN=CFG.unit==='in';
+let ST;
+function stage(k){ ST=CFG.stages[k]; document.title=`${CFG.part}, ${k}, 3D view`; $('cap').textContent=ST.caption; document.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stage===k)); }
+
+async function model(){
+  const inline=document.getElementById('model-'+ST.model);          // review copies carry the models inside
+  if(inline) return new Response(new Blob([Uint8Array.from(atob(inline.textContent),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  const f=await fetch(`models/${ST.model}.json.gz`); if(!f.ok) throw new Error('model '+f.status);
+  return new Response(f.body.pipeThrough(new DecompressionStream('gzip'))).json();
+}
+
+async function start(){
+  const [THREE,{OrbitControls},M]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js'),model()]);
+  const view=$('view'), r=new THREE.WebGLRenderer({antialias:true,stencil:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2)); r.setClearColor(0xEEF0F3); r.localClippingEnabled=true;
+  view.prepend(r.domElement); r.domElement.tabIndex=0; r.domElement.setAttribute('role','img'); r.domElement.setAttribute('aria-label',ST.alt+' Arrow keys rotate the part.');
+  const scene=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,-1e4,1e4), ctl=new OrbitControls(cam,r.domElement);
+  ctl.enableZoom=false;                                              // the page keeps its scroll wheel until the part is clicked
+  r.domElement.addEventListener('pointerdown',()=>{ctl.enableZoom=true;});
+  view.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!e.buttons) ctl.enableZoom=false;});
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8890a0,1.5));
+  const sun=new THREE.DirectionalLight(0xffffff,1.9); sun.position.set(-.5,1,.9); const rig=new THREE.Group(); rig.add(sun,sun.target); scene.add(rig);
+
+  // model: positions in 1/1000 mm, normals in 1/127
+  const P=Float32Array.from(M.p,v=>v/1000), g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(M.n,v=>v/127),3)); g.setIndex(M.i);
+  g.computeBoundingBox(); const box=g.boundingBox, C=box.getCenter(new THREE.Vector3()), R=box.getSize(new THREE.Vector3()).length()/2;
+  const plane=new THREE.Plane(), clip=[plane], col=new THREE.Color(CFG.color);
+  const body=new THREE.MeshStandardMaterial({color:col,roughness:.62,metalness:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  scene.add(new THREE.Mesh(g,body));
+  const lines=(a,c,o)=>{const e=new THREE.BufferGeometry(); e.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(a,v=>v/1000),3)); const m=new THREE.LineBasicMaterial({color:c,transparent:o<1,opacity:o}); scene.add(new THREE.LineSegments(e,m)); return m;};
+  const soft=lines(M.soft,0x10240f,.38), hard=lines(M.hard,0x111111,1);
+
+  // cut face: count the walls behind the plane in the stencil buffer, then fill where the count is odd
+  const st=(side,op)=>{const m=new THREE.MeshBasicMaterial({side,colorWrite:false,depthWrite:false,depthTest:false,clippingPlanes:clip,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,stencilFail:op,stencilZFail:op,stencilZPass:op}); const o=new THREE.Mesh(g,m); o.renderOrder=1; return o;};
+  const cutG=new THREE.Group(); cutG.add(st(THREE.BackSide,THREE.IncrementWrapStencilOp),st(THREE.FrontSide,THREE.DecrementWrapStencilOp)); scene.add(cutG);
+  const cv=document.createElement('canvas'); cv.width=cv.height=64; const k=cv.getContext('2d'), pale=col.clone().lerp(new THREE.Color(0xffffff),.72);
+  k.fillStyle='#'+pale.getHexString(); k.fillRect(0,0,64,64); k.strokeStyle='#1E2329'; k.lineWidth=3.2; for(const d of [-64,0,64]){k.beginPath();k.moveTo(d-8,72);k.lineTo(d+72,-8);k.stroke();}
+  const tex=new THREE.CanvasTexture(cv); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.repeat.set(4*R/3.2,4*R/3.2);
+  const cap=new THREE.Mesh(new THREE.PlaneGeometry(4*R,4*R),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.ZeroStencilOp,stencilZFail:THREE.ZeroStencilOp,stencilZPass:THREE.ZeroStencilOp}));
+  cap.renderOrder=2; cutG.add(cap);
+  const outG=new THREE.BufferGeometry(), out=new THREE.LineSegments(outG,new THREE.LineBasicMaterial({color:0x111111})); out.renderOrder=3; cutG.add(out);
+
+  let axis='', pos={x:0,y:0,z:0}, sgn={x:1,y:1,z:1}, queued=false;
+  const draw=()=>{ if(!queued){queued=true; requestAnimationFrame(()=>{queued=false; ctl.update(); rig.quaternion.copy(cam.quaternion); r.render(scene,cam);});} };
+  function outline(ax,d){                                           // where the plane crosses the triangles
+    const o=[], I=M.i, a={x:0,y:1,z:2}[ax]; d+=1e-5;
+    for(let t=0;t<I.length;t+=3){ const h=[];
+      for(let e=0;e<3;e++){ const u=3*I[t+e], v=3*I[t+(e+1)%3], du=P[u+a]-d, dv=P[v+a]-d; if(du*dv<0){const s=du/(du-dv); for(let c=0;c<3;c++) h.push(P[u+c]+s*(P[v+c]-P[u+c]));} }
+      if(h.length===6) o.push(...h); }
+    outG.setAttribute('position',new THREE.Float32BufferAttribute(o,3)); outG.computeBoundingSphere();
+  }
+  function cut(){
+    const on=!!axis; cutG.visible=on; $('cut').hidden=!on;
+    for(const m of [body,soft,hard]){ const was=m.clippingPlanes; m.clippingPlanes=on?clip:null; if(!!was!==on) m.needsUpdate=true; }
+    body.side=THREE.FrontSide;
+    document.querySelectorAll('[data-cut]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cut===axis));
+    if(on){ const d=pos[axis], n=new THREE.Vector3(); n[axis]=-sgn[axis]; plane.set(n,sgn[axis]*d);
+      cap.position.copy(C); cap.position[axis]=d; cap.rotation.set(axis==='y'?-Math.PI/2:0,axis==='x'?Math.PI/2:0,0);
+      out.position.set(0,0,0); out.position[axis]=.02*sgn[axis]; outline(axis,d);
+      const s=$('pos'); s.min=Math.ceil(2*box.min[axis]+.2)/2; s.max=Math.floor(2*box.max[axis]-.2)/2; s.step=.5; if(IN){ s.min=Math.ceil((box.min[axis]+.1)/.254)*.254; s.max=Math.floor((box.max[axis]-.1)/.254)*.254; s.step=.254; } s.value=d;
+      const t=IN?(d/25.4).toFixed(2):(+d).toFixed(1); $('out').textContent=t.replace('-','\u2212')+(IN?' in':' mm'); s.setAttribute('aria-valuetext',t+(IN?' inches':' millimeters')+' from the origin'); }
+    draw();
+  }
+  const DIR={iso:[1,.8,1.3],x:[1,0,0],y:[0,1,0],z:[0,0,1]};
+  function size(){ const w=view.clientWidth,h=view.clientHeight; if(!w||!h) return; r.setSize(w,h,false); const s=R*1.06, a=w/h; cam.top=a>1?s:s/a; cam.bottom=-cam.top; cam.right=cam.top*a; cam.left=-cam.right; cam.updateProjectionMatrix(); draw(); }
+  function look(d){
+    const v=new THREE.Vector3(...d).normalize(); cam.up.set(0,1,0); if(Math.abs(v.y)>.999) v.set(0,v.y,1e-4).normalize();
+    ctl.target.copy(C); cam.position.copy(C).addScaledVector(v,R*4); cam.zoom=1; cam.lookAt(C);
+    cam.updateMatrixWorld(); let x=0,y=0; const p=new THREE.Vector3();        // fill the view
+    for(let i=0;i<P.length;i+=9){ p.set(P[i],P[i+1],P[i+2]).applyMatrix4(cam.matrixWorldInverse); x=Math.max(x,Math.abs(p.x)); y=Math.max(y,Math.abs(p.y)); }
+    size(); cam.zoom=.9*Math.min(cam.right/x,cam.top/y); cam.updateProjectionMatrix(); draw();
+  }
+  const zoom=f=>{cam.zoom=Math.min(20,Math.max(.4,cam.zoom*f)); cam.updateProjectionMatrix(); draw();};
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>look(DIR[b.dataset.view]));
+  document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{ const a=b.dataset.cut;
+    if(a&&a!==axis){ const v=cam.position.clone().sub(ctl.target); sgn[a]=v[a]>=0?1:-1; } axis=a; cut(); });   // the side toward the viewer comes off
+  $('pos').oninput=e=>{pos[axis]=+e.target.value; cut();};
+  $('flip').onclick=()=>{ sgn[axis]*=-1; const v=cam.position.clone().sub(ctl.target); if(v[axis]*sgn[axis]<0){ v[axis]*=-1; cam.position.copy(ctl.target).add(v); } cut(); };   // and the view turns to face the cut
+  $('zin').onclick=()=>zoom(1.25); $('zout').onclick=()=>zoom(.8);
+  r.domElement.addEventListener('keydown',e=>{ const s={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]; if(!s) return; e.preventDefault();
+    const o=new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); o.theta+=s[0]*.15; o.phi=Math.min(3.13,Math.max(.01,o.phi+s[1]*.15)); cam.position.setFromSpherical(o).add(ctl.target); draw(); });
+  ctl.addEventListener('change',draw); new ResizeObserver(size).observe(view);
+  for(const a of ['x','y','z']) pos[a]=Math.min(box.max[a]-.1,Math.max(box.min[a]+.1,(ST.at||{})[a]||0));
+  look(ST.view||DIR.iso); if(ST.section){ axis=ST.section; } cut();
+  $('msg').hidden=true; $('zoom').hidden=false; window.__viewer={ready:true,get tris(){return M.i.length/3}};
+}
+if(document.querySelector('[id^=model-]')){                            // review copy: buttons in place of the ?q= address
+  $('rev').hidden=false;
+  for(const k of KEYS){ const b=document.createElement('button'); b.textContent=k; b.dataset.stage=k; b.onclick=()=>{ stage(k); $('view').querySelector('canvas')?.remove(); start().catch(fail); }; $('revs').append(b); }
+}
+stage(CFG.stages[q]?q:KEYS[0]);
+const fail=e=>{console.error(e); $('msg').hidden=false; $('msg').textContent='The 3D view could not load. Reload the page, or use the drawing.';};
+new IntersectionObserver((es,o)=>{ if(es.some(x=>x.isIntersecting)){ o.disconnect(); start().catch(fail); } },{rootMargin:'200px'}).observe($('view'));   // a quiz page with four viewers loads each one when it comes into view
+</script>
+</body>
+</html>
