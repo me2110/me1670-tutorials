@@ -1839,7 +1839,7 @@ T.circular={name:'Circular pattern',lead:'A circular sketch pattern copies sketc
   draw(s,n,glow,o={}){const pat=s.on||s.made?{n:Math.round(n.n),ang:n.ang,eq:s.eq,br:n.br,a0:n.a0,st:n.st}:null,c=cpx([0,CP.br]);
     let h=drawCP(pat,{def:s.def||0,live:s.on,glow,r:n.r});
     if(s.def>=1)h+=dims(d=>{d.v(CP.o[1],c[1],CP.o[0]+6,CP.o[0]+46,'50.00',c[0]+17);d.dia(c[0],c[1],CP.r*CP.k,'\u00D814.00');})+glyph(add(c,[-27,-10]),'Vertical');
-    if(s.def>=2){const c2=cpx(cpAt(6,360,1)[1]);h+=line([CP.o,c],COL.def,1)+line([CP.o,c2],COL.def,1)+line(arcPts(CP.o,58,90,150,24),COL.def,1)+txt([CP.o[0]-46,CP.o[1]-62],'60.00\u00B0','middle','class="dim" fill="#111" stroke="#C9CAE0" stroke-width="4" paint-order="stroke"');}
+    if(s.def>=2){const c2=cpx(cpAt(6,360,1)[1]);h+=line([CP.o,c],COL.def,1)+line([CP.o,c2],COL.def,1)+dims(d=>d.ang(...CP.o,90,150,58,'60.00\u00B0',CP.br*CP.k,CP.br*CP.k));}
     if(s.def!=null)h+=dofBox([4,1,0][s.def],4,{a0:3,br:2,r:1,st:0}[o.wig],96,378);return {svg:h,P:FP};},
   rules:[{ok:1,t:'Check the center point first: the origin or a circle center.'},{ok:1,t:'<b>Equal spacing</b> on: the angle is the total sweep. Off: the angle is the step between instances.'},{ok:1,t:'The instance count includes the seed.'},{ok:1,t:'Fully define a pattern in layers: define the seed, then define one patterned instance.'},{ok:1,t:'Use a sketch pattern for simple repeats, like a pattern of holes that will not need more operations such as fillets or chamfers. Anything more complex: pattern the feature.'}],
   ideas:['Put the seed on the circle the holes share, then let the pattern place the rest.','Six holes over 360 degrees are 60 degrees apart, because the last one would land on the seed.'],
