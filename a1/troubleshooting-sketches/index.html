@@ -1511,12 +1511,13 @@ seq('hidden','Hidden line','Q3, extra2.SLDPRT','q3',{part:'extra2',sk:'black'},a
   fixes:[['The whole side disappeared','Both lines were deleted. Press Ctrl+Z once and check the side again.'],['I do not see the relation icons','Choose View &gt; Hide / Show &gt; Sketch Relations.']]});
 
 /* ---------- pages ---------- */
-/* small pictures: the profile in gray, the problem in blue */
-function thumb(id){const T={loose:[42,[88,150]],define:[14,[68,160]],perimeter:[14,[68,160]],hidden:[48,[130,98]]}[id],P=new Pic([0,0],T[0],[0,0,0],T[1]),L=(Q,c,w=3,z)=>P.add(P.path(Q.map(on),!!z),`fill="${z?'#E4E6EE':'none'}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`);
+/* small pictures: the profile in gray, the problem in blue. Perimeter shows the outline alone over a ruler, so it does not repeat Fully define */
+function thumb(id){const T={loose:[42,[88,150]],define:[14,[68,160]],perimeter:[13.500,[69,130]],hidden:[48,[130,98]]}[id],P=new Pic([0,0],T[0],[0,0,0],T[1]),L=(Q,c,w=3,z)=>P.add(P.path(Q.map(on),!!z),`fill="${z?'#E4E6EE':'none'}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`);
   if(id==='loose'){L([[0,0],[2,0],[2,3],X1.k,...ARC1],'#4A515B',2.500,1);L([[0,0],[0,-.5]],'#1F5FC4',5);}
   else if(id==='hidden'){L(HX,'#4A515B',2.500,1);const d=[.866*.3,.5*.3];L([[HX[0][0]+d[0],d[1]],[HX[1][0]+d[0],HX[1][1]+d[1]]],'#1F5FC4',5);}
-  else{const g=S1(3,5,9),c=id==='perimeter'?'#1F5FC4':'#4A515B';L([...[...g.L.Arc4].reverse(),...[...g.L.Arc3].reverse(),...[...g.L.Arc2].reverse(),...[...g.L.Arc1].reverse()],c,id==='perimeter'?5:2.500,1);
-    if(id==='define')P.add(`M46 160V118M68 171H194M216 160V90`,'stroke="#1F5FC4" stroke-width="4" stroke-linecap="round"');}
+  else{const g=S1(3,5,9),c=id==='perimeter'?'#1F5FC4':'#4A515B';L([...[...g.L.Arc4].reverse(),...[...g.L.Arc3].reverse(),...[...g.L.Arc2].reverse(),...[...g.L.Arc1].reverse(),[0,0]],c,id==='perimeter'?6:2.500,id!=='perimeter');
+    if(id==='define')P.add(`M42 157V121M68 178H194M218 157V93M35 129l7-9 7 9M35 149l7 9 7-9M77 171l-9 7 9 7M185 171l9 7-9 7M211 101l7-9 7 9M211 149l7 9 7-9`,'stroke="#1F5FC4" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"');
+    else{P.add(`M24 152H236V184H24Z`,'fill="#FFD66B" stroke="#4A515B" stroke-width="2.500" stroke-linejoin="round"');P.add(Array.from({length:15},(_,i)=>`M${38+i*13.143} 152v${i%2?8:15}`).join(''),'stroke="#4A515B" stroke-width="2.500"');}}
   return `<svg viewBox="0 0 260 195" fill="none" aria-hidden="true">${P.out}</svg>`;}
 const apart='<div class="cutpic"><svg viewBox="0 0 300 172" fill="none" role="img" aria-label="Hexagon with the second line moved away from the upper right side. Both have the same length and direction."><path d="M181 86 146 146.600H76L41 86l35-60.600h70z" fill="#E4E6EE" stroke="#4A515B" stroke-width="3" stroke-linejoin="round"/><path d="m207 71-35-60.600" stroke="#1F5FC4" stroke-width="5" stroke-linecap="round"/><path d="m186 81 14-8M153 24l12-7" stroke="#5E6773" stroke-width="1.500" stroke-dasharray="3 3"/><text x="212" y="38" font-size="15" font-weight="650" fill="#1F5FC4" font-family="Roboto Flex,sans-serif">Second line</text></svg></div>';
 const QT={q1:['Question 1','Edit Sketch1 in extra1.SLDPRT. What is the length of the extraneous line, in inches?','Black profile with dimensions 2.00, 3.00, 0.87, 95 degrees and R1.88. Below the origin, a vertical line with a blue endpoint coincides with the extension line of the 2.00 dimension.'],
