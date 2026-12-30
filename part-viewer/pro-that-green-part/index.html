@@ -10,6 +10,7 @@
 :root{--sheet:#FFFFFF;--fill:#EEF0F3;--rule:#E3E6EA;--ink:#1E2329;--ink2:#5E6773;
   --font:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{background:var(--sheet);color:var(--ink);font:14px/1.4 var(--font);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
@@ -60,11 +61,11 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="hint"><b id="cap"></b> <span class="how">Drag to rotate. Drag with the right button to pan. Click the part, then scroll to zoom.</span></div>
 </main>
-<script type="application/json" id="cfg">{"part": "That Green Part", "color": "#548E4C", "stages": {"Q1": {"model": "Q1", "caption": "The solid part at the Q1 values.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q2": {"model": "Q1", "caption": "The solid part at the Q1 values. Your values are different.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q3": {"model": "Q3", "caption": "Pockets in both sides at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in both sides."}, "Q4": {"model": "Q4", "caption": "Pocket in one side at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in the front side only and a fork that is not symmetric."}}}</script>
+<script type="application/json" id="cfg">{"part": "That Green Part", "color": "#548E4C", "unit": "mm", "stages": {"Q1": {"model": "Q1", "caption": "The solid part at the Q1 values.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q2": {"model": "Q1", "caption": "The solid part at the Q1 values. Your values are different.", "alt": "Rocker link with two arms, one of them split into a fork, with no pockets."}, "Q3": {"model": "Q3", "caption": "Pockets in both sides at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in both sides."}, "Q4": {"model": "Q4", "caption": "Pocket in one side at the drawing's base values. Your values are different.", "alt": "Rocker link with a pocket in the front side only and a fork that is not symmetric."}}}</script>
 
 <script type="module">
 const $=id=>document.getElementById(id), CFG=JSON.parse($('cfg').textContent);
-const q=new URLSearchParams(location.search).get('q'), KEYS=Object.keys(CFG.stages);
+const q=new URLSearchParams(location.search).get('q'), KEYS=Object.keys(CFG.stages), IN=CFG.unit==='in';
 let ST;
 function stage(k){ ST=CFG.stages[k]; document.title=`${CFG.part}, ${k}, 3D view`; $('cap').textContent=ST.caption; document.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stage===k)); }
 
@@ -124,7 +125,8 @@ async function start(){
     if(on){ const d=pos[axis], n=new THREE.Vector3(); n[axis]=-sgn[axis]; plane.set(n,sgn[axis]*d);
       cap.position.copy(C); cap.position[axis]=d; cap.rotation.set(axis==='y'?-Math.PI/2:0,axis==='x'?Math.PI/2:0,0);
       out.position.set(0,0,0); out.position[axis]=.02*sgn[axis]; outline(axis,d);
-      const s=$('pos'); s.min=Math.ceil(2*box.min[axis]+.2)/2; s.max=Math.floor(2*box.max[axis]-.2)/2; s.step=.5; s.value=d; $('out').textContent=(+d).toFixed(1).replace('-','\u2212')+' mm'; s.setAttribute('aria-valuetext',(+d).toFixed(1)+' millimeters from the origin'); }
+      const s=$('pos'); s.min=Math.ceil(2*box.min[axis]+.2)/2; s.max=Math.floor(2*box.max[axis]-.2)/2; s.step=.5; if(IN){ s.min=Math.ceil((box.min[axis]+.1)/.254)*.254; s.max=Math.floor((box.max[axis]-.1)/.254)*.254; s.step=.254; } s.value=d;
+      const t=IN?(d/25.4).toFixed(2):(+d).toFixed(1); $('out').textContent=t.replace('-','\u2212')+(IN?' in':' mm'); s.setAttribute('aria-valuetext',t+(IN?' inches':' millimeters')+' from the origin'); }
     draw();
   }
   const DIR={iso:[1,.8,1.3],x:[1,0,0],y:[0,1,0],z:[0,0,1]};
