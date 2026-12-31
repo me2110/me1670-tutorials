@@ -785,24 +785,15 @@ function dimOther(s){const T=[['Value',2,31],['Other',33,31]];
    +Q.h(339.500,'Options',{open:1})+Q.chk(11.500,355,0,'<u>R</u>ead only')+Q.chk(11.500,374,s.driven,'Dri<u>v</u>en',{t:'dm:driven'});}
 /* Dome, Cavity and Symmetry Check (references/features/dome.md, cavity.md, symmetry_check.md), from `me1670-assets/Modeling Buddy/dome/`, `cavity/` and `symmetry_check/`. y values are capture pixels.
    dome: items [face], ddist millimeters (the units rule turns them into inches), drev the preview goes into the part. Targets: dome:rev, dome:d, ok
-<<<<<<< HEAD
-   cavity: items [component], cscale percent. Targets: ok. In the Insert menu Cavity is gray until a part is edited in its assembly: state menuon ['Cavity...']
-=======
    cavity: items [components], the box grows by a row for each, cscale percent, cname 'Cavity1' while the feature is edited. Targets: ok. In the Insert menu Cavity is gray until a part is edited in its assembly: state menuon ['Cavity...']
->>>>>>> origin/spring-2027
    symcheck: mplane the picked plane, sym {u, s, a} the results. Target sc:check. The message is dialog 'symdone', target sd:ok */
 GL.domes='<path d="M18 3H4a1.500 1.500 0 0 0-1.500 1.500v9.500a3 3 0 0 0 3 3H18" stroke="#2E9BD0" stroke-width="2.400"/><path d="M11 8h7M10 12h8" stroke="#2E9BD0" stroke-width="1.500"/>';
 GL.domed='<path d="M3.500 16.500l7-7-2-2 8.500-4-4 8.500-2-2-7 7z" fill="#2E8FB5" stroke="#B9D3DE" stroke-width="1"/>';
 PANELS.dome=(s,hi)=>pmHead(s,true)+Q.title('features__dome','Dome')+Q.h(203,'Parameters',{open:1,w:166})+Q.gl('face',15.500,222)+Q.box(30.500,213,159.500,261,'#53A6FF',s.items||[],{act:1,sel:-1})+Q.dot(99.500,264)
   +Q.btn(15.500,283,GL.rev,s.drev,'dome:rev',18)+Q.num(30.500,159.500,282.500,N(s.ddist)+'mm','dome:d',{hi:hi==='dome:d'})+q(30.500,290.500,129,5,'background:repeating-linear-gradient(90deg,#8E8E8E 0 1px,#5A5A5A 1px 4px)')
   +Q.gl('domes',15.500,311)+Q.box(30.500,302.500,159.500,320.500,'#FF80C0',[],{one:1})+Q.gl('domed',15.500,335.500)+Q.box(30.500,327,159.500,344.500,'#7B00FF',[],{one:1})+Q.chk(35.500,356.500,1,'<u>C</u>ontinuous dome')+Q.chk(35.500,376.500,1,'<u>S</u>how preview');
-<<<<<<< HEAD
-PANELS.cavity=s=>pmHead(s,true).replace(GL.part,GL.asm||GL.part)+Q.title('mold_tools__cavity','Cavity')+Q.h(203,'Design Components',{open:1})+Q.gl('part',16,221)+Q.box(29,213,161,237,'',s.items||[],{act:1})+Q.dot(95,241)
-  +Q.h(263,'Scale Parameters',{open:1})+Q.lab(29,278.500,'Scale <u>a</u>bout:')+Q.cmb(29,161,296,'Component Origins')+Q.chk(34,317,1,'<u>U</u>niform scaling')+Q.num(29,160,338,(s.cscale||0).toFixed(2)+'%');
-=======
 PANELS.cavity=s=>{const d=12.200*(Math.max(1,(s.items||[]).length)-1);return pmHead(s,true).replace(GL.part,GL.asm||GL.part)+Q.title('mold_tools__cavity',s.cname||'Cavity')+Q.h(203,'Design Components',{open:1})+Q.gl('part',16,221)+Q.box(29,213,161,237+d,'',s.items||[],{act:1})+Q.dot(95,241+d)
   +Q.h(263+d,'Scale Parameters',{open:1})+Q.lab(29,278.500+d,'Scale <u>a</u>bout:')+Q.cmb(29,161,296+d,'Component Origins')+Q.chk(34,317+d,1,'<u>U</u>niform scaling')+Q.num(29,160,338+d,(s.cscale||0).toFixed(2)+'%');};
->>>>>>> origin/spring-2027
 const scBtn=(y,x,x1,t,on,id='')=>q(x,y-11.500,x1-x,23,`background:#FDFDFD;border-radius:4px;color:${on?'#111':'#8A8A8A'};text-align:center;line-height:30px`,t,id);
 PANELS.symcheck=s=>{const r=s.sym,T=pmHead(s,true)+im('tools__symmetry_check',18,PY+90)+`<b class="m" style="left:34.500px;top:${PY+90}px;font-size:12.200px">Symmetry Check</b>`+gl('help',208,PY+89)+`<div data-t="sc:x" style="left:4px;top:${PY+106}px;width:22px;height:22px"></div>`+gl('x',15,PY+116.500)+Q.h(203,'Message',{open:1})+q(2.500,213,165,16.500,'background:#FFFF00;color:#17191C;line-height:20px;padding-left:4px','Manual face comparison.')
   +Q.h(244,'Type of Check',{open:1})+Q.rad(33.500,259,1,'<span style="position:static;color:#989898">Manual face check</span>')+Q.rad(33.500,276,0,'Automatic symmetry split');
@@ -2957,15 +2948,9 @@ const iso=(a,cap,vw='iso',ph='s')=>a('key',cap||'Press <b>Ctrl+7</b> for the iso
 const turn=(a,cap,v,b,o={})=>a('g:drag',cap,{view:'free',vw:{v,b}},{drag:1,...o});
 /* A turn that needs another zoom: turn at the scale of the step before, then roll the wheel (Marty, Dec 31, 2026). z the zoom from the step before to box b, the number that check.cjs reports */
 const turnz=(a,cap,v,b,z,zcap,o={})=>{const c=[0,1,2].map(i=>(b[0][i]+b[1][i])/2);turn(a,cap,v,b.map(q=>q.map((x,i)=>c[i]+(x-c[i])*z)),o);a('g:#'+c,zcap,{vw:{v,b}},{scroll:1,pill:'Roll the wheel',...o});};
-<<<<<<< HEAD
 /* a sketch on a plane of the tree, or on a face at a point of the model. keep 1: show the face still selected in the open sketch, as in SOLIDWORKS */
 const open=(a,id,where,cap,vw,keep)=>{const pl=PLN[where],k={ph:'s',hl:[]};if(pl)a('tree:'+where,`Select ${PLI}<b>${pl}</b> in the tree. ${cap}`,{pick:where},{glow:'plane:'+where,...k});else a('g:#'+where,cap,{hot:['F:'+where]},{glow:'F:'+where,...k});
   a('tab:sketch',`Open the <b>Sketch</b> tab. ${SKI}Click <b>Sketch</b>. If the view does not turn to face the sketch, press Ctrl+8.`,{ribbon:'sketch'},k);a('rb:sketch','',{sketching:1,skid:id,fr:0,sk:null,vw:vw||id,view:SK[id].plane,pick:null,hot:keep?['F:'+where]:[]},k);};
-=======
-/* a sketch on a plane of the tree, or on a face at a point of the model */
-const open=(a,id,where,cap,vw)=>{const pl=PLN[where],k={ph:'s',hl:[]};if(pl)a('tree:'+where,`Select ${PLI}<b>${pl}</b> in the tree. ${cap}`,{pick:where},{glow:'plane:'+where,...k});else a('g:#'+where,cap,{hot:['F:'+where]},{glow:'F:'+where,...k});
-  a('tab:sketch',`Open the <b>Sketch</b> tab. ${SKI}Click <b>Sketch</b>. If the view does not turn to face the sketch, press Ctrl+8.`,{ribbon:'sketch'},k);a('rb:sketch','',{sketching:1,skid:id,fr:0,sk:null,vw:vw||id,view:SK[id].plane,pick:null,hot:[]},k);};
->>>>>>> origin/spring-2027
 const done=(geo,o={})=>({panel:null,rows:null,sketching:0,inSk:0,skid:null,fr:0,sk:null,pv:null,pk:1,tpv:null,sel:[],hu:[],hot:[],items:[],feats2:[],gtree:0,act:null,axis:'',status:'',list:null,from:'Sketch Plane',off:0,pw:0,dr:0,rev:0,flip:0,merge:1,fscope:0,end:'Blind',dir2:0,xd1:'',xg:0,dl:0,scr:0,a1:360,geo,cam:1,...o});
 /* Extruded Boss/Base or Cut. o: cut, flip, end, kept (the end condition is still there from the last feature), was (another end condition is there from the last feature), d0 the depth that is there, gv a global variable for the depth, d, x (an expression), pv, geo, rev, from (From: Offset, the distance), draft (angle, pvd the solid with it), cap {open, from, off, end, rev, d, flip, ok} */
 const extr=(a,o)=>{const c=o.cap,k={hl:o.hl||[]},th=/^Through/.test(o.end||''),d0=o.d0||(IPS?.1:10),kept=o.kept?{end:o.end,...(/Both/.test(o.end)?{dir2:1,end2:'Through All'}:{})}:o.was?{end:o.was}:{};
