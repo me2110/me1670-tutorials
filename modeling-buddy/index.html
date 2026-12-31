@@ -27,6 +27,9 @@ header .logo{width:30px;height:30px;flex:none;margin-left:4px}
 #lv{margin:0 0 0 auto;flex:none;max-width:none}#lv button{min-width:62px;min-height:38px;padding:2px 8px;font-weight:600}#lv[hidden]{display:none}
 .tile .lvt{font-style:normal;align-self:flex-start;font-size:12px;font-weight:650;line-height:1;color:#5A2E9E;border:1px solid currentColor;border-radius:5px;padding:3px 5px;margin:0 0 6px}
 .morelv{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-top:1px solid var(--rule);padding-top:14px}.morelv p{margin:0;flex:1 1 260px;color:var(--ink2)}
+/* ?embed=1, for a Canvas page: no title bar. Over steps opened from an embedded option screen, only its Back control is left */
+#bk span{display:none}.embed header{display:none}.embed.up header{display:flex;min-height:44px;padding:0 8px}.embed header #ttl{display:none}
+.embed #bk{width:auto;padding:0 12px 0 6px;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}.embed #bk span{display:inline}
 main{flex:1;min-height:0;overflow:auto}
 .pad{max-width:1080px;margin:0 auto;padding:18px 16px 32px}
 h2{font-size:clamp(23px,5vw,30px);line-height:1.12;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
@@ -145,7 +148,7 @@ h3{font-size:15px;font-weight:650;margin:22px 0 8px}
 <body>
 <div id="app">
 <header>
-  <button class="back" id="bk" aria-label="Back" hidden><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4.5 7 11l6.5 6.5"/></svg></button>
+  <button class="back" id="bk" aria-label="Back" hidden><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4.5 7 11l6.5 6.5"/></svg><span>All options</span></button>
   <img class="logo" id="logo" alt="">
   <h1 id="ttl">Modeling Buddy</h1>
   <div class="seg" id="lv" role="group" aria-label="Exam level"><button data-lv="a">CSWA</button><button data-lv="p">CSWP</button></div>
@@ -627,9 +630,9 @@ const FLY={arc:[159,87,179,77,[['sketch__centerpoint_arc','Centerpoint Arc','fly
  line:[119,59,169,77,[['sketch__line','Line','fly:line',74.500],['sketch__centerline','Centerline','fly:centerline',99],['sketch__midpoint_line','Midpoint Line','fly:midpoint',122.500]]],
  fillet:[549.500,112,143,54,[['features__fillet','Fillet','fly:fillet',126.500],['features__chamfer','Chamfer','fly:chamfer',150.500]]],
  pattern:[584,112,209,197,[['features__linear_pattern','Linear Pattern','fly:lpattern',127],['features__circular_pattern','Circular Pattern','fly:cpattern',151],['features__mirror_feature','Mirror','fly:mirror',175],['features__curve_driven_pattern','Curve Driven Pattern','',199],['features__sketch_driven_patterns','Sketch Driven Pattern','',223],['features__table_driven_patterns','Table Driven Pattern','',247],['features__fill_patterns','Fill Pattern','',271],['features__variable_pattern','Variable Pattern','',295]]],
- refgeo:[781,112,197,126,[['reference_geometry__plane','Plane','fly:plane',127],['reference_geometry__axis','Axis','fly:axis',150.500],['reference_geometry__coordinate_system','Coordinate System','',175],['reference_geometry__point','Point','',198.500],['reference_geometry__mate_reference','Mate Reference','',222.500]]],
+ refgeo:[781,112,197,126,[['reference_geometry__plane','Plane','fly:plane',127],['reference_geometry__axis','Axis','fly:axis',150.500],['reference_geometry__coordinate_system','Coordinate System','fly:csys',175],['reference_geometry__point','Point','',198.500],['reference_geometry__mate_reference','Mate Reference','',222.500]]],
  /* the same list once the part has a body (captured Dec 30, 2026) */
- refgeob:[781,112,197,174,[['reference_geometry__plane','Plane','fly:plane',127],['reference_geometry__axis','Axis','fly:axis',150.500],['reference_geometry__coordinate_system','Coordinate System','',174],['reference_geometry__point','Point','',198],['reference_geometry__center_of_mass','Center of Mass','',223],['reference_geometry__bounding_box','Bounding Box','',246.500],['reference_geometry__mate_reference','Mate Reference','',270.500]]]};
+ refgeob:[781,112,197,174,[['reference_geometry__plane','Plane','fly:plane',127],['reference_geometry__axis','Axis','fly:axis',150.500],['reference_geometry__coordinate_system','Coordinate System','fly:csys',174],['reference_geometry__point','Point','',198],['reference_geometry__center_of_mass','Center of Mass','',223],['reference_geometry__bounding_box','Bounding Box','',246.500],['reference_geometry__mate_reference','Mate Reference','',270.500]]]};
 const fly=s=>{if(s.dlg)return DIALOGS[s.dlg](s);if(s.ctx)return ctxBar(s);if(s.ctxf)return ctxFeat(s);if(s.menu>1)return menus(s);if(!s.fly)return '';const [x,y,w,h,L]=FLY[s.fly];return `<div class="fly" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${L.map(([ic,t,id,cy])=>`<div data-t="${id}" style="top:${cy-y-12}px">${im(ic,15,11)}<span class="m" style="left:33px;top:11px;font-size:12.300px">${t}</span></div>`).join('')}</div>`;};
 /* the small toolbar that opens beside a sketch picked in the tree (captured Dec 27, 2026). s.ctx = y of the picked row, targets ctx:edit, ctx:hide, ctx:normal.
    s.ctxf is the same for a picked feature, target ctx:edit. s.ctxm 1 is the one of a mate (captured Dec 28, 2026). The right-click menu of a mate has no Edit Feature */
@@ -729,6 +732,24 @@ function convertPanel(s){return pmHead(s,true)+Q.title('sketch__convert_entities
   +`<div data-t="cv:box" style="left:9px;top:281px;width:203px;height:33px;background:#CDE4F9;border:1.500px solid #6FB9EE;color:#17191C;overflow:hidden">${(s.items||[]).slice(-1).map(t=>`<span style="left:0;right:0;top:0;height:16px;line-height:16px;padding-left:3px;background:#0072D9;color:#fff">${ESC(t)}</span>`).join('')}</div><i style="left:106px;top:315px;width:7px;height:7px;border-radius:50%;background:#D0D0D0"></i>`
   +wChk(15.500,331,s.chain,'Select <u>c</u>hain',0,'cv:chain')+wChk(15.500,352,0,'Inner loops <u>o</u>ne by one')+'<div style="left:48px;top:362px;width:127px;height:21px;background:#FDFDFD;border-radius:3px;color:#8A8A8A;text-align:center;line-height:21px">Select all inner loops</div>'+wChk(15.500,399,0,'For <u>C</u>onstruction');}
 PANELS.convert=convertPanel;
+/* Coordinate System (references/features/csys.md), captured Dec 30, 2026, y in capture pixels.
+   s: panel 'csys', cpos the picked vertex, cxyz its position as text [x, y, z], cax and cay the picked edges, cact the box that waits for a pick: 'pos' | 'x' | 'y'.
+   SOLIDWORKS moves to the next box by itself. Targets: cs:pos, cs:x, cs:y, cs:revx, cs:revy, ok */
+function csysPanel(s){const V=s.cxyz||[0,0,0],REV='<path d="M4 11 11 4M7 4h4v4" stroke="#C9C9C9" stroke-width="2" fill="none"/><path d="m9 16 7-7M13 16H9v-4" stroke="#8F8F8F" stroke-width="2" fill="none"/>',on=s.cact||'pos',
+   ax=(y,k,v,t)=>Q.lab(30,y,k+' axis:')+Q.btn(16,y+19.500,REV,0,t?'cs:rev'+t:'',18,!t)+Q.box(30,y+11,160,y+35,'',v?[ESC(v)]:[],{act:on===t&&!!t,t:t?'cs:'+t:''}),
+   dg=(l,c)=>`<rect x="7" y="7" width="11" height="11" fill="none" stroke="${c?'#2E86B4':'none'}"/><circle cx="4" cy="4" r="1.800" fill="#4BB6E8"/><text x="12.500" y="16.500" text-anchor="middle" font-size="11" font-weight="700" fill="#DADADA">${l}</text>`,G=(l,c,y)=>`<svg style="left:${16*K-10}px;top:${y*K-9}px;width:20px;height:20px" viewBox="0 0 20 20">${dg(l,c)}</svg>`;
+  return pmHead(s,true)+Q.title('reference_geometry__coordinate_system','Coordinate System',{pin:1})+Q.h(203,'Position',{open:1})+Q.im('reference_geometry__coordinate_system',16,222)+Q.box(30,213,160,230.500,'',s.cpos?[ESC(s.cpos)]:[],{act:on==='pos',one:1,t:'cs:pos'})
+   +Q.chk(35,242.500,0,'<u>D</u>efine position with numeric')+Q.lab(41.500,252.500,'values')+['X','Y','Z'].map((l,i)=>G(l,0,[275,300,325][i])+Q.num(30,160,[273.500,298.500,323][i],String(V[i]),'',{off:1,bg:'#BDBDBD;color:#444'})).join('')
+   +Q.h(351.500,'Orientation',{open:1})+ax(367,'X',s.cax,'x')+ax(414,'Y',s.cay,'y')+ax(461,'Z','','')+Q.chk(35,508,0,'<u>D</u>efine rotation with numeric')+Q.lab(41.500,518,'values')+['X','Y','Z'].map((l,i)=>G(l,1,[539.500,564,589][i])+Q.num(30,160,[539,563.500,588.500][i],'0.00deg','',{off:1,bg:'#BDBDBD;color:#444'})).join('');}
+PANELS.csys=csysPanel;
+/* the marks in the graphics area. o: origin in the model, A: [x, y, z] unit vectors.
+   csLive: the red, green and blue arrows while the panel is open. csDone: the finished blue feature with its name. comMark: the pink principal axes at the center of mass while the report is open */
+const csArm=(P,o,v,L)=>[P.p(o),P.p(o.map((c,i)=>c+v[i]*L/(.8165*P.s)))], /* L: length in pixels in the isometric view */
+ csArrow=([a,b],c,w,r)=>{const t=Math.atan2(b[1]-a[1],b[0]-a[0]),p=(k,m)=>`${(b[0]+k*Math.cos(t)-m*Math.sin(t)).toFixed(1)} ${(b[1]+k*Math.sin(t)+m*Math.cos(t)).toFixed(1)}`;return `<path d="M${a.map(v=>v.toFixed(1))}L${b.map(v=>v.toFixed(1))}" stroke="${c}" stroke-width="${w}"/><path d="M${p(r,0)}L${p(-r,r*.8)}L${p(-r,-r*.8)}Z" fill="${c}"/>`;},
+ csLive=(P,o,A,dot)=>{const q=P.p(o);P.out+=A.map((v,i)=>csArrow(csArm(P,o,v,17),['#E80C0C','#0B7A0B','#1010E8'][i],4,6)).join('')+(dot?`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#4DA3F5" stroke="#111"/>`:'');},
+ csDone=(P,o,A,name)=>{const c='#3A3AF0',E=A.map(v=>csArm(P,o,v,49)),q=E[0][0],D=E.map(e=>[e[1][0]-q[0],e[1][1]-q[1]]),at=(a,b,e)=>[0,1].map(i=>q[i]+a*D[0][i]+b*D[1][i]+e*D[2][i]),l=(a,b)=>`M${a.map(v=>v.toFixed(1))}L${b.map(v=>v.toFixed(1))}`;
+  P.out+=`<path d="${l(at(0,.33,.05),at(0,.33,.68))}${l(at(0,.33,.37),at(0,.72,.37))}${l(at(.05,.4,0),at(.7,.4,0))}${l(at(.37,.4,0),at(.37,.79,0))}" stroke="${c}" stroke-width="1.500"/>`+E.map(e=>csArrow(e,c,1.500,4)).join('')+E.map((e,i)=>`<text x="${(e[1][0]+(i<2?6:4)).toFixed(1)}" y="${(e[1][1]-(i?7:4)).toFixed(1)}" font-size="13" fill="${c}">${'XYZ'[i]}</text>`).join('')+(name?`<text x="${q[0]+1}" y="${q[1]-4}" font-size="15" letter-spacing=".6" fill="${c}">${name}</text>`:'');},
+ comMark=(P,o,A)=>{const q=P.p(o);P.out+=A.map(v=>csArrow(csArm(P,o,v,22),'#C2377E',2.600,4.500)).join('')+`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="#fff" stroke="#C2377E"/>`;};
 /* Confirm Delete and What's Wrong (references/features/equations.md), measured on `me1670-assets/Modeling Buddy/equations/16_*` and `17_*` */
 /* s.cdel: {x, y, item, deps [names], eqs true when Delete equations is checked}. Targets: cd:yes, cd:eqs */
 function confirmDelete(s){const d=s.cdel,chk=(y,on,t,dis,tg='')=>`<i class="chk ${on&&!dis?'on':''}" data-t="${tg}" style="left:18px;top:${y-6.500}px;${dis?'background:#C9C9C9;border-color:#C9C9C9':''}">${on?TICK:''}</i><span class="m" style="left:35px;top:${y}px;font-size:12px;${dis?'color:#6F6F6F':''}">${t}</span>`;
@@ -1003,20 +1024,38 @@ function loftPanel(s,hi){const N2='Normal To Profile',on=s.act!=='g',G=s.guides|
 function splitPanel(s){return pmHead(s,true)+im('sketch__split_entities',18,PY+90)+`<b class="m" style="left:31px;top:${PY+90}px;font-size:12.200px">Split Entities</b>`+gl('help',208,PY+89)+gl('x',15,PY+120)+gl('pin',38,PY+120)+Q.h(199.500,'Message',{open:1,dim:1})+q(3,207.500,166.500,17.500,'background:#FFFF80;color:#17191C;line-height:22px;padding-left:4px','Click on the sketch entity to split.');}
 PANELS.plane=planePanel;PANELS.loft=loftPanel;PANELS.split=splitPanel;
 /* Evaluate tab and the Mass Properties dialog (references/features/mass_properties.md).
-   s.over 'mass', s.mp {dens, mass, vol, area, c:[x, y, z], ax:[[x, y, z], ..], p:[..]} as numbers, or {hide: 1}: every result is drawn as dots, for a page that must not show the answer. With hide and c only the center of mass is shown. No dens for an assembly. name: the file in the title. Targets: tab:evaluate, rb:mass, mp:mass, mp:close */
+   s.over 'mass', s.mp {dens, mass, vol, area, c:[x, y, z], ax:[[x, y, z], ..], p:[..]} as numbers, or {hide: 1}: every result is drawn as dots, for a page that must not show the answer. With hide and c only the center of mass is shown. No dens for an assembly. name: the file in the title. 
+   mp.cs: the coordinate system the report uses (default when absent). mp.ov 1: mass and center of mass read (user-overridden). s.mlist: the names in the open list, default first.
+   s.over 'override' puts the Override Mass Properties dialog on top. s.ovr {m, mv, c, x, y, z, list}: the two checks and their texts.
+   Targets: tab:evaluate, rb:mass, mp:mass, mp:com, mp:rel, li:<name>, mp:ovr, ov:m, ov:mv, ov:c, ov:x, ov:y, ov:z, ov:ok, mp:close */
 RIBBONS.evaluate=s=>{const e=!s.hasBody,sep=x=>`<div class="sepv" style="left:${x}px;top:37px;height:76px"></div>`,c=(x,L)=>L.map(([ic,t,d],i)=>rs(ic,x,49+26*i,t,d)).join('');
-  return rb('','tools__design_study',29,'Design','Study',{v:1,w:24})+sep(54)+rb('','assembly__interference_detection',91,'Interference','Detection',{d:e,w:34})+rb('rb:mass','tools__mass_properties',158,'Mass','Properties',{d:e,on:s.over==='mass',w:30})
+  return rb('','tools__design_study',29,'Design','Study',{v:1,w:24})+sep(54)+rb('','assembly__interference_detection',91,'Interference','Detection',{d:e,w:34})+rb('rb:mass','tools__mass_properties',158,'Mass','Properties',{d:e,on:['mass','override'].includes(s.over),w:30})
    +c(201,[['tools__measure','Measure',e],['','Markup'],['tools__sensor','Sensor']])+c(283,[['tools__section_properties','Section Properties',e],['tools__import_diagnostics','Import Diagnostics',1],['tools__statistic','Performance Evaluation']])+c(445,[['tools__geometry_analysis','Geometry Analysis',e],['','Body Compare',e],['tools__check','Check',e]])+sep(565)
    +rb('','mold_tools__draft_analysis',592,'Draft','Analysis',{d:e,w:24})+c(630,[['view__zebra_stripes','Zebra Stripes',e],['view__curvature','Curvature',e],['tools__symmetry_check','Symmetry Check',e]])+c(750,[['view__undercut_analysis','Undercut Analysis',e],['view__parting_line_analysis','Parting Line Analysis',e],['tools__thickness_analysis','Thickness Analysis',e]])+sep(922)
    +c(936,[['','3DEXPERIENCE Simulation Connector',1],['tools__solidworks_simulationxpress_analysis_wizard','SimulationXpress Analysis Wizard',e],['tools__solidworks_floxpress_analysis_wizard','FloXpress Analysis Wizard',e]]);};
-OVERS.mass=s=>{const m=s.mp,box=(x,y,w,h,st,inn='',t='')=>`<div ${t?`data-t="${t}"`:''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${inn}</div>`,tx=(x,y,t)=>`<span class="m" style="left:${x}px;top:${y}px;color:#111">${t}</span>`,btn=(x,y,w,t)=>box(x,y,w,20,'background:#FDFDFD;border:1px solid #C9C9C9;border-radius:4px;color:#111;text-align:center;line-height:18px',t),
+OVERS.mass=s=>{const m=s.mp,box=(x,y,w,h,st,inn='',t='')=>`<div ${t?`data-t="${t}"`:''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st}">${inn}</div>`,tx=(x,y,t)=>`<span class="m" style="left:${x}px;top:${y}px;color:#111">${t}</span>`,btn=(x,y,w,t,id)=>box(x,y,w,20,'background:#FDFDFD;border:1px solid #C9C9C9;border-radius:4px;color:#111;text-align:center;line-height:18px',t,id),
   ck=(y,on,t)=>`<i class="chk ${on?'on':''}" style="left:45px;top:${y-6.500}px">${on?TICK:''}</i>`+tx(61,y,t),f=v=>{if(m.hide)return '•••••';const t=N(v);return t==='-0.00'?'0.00':t;};
-  const g=i=>m.c?N(m.c[i]):f(0);const L=['Mass properties of '+(s.mp.name||'Part1'),[15,'Configuration: '+(m.cfg||'Default')],[15,'Coordinate system: -- default --'],'',...(m.dens==null?[]:[`Density = ${N(m.dens)} grams per cubic millimeter`,'']),`Mass = ${f(m.mass)} grams`,'',`Volume = ${f(m.vol)} cubic millimeters`,'',`Surface area = ${f(m.area)}  square millimeters`,'','Center of mass: ( millimeters )',[19,`X = ${g(0)}`],[19,`Y = ${g(1)}`],[19,`Z = ${g(2)}`],'','Principal axes of inertia and principal moments of inertia: ( grams *  square millimeters )','Taken at the center of mass.',...(m.ax||[[0,0,0],[0,0,0],[0,0,0]]).map((a,i)=>[23,`I${'xyz'[i]} = (${a.map(v=>` ${f(v)}`).join(', ')})`,160,`P${'xyz'[i]} = ${f(m.hide||m.p[i])}`])];
+  const g=i=>m.c?N(m.c[i]):f(0);const L=['Mass properties of '+(s.mp.name||'Part1'),[15,'Configuration: '+(m.cfg||'Default')],[15,'Coordinate system: '+(m.cs||'-- default --')],'',...(m.dens==null?[]:[`Density = ${N(m.dens)} grams per cubic millimeter`,'']),`Mass${m.ov?' (user-overridden)':''} = ${f(m.mass)} grams`,'',`Volume = ${f(m.vol)} cubic millimeters`,'',`Surface area = ${f(m.area)}  square millimeters`,'',m.ov?'Center of Mass (user-overridden): ( millimeters )':'Center of mass: ( millimeters )',[19,`X = ${g(0)}`],[19,`Y = ${g(1)}`],[19,`Z = ${g(2)}`],'','Principal axes of inertia and principal moments of inertia: ( grams *  square millimeters )','Taken at the center of mass.',...(m.ax||[[0,0,0],[0,0,0],[0,0,0]]).map((a,i)=>[23,`I${'xyz'[i]} = (${a.map(v=>` ${f(v)}`).join(', ')})`,160,`P${'xyz'[i]} = ${f(m.hide||m.p[i])}`])];
   const T=L.map((r,i)=>{const y=9+13*i,a=typeof r==='string'?[0,r]:r;return a[1]?tx(2+a[0],y,a[1])+(a[3]?tx(a[2],y,a[3]):''):'';}).join('');
   const h=box(0,0,484,29,'background:#F3F3F3;border-radius:8px 8px 0 0')+im('tools__mass_properties',15,15)+tx(29,15,'Mass Properties')+'<svg style="left:363px;top:8px;width:104px;height:13px" viewBox="0 0 104 13"><path d="M2 6.500h10M45.500 1.500h10v10h-10z" stroke="#777" fill="none"/><path d="m92.500 1.500 10 10M102.500 1.500l-10 10" stroke="#222"/></svg>'+box(450,3,30,24,'','','mp:close')
-   +gl('part',24,50)+box(45,35,303,62,'background:#CDE4F9;border:2px solid #6FB4E8;color:#111;padding:2px 3px;line-height:14px',s.mp.name||'Part1')+btn(382,55,73,'Options...')+btn(46,103,192,'Override Mass Properties...')+btn(258,103,90,'Recalculate')+ck(140,1,'Include hidden bodies/components')+ck(162,0,'Create Center of Mass feature')+ck(184,0,'Show weld bead mass')+tx(45,206,'Report coordinate values relative to:')+`<div class="cmb" style="left:236px;top:196px;width:218px">-- default --${DN}</div>`
-   +box(44,222,395,302,'background:#F0F0F0;border-top:2px solid #777;border-left:2px solid #777;overflow:hidden',T+box(16,290,250,2,'background:#7A7A7A')+box(0,79,170,17,'','','mp:mass'))+btn(46,537,87,'Help')+btn(222,537,91,'Print...')+btn(334,537,120,'Copy to Clipboard');
+   +gl('part',24,50)+box(45,35,303,62,'background:#CDE4F9;border:2px solid #6FB4E8;color:#111;padding:2px 3px;line-height:14px',s.mp.name||'Part1')+btn(382,55,73,'Options...')+btn(46,103,192,'Override Mass Properties...','mp:ovr')+btn(258,103,90,'Recalculate')+ck(140,1,'Include hidden bodies/components')+ck(162,0,'Create Center of Mass feature')+ck(184,0,'Show weld bead mass')+tx(45,206,'Report coordinate values relative to:')+`<div class="cmb ${s.mlist?'open':''}" data-t="mp:rel" style="left:236px;top:196px;width:218px">${s.mlist?`<em style="position:static;font-style:normal;background:#0072D9;color:#fff">${m.cs||'-- default --'}</em>`:m.cs||'-- default --'}${DN}</div>`
+   +box(44,222,395,302,'background:#F0F0F0;border-top:2px solid #777;border-left:2px solid #777;overflow:hidden',T+box(16,290,250,2,'background:#7A7A7A')+box(0,79,170,17,'','','mp:mass')+box(12,m.dens==null?145:171,110,39,'','','mp:com'))+btn(46,537,87,'Help')+btn(222,537,91,'Print...')+btn(334,537,120,'Copy to Clipboard')+(s.mlist?`<div class="ddl" style="left:236px;top:217px;width:218px;height:${s.mlist.length*13+2}px">${s.mlist.map((t,i)=>`<span data-t="li:${t}" class="${t===(m.cs||'-- default --')?'on':''}" style="top:${i*13}px">${t}</span>`).join('')}</div>`:'');
   return `<div style="left:660px;top:112px;width:485px;height:568px;background:#F0F0F0;border:1px solid #9A9A9A;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.4);z-index:4">${h}</div>`;};
+/* Override Mass Properties, captured Dec 30, 2026. Coordinates are read from a crop at twice the capture size, so F converts them to window pixels.
+   The moment boxes show the values of the report */
+OVERS.override=(s,hi)=>{const F=1.3187/2,o=s.ovr||{},m=s.mp,G='#6A6A6A',box=(x,y,w,h,st,inn='',t='')=>`<div ${t?`data-t="${t}"`:''} style="left:${(x*F).toFixed(1)}px;top:${(y*F).toFixed(1)}px;width:${(w*F).toFixed(1)}px;height:${(h*F).toFixed(1)}px;${st}">${inn}</div>`,
+   tx=(x,y,t,c='#111',b='')=>`<span class="m" style="left:${(x*F).toFixed(1)}px;top:${(y*F).toFixed(1)}px;color:${c};${b}">${t}</span>`,
+   fld=(x,x1,y,v,on,t='')=>box(x,y-16,x1-x,32,`background:${on?'#fff':'#F4F4F4'};border:1px solid ${on?'#DADADA':'#E6E6E6'};border-bottom-color:${on?(hi===t?'#0067C0':'#8A8A8A'):'#E6E6E6'};color:${on?'#111':'#6A6A6A'};line-height:19px;padding-left:5px`,hi===t&&t?`<em style="position:static;font-style:normal;background:#0072D9;color:#fff">${v}</em>`:v,t)+`<i class="spin" style="left:${((x1+4)*F).toFixed(1)}px;right:auto;top:${((y-15)*F).toFixed(1)}px"></i>`,
+   ck=(y,on,t,id)=>box(26,y-13,240,26,'','',id)+`<i class="chk ${on?'on':''}" style="left:${(27*F).toFixed(1)}px;top:${(y*F-6.500).toFixed(1)}px">${on?TICK:''}</i>`+tx(52,y,t,'#111','font-weight:600'),
+   rad=(y,on,t)=>`<i class="rad ${on?'on':''}" style="left:${(92*F).toFixed(1)}px;top:${(y*F-6.500).toFixed(1)}px;filter:grayscale(1);opacity:.5"></i>`+tx(115,y,t,'#6A6A6A'),btn=(x,w,t,id)=>box(x,859,w,31,'background:#FDFDFD;border:1px solid #C9C9C9;border-radius:4px;color:#111;text-align:center;line-height:18px',t,id),L=o.c?'#111':G,n=v=>{const t=N(v);return t==='-0.00'?'0.00':t;};
+  let h=box(0,0,944,43,'background:#F7F1EC;border-radius:8px 8px 0 0')+im('tools__mass_properties',16,15)+tx(45,23,'Override Mass Properties')+box(912,14,18,18,'','<svg style="left:0;top:0;width:12px;height:12px" viewBox="0 0 12 12"><path d="m1 1 10 10M11 1 1 11" stroke="#222"/></svg>')
+   +tx(26,80,'Properties for: '+(m.name||'Part1')+'.SLDPRT')+ck(117,o.m,'Override mass:','ov:m')+fld(203,510,117,o.mv,o.m,'ov:mv')+ck(174,o.c,'Override center of mass:','ov:c')
+   +[['X',98,123,290],['Y',348,376,549],['Z',635,663,818]].map(([k,a,b,c])=>tx(a,219,k+':',L)+fld(b,c,219,o[k.toLowerCase()],o.c,'ov:'+k.toLowerCase())).join('')
+   +tx(94,281,'As defined in:',L)+box(218,265,443,31,`background:${o.c?'#fff':'#F7F7F7'};border:1px solid #CFCFCF;color:#111;line-height:18px;padding-left:4px`,'Part coordinate system (default)<svg style="right:6px;top:6px;width:9px;height:7px" viewBox="0 0 9 7"><path d="m.7 1.300 3.800 3.800 3.800-3.800" fill="none" stroke="#777" stroke-width="1.100"/></svg>')
+   +ck(345,0,'Override moments of inertia:')+rad(384,1,'Enter principal axes and principal moments of inertia')+rad(424,0,'Enter reference frame and moments of inertia')+tx(140,471,'Principal axes orientation:',G)
+   +m.ax.map((a,i)=>tx(151,[511,566,619][i],`I${'xyz'[i]}:`,G)+a.map((v,j)=>fld([183,400,638][j],[352,585,820][j],[511,566,618][i],n(v))).join('')).join('')+tx(141,673,'Principal moments of inertia: (grams *&nbsp; square millimeters)',G)+m.p.map((v,i)=>tx(158,[718,768,817][i],`P${'xyz'[i]}:`,G)+fld(192,352,[718,768,817][i],n(v))).join('')
+   +btn(37,140,'Reset All')+btn(274,131,'OK','ov:ok')+btn(521,132,'Cancel')+btn(774,146,'Help');
+  return OVERS.mass(s)+`<div style="left:555px;top:96px;width:622px;height:607px;background:#F0F0F0;border:1px solid #9A9A9A;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.4);z-index:5">${h}</div>`;};
 /* Edit Material: the menu on Material in the tree and the Material dialog (references/features/material.md).
    s.over 'matmenu' | 'material', s.mq search text, s.msel picked material, s.mlist 1 makes the rows of the unsearched Steel list targets, s.mat name shown in the tree after Apply.
    Targets: tree:mat, mat:fav (Plain Carbon Steel, a favorite), mat:edit, mat:search, mat:<name>, mat:apply, mat:close */
@@ -1452,11 +1491,12 @@ function gfxTop(s){let h='';const x0=307;[['view__zoom_to_fit',0],['view__zoom_t
   const ck=s.panel&&PANELS[s.panel].corner;if(ck==='ok')h+='<svg style="left:884px;top:34px;width:58px;height:58px" viewBox="0 0 58 58" fill="none" opacity=".5"><path d="m8 22 13 12L46 8" stroke="#8CC99A" stroke-width="9"/></svg>';
   if(s.sketching&&!cmd(s)&&!ck)h+='<svg style="left:858px;top:32px;width:78px;height:60px" viewBox="0 0 78 60" fill="none" opacity=".7"><path d="M22 6H9q-5 0-5 6v8q0 6 6 6h14" stroke="#7FA7C2" stroke-width="2"/><path d="M42 22v7H30v5l-9-8 9-8v5z" fill="#A9C3D4" stroke="#5F8CAA"/><path d="m54 38 18 18M72 38 54 56" stroke="#E08E88" stroke-width="7"/></svg>';
   return h;}
-function triad(n){const B=basis([n.y,n.p]),o=[40,516],q=v=>[o[0]+dot(v,B.r)*27,o[1]-dot(v,B.u)*27];return [['x','#D81E05',[1,0,0]],['y','#1C8A1C',[0,1,0]],['z','#1430D8',[0,0,1]]].sort((a,b)=>dot(a[2],B.f)-dot(b[2],B.f)).map(([t,c,v])=>{const e=q(v),l=q(v.map(k=>k*1.42)),d=Math.hypot(e[0]-o[0],e[1]-o[1]);if(d<4)return `<circle cx="${o[0]}" cy="${o[1]}" r="3.500" fill="${c}"/>`;const a=Math.atan2(e[1]-o[1],e[0]-o[0]),p=(k,m)=>`${(e[0]+k*Math.cos(a)-m*Math.sin(a)).toFixed(1)} ${(e[1]+k*Math.sin(a)+m*Math.cos(a)).toFixed(1)}`;return `<path d="M${o}L${e}" stroke="${c}" stroke-width="3.200"/><path d="M${p(6,0)}L${p(-4,4.500)}L${p(-4,-4.500)}Z" fill="${c}"/><text x="${l[0]}" y="${l[1]+4}" text-anchor="middle" font-size="9.500" fill="${c}">${t.toUpperCase()}</text>`;}).join('');}
+/* A: the axes to show, [x, y, z] unit vectors, when a report uses another coordinate system */
+function triad(n,A=[[1,0,0],[0,1,0],[0,0,1]]){const B=basis([n.y,n.p]),o=[40,516],q=v=>[o[0]+dot(v,B.r)*27,o[1]-dot(v,B.u)*27];return [['x','#D81E05',A[0]],['y','#1C8A1C',A[1]],['z','#1430D8',A[2]]].sort((a,b)=>dot(a[2],B.f)-dot(b[2],B.f)).map(([t,c,v])=>{const e=q(v),l=q(v.map(k=>k*1.42)),d=Math.hypot(e[0]-o[0],e[1]-o[1]);if(d<4)return `<circle cx="${o[0]}" cy="${o[1]}" r="3.500" fill="${c}"/>`;const a=Math.atan2(e[1]-o[1],e[0]-o[0]),p=(k,m)=>`${(e[0]+k*Math.cos(a)-m*Math.sin(a)).toFixed(1)} ${(e[1]+k*Math.sin(a)+m*Math.cos(a)).toFixed(1)}`;return `<path d="M${o}L${e}" stroke="${c}" stroke-width="3.200"/><path d="M${p(6,0)}L${p(-4,4.500)}L${p(-4,-4.500)}Z" fill="${c}"/><text x="${l[0]}" y="${l[1]+4}" text-anchor="middle" font-size="9.500" fill="${c}">${t.toUpperCase()}</text>`;}).join('');}
 const DEFS='<defs><filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#FF8A1F" flood-opacity=".95"/></filter></defs>';
 const VN={front:'*Front',right:'*Right',left:'*Left',top:'*Top',bottom:'*Bottom',norm:'',tri:'*Trimetric',iso:'*Isometric',isol:'',low:'',back:'*Back',prof:''};
 /* m: what the page drew for this state, {svg, P} */
-function gfx(s,n,m){return `<svg class="model" viewBox="0 0 943 564" fill="none">${DEFS}${m.svg}${triad(n)}<text x="8" y="557" font-size="12" font-weight="600" fill="#111">${s.free?'':VN[s.view]||''}</text></svg>`;}
+function gfx(s,n,m){return `<svg class="model" viewBox="0 0 943 564" fill="none">${DEFS}${m.svg}${triad(n,s.triad||undefined)}<text x="8" y="557" font-size="12" font-weight="600" fill="#111">${s.free?'':VN[s.view]||''}</text></svg>`;}
 
 
 /* ---------- player: the window, the target ring, the cursor, the camera and the step card ----------
@@ -1665,12 +1705,12 @@ function player(host,cfg){
   cfg.play?open(cfg.start||0):go(0);ro.observe($('#stage'));document.fonts&&document.fonts.ready.then(()=>{if(!dead0&&$('#walk')&&!busy)place();});
   return live;}
 
-return {NOTES,planBox,rels,crossOf,through,hermite,outline,RIBBONS,TABSETS,TREES,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf,K,Q,ESC,unit,barX,stack,callout,MBAR,ICON,EXB,EXC,N,$,RM,lerp,clamp,ease,D2R,VIEW,basis,dot,sub,cross,hex,gray,tint,rect,circ,inset,Pic,Dim,Solid:typeof Solid==='undefined'?null:Solid,GL,gl,im,PY,HD,CMB,NUM,CHK,IBX,LIST,pmHead,PANELS,OVERS,ribbon,tabs,fly,tree,chrome,gfx,gfxTop,triad,DEFS,camera,frame,player};
+return {csLive,csDone,comMark,NOTES,planBox,rels,crossOf,through,hermite,outline,RIBBONS,TABSETS,TREES,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf,K,Q,ESC,unit,barX,stack,callout,MBAR,ICON,EXB,EXC,N,$,RM,lerp,clamp,ease,D2R,VIEW,basis,dot,sub,cross,hex,gray,tint,rect,circ,inset,Pic,Dim,Solid:typeof Solid==='undefined'?null:Solid,GL,gl,im,PY,HD,CMB,NUM,CHK,IBX,LIST,pmHead,PANELS,OVERS,ribbon,tabs,fly,tree,chrome,gfx,gfxTop,triad,DEFS,camera,frame,player};
 })();
  
 {
 'use strict';
-const {ICON,EXB,EXC,N,$,lerp,D2R,VIEW,basis,hex,gray,rect,circ,inset,Pic,Dim,gfx,player,clamp,barX,stack,through,hermite,callout,outline,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf}=SW,RVB='features__revolved_boss_base',RVC='features__revolved_cut';
+const {csLive,csDone,comMark,ICON,EXB,EXC,N,$,lerp,D2R,VIEW,basis,hex,gray,rect,circ,inset,Pic,Dim,gfx,player,clamp,barX,stack,through,hermite,callout,outline,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf}=SW,RVB='features__revolved_boss_base',RVC='features__revolved_cut';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* one object per command family, filled by families/*.js */
 const PATHS={},ORDER={},SLUG={},HASH={},CMDS={},FIX={},FIXES={};
@@ -2505,8 +2545,8 @@ X.loftp={
         if(live&&o.draw!=null&&s.cur==='u')curve(P,U,st,vs,{open:1,q:o.draw});else if(live&&s.cur==='l'){curve(P,U,st,vs,{open:1});curve(P,L,st,vs,{open:1,q:o.draw});}else if(live&&s.cur==='u')curve(P,U,st,vs,{open:1});else curve(P,R,st,vs);});}
     if(s.sketching&&s.cl){const A=FOIL[2][0],B=FOIL[2][NF],q=s.cur==='cl'&&o.draw!=null?o.draw:1,e=A.map((v,i)=>lerp(v,B[i],q));P.add(P.path([A,e],false),`fill="none" stroke="${s.sk==='black'?'#111':'#2A28EE'}" stroke-width="1.200" stroke-dasharray="14 4 3 4"`);P.tip=P.tip||P.p(e);if(s.cur==='cl')P.tip=P.p(e);}
     if(s.sketching){origin(P,[60,0,0],[0,1,0],[0,0,-1]);
-      if(s.sk==='black'&&n.z>.99&&s.view==='right'){const a=P.p(FOIL[2][0]),b=P.p(FOIL[2][NF]),D=new Dim(P),u=[(b[0]-a[0]),(b[1]-a[1])],l=Math.hypot(...u),v=[u[0]/l,u[1]/l],m=[-v[1],v[0]],k=62,A=[a[0]+m[0]*k,a[1]+m[1]*k],B=[b[0]+m[0]*k,b[1]+m[1]*k];D.l(`M${a[0]+4*m[0]} ${a[1]+4*m[1]}L${A[0]+4*m[0]} ${A[1]+4*m[1]}M${b[0]+4*m[0]} ${b[1]+4*m[1]}L${B[0]+4*m[0]} ${B[1]+4*m[1]}M${A}L${B}`);const ar=(p,s)=>D.o+=`<path d="M${p}l${10*s*v[0]-2.300*v[1]} ${10*s*v[1]+2.300*v[0]}l${4.600*v[1]} ${-4.600*v[0]}z" fill="#111"/>`;ar(A,1);ar(B,-1);D.t((A[0]+B[0])/2,(A[1]+B[1])/2+5,'8.00');
-        const r=150,x0=a[0],y0=a[1],g=13*D2R;D.l(`M${x0+8} ${y0}H${x0+r+34}`);D.l(`M${x0+r+24} ${y0}A${r+24} ${r+24} 0 0 1 ${x0+(r+24)*Math.cos(g)} ${y0+(r+24)*Math.sin(g)}`);D.l(`M${b[0]+4*v[0]} ${b[1]+4*v[1]}L${x0+(r+34)*Math.cos(g)} ${y0+(r+34)*Math.sin(g)}`);D.t(x0+r+60,y0+24,'13.00°','start');P.out+=halo(D.o,[1,0,0]);}}
+      if(s.sk==='black'&&n.z>.99&&s.view==='right'){const a=P.p(FOIL[2][0]),b=P.p(FOIL[2][NF]),D=new Dim(P,0,(u,v)=>[60,v,-u]),u=[(b[0]-a[0]),(b[1]-a[1])],l=Math.hypot(...u),v=[u[0]/l,u[1]/l],m=[-v[1],v[0]],k=62,A=[a[0]+m[0]*k,a[1]+m[1]*k],B=[b[0]+m[0]*k,b[1]+m[1]*k];D.l(`M${a[0]+4*m[0]} ${a[1]+4*m[1]}L${A[0]+4*m[0]} ${A[1]+4*m[1]}M${b[0]+4*m[0]} ${b[1]+4*m[1]}L${B[0]+4*m[0]} ${B[1]+4*m[1]}M${A}L${B}`);const ar=(p,s)=>D.o+=`<path d="M${p}l${10*s*v[0]-2.300*v[1]} ${10*s*v[1]+2.300*v[0]}l${4.600*v[1]} ${-4.600*v[0]}z" fill="#111"/>`;ar(A,1);ar(B,-1);D.t((A[0]+B[0])/2,(A[1]+B[1])/2+5,'8.00');
+        D.ang(-FOIL[2][0][2],FOIL[2][0][1],-13,0,240,'13.00°',8,0);P.out+=halo(D.o,[1,0,0]);}}
     const k=s.panel==='loft'?s.profs:[];if(k.length)seam(P,k.map(q=>spin(FOIL[q[6]-2],NF)),`Profile(${k[k.length-1]})`,{...s,gcn:glow==='cn'},o,NF);
     if(s.panel==='cirpat'&&s.axis&&s.feats2.length)Array.from({length:s.count-1},(_,i)=>spun(BLADE,360*(i+1)/s.count)).forEach(R=>P.add([0,R.length-1].map(i=>P.path(R[i])).join('')+FR.map(j=>P.path(R.map(r=>r[j]),false)).join(''),'fill="none" stroke="#EDEB1E" stroke-width="1.600"'));
     if(/^p\d/.test(glow||''))glowQ(P,FOIL[+glow[1]]);if(glow==='blade')P.skin(BLADE,{rails:FR,color:n=>orange(n)});if(glow==='hub')prop(P,[],{},{color:n=>orange(n)}),P.skin(BLADE,{rails:FR,color:inBlue});return {svg:P.out,P};},
@@ -2529,7 +2569,7 @@ X.loftp={
     a('ok',`${T.ok} to accept the pattern.`,{panel:null,done:1,status:'',cam:1});return S;},
   thumb(){const A=new Pic([45,35],1.850,[0,2,0],[130,98]);prop(A,[0,120,240],{color:blueT},{color:grayT});return pic(A);}};
 /* Edit Material and Mass Properties (Marty, Dec 29, 2026). The part is an ABS enclosure 80 x 50 x 30 with R12 corners and 2 mm walls.
-   Mass, area, center and moments are calculated from those sizes with the density of ABS, 1020 kg/m^3: volume 20807.22 mm^3 */
+   All values were read in SOLIDWORKS on Dec 30, 2026, with the density of ABS, 1020 kg/m^3: volume 20807.22 mm^3 */
 Object.assign(PATHS,{
  mat:{x:'mass',cmd:'mass',cmdT:'Edit Material',ic:'standard__edit_material',name:'Set the material',when:'The part is new, or the mass looks wrong.',set:'ABS',ph:'Material',end:'The part is ABS',stores:'What the material sets',fin:{},
   facts:['<b>The part:</b> an electronics enclosure, injection molded in ABS.','<b>Stored property:</b> the density, 1020 kg/m³. SOLIDWORKS multiplies it by the volume to get the mass.','<b>No material set?</b> SOLIDWORKS still reports a mass, but it uses a default density. The number looks plausible and is wrong.','<b>On an exam:</b> copy the material from the drawing first. 6061 Alloy is more than 2.6 times as dense as ABS, so a wrong material fails every mass question.']},
@@ -2545,7 +2585,7 @@ Object.assign(FIX,{
  mp_moff:['The mass does not match the answer','Check the material first, then the units, then compare the volume. If the volume differs, a dimension or a feature is wrong.']});
 Object.assign(FIXES,{mat:['mp_mapp','mp_mtwo'],mass:['mp_moff','mp_mden','mp_mold']});
 {
-const BOX=()=>{const r=(x,z,q,a,b,n)=>SOL.prism(SOL.round([[-x,-z],[x,-z],[x,z],[-x,z]],q),a,b,{name:n,ax:'y'});return r(40,25,12,0,30,'K').cut(r(38,23,10,2,31,'D'));},MP={dens:.00102,mass:21.2234,vol:20807.2208,area:21286.0173,c:[0,10.411,0],ax:[[1,0,0],[0,0,-1],[0,1,0]],p:[9045.1664,17067.3921,22134.7732]},
+const BOX=()=>{const r=(x,z,q,a,b,n)=>SOL.prism(SOL.round([[-x,-z],[x,-z],[x,z],[-x,z]],q),a,b,{name:n,ax:'y'});return r(40,25,12,0,30,'K').cut(r(38,23,10,2,31,'D'));},MP={dens:.00102,mass:21.2234,vol:20807.2208,area:21286.0173,c:[0,10.411,0],ax:[[1,0,0],[0,0,-1],[0,1,0]],p:[9045.16,17067.38,22134.76]},
   LAB=n=>hex(gray(n).map(v=>Math.min(255,v*1.12)));
 X.mass={
   start:{ribbon:'features',view:'iso'},feats:()=>[[EXB,'Boss-Extrude1'],['features__fillet','Fillet1'],['features__shell','Shell1']],nums:ang,spot:()=>[0,30,0],
@@ -2690,6 +2730,72 @@ X.ref={
       a('gt:right','Select <b>Right Plane</b> as the Second Reference. The two references are parallel, so SOLIDWORKS puts the plane midway between them.',{pref2:'Right Plane',cam:1},{glow:'rt'});ok('Plane1 is the midplane of the base.');}
     return S;},
   thumb(id){const O=RF[id],A=new Pic([48,28],O.tsc,O.org,[130,98]);A.solid(once('rf'+id,O.base),{color:grayT});if(O.pl)A.add(A.path(O.pl({off:70,pa:45})),'fill="#7B3FBF" fill-opacity=".22" stroke="#7B3FBF" stroke-width="2" stroke-linejoin="round"');else A.add(A.path([[0,24,0],[0,-10,0]],false),'stroke="#7B3FBF" stroke-width="2.600" stroke-dasharray="11 3 3 3" fill="none"');return pic(A);}};
+}
+/* Coordinate system, center of mass from it, and mass override (Marty, Dec 30, 2026, CSWP Segment 3). Captured in SOLIDWORKS the same day.
+   Bracket: 61.93 g, 22936.64 mm^3 and both centers were read from SOLIDWORKS. Gearmotor: calculated from its sizes at the default density, 1000 kg/m^3 */
+Object.assign(PATHS,{
+ co1:{x:'csys',cmd:'refgeo',cmdT:'Coordinate System',ic:'reference_geometry__coordinate_system',name:'Coordinate system at a corner',when:'The exam or the drawing measures from a corner, not from your origin.',set:'One vertex, two edges',feat:'Coordinate System1',fin:{},
+  facts:['<b>The part:</b> a bracket for an M18 proximity sensor, sawn from 6061 angle and drilled. Its origin is on the axis of the sensor hole, because the hole controls the design.','<b>Stored references:</b> a vertex for the origin and an edge for each axis. When the base length changes, the coordinate system stays on its corner.','<b>Only two axes:</b> the third is always perpendicular to the other two, so SOLIDWORKS sets it for you.','<b>On the exam:</b> compare X, Y and Z with the picture in the question. One reversed axis changes the sign of your answer.']},
+ cm1:{x:'csysm',cmd:'mass',cmdT:'Mass Properties',name:'Center of mass from a corner',when:'The question gives its own coordinate system.',set:'Coordinate System1',end:'The center of mass is X 19.29, Y 20.00, Z 12.61',stores:'What changed in the report',fin:{},
+  facts:['<b>From the default origin:</b> X 19.29, Y -17.39, Z 0.00 mm. <b>From Coordinate System1:</b> X 19.29, Y 20.00, Z 12.61 mm. It is the same point, measured from a different origin.','<b>What stays:</b> the mass, 61.93 g, the volume and the surface area.','<b>A quick check:</b> the bracket is 40 mm wide and symmetric, so Y must be half of that, 20 mm.','<b>In an assembly</b> the steps are the same. Add the coordinate system to the assembly, not to a part.']},
+ mo1:{x:'csysg',cmd:'mass',cmdT:'Override Mass Properties',name:'Override the mass',when:'A purchased part is a simple solid in your model, but its real mass is known.',set:'205 g',end:'The gearmotor reports 205 grams',stores:'What the override stores',fin:{},
+  facts:['<b>The part:</b> a purchased 37 mm gearmotor. The model shows its outside only. Gears, magnets and windings are not modeled, because you buy the motor and never make it.','<b>Why override:</b> as a plain solid it reports 50.76 g, about a quarter of the 205 g on the datasheet. An assembly would carry that error.','<b>What stays:</b> the volume and the surface area come from the geometry. The report marks the values you typed with (user-overridden).','<b>Nothing in the tree marks an override.</b> Later changes to the part or its material do not change the mass, so use it only for parts you buy.']}});
+ORDER.refgeo.push('co1');ORDER.mass.push('cm1','mo1');Object.assign(SLUG,{co1:'coordinate-system',cm1:'center-of-mass-corner',mo1:'mass-override'});
+Object.assign(FIX,{
+ cs_mid:['The box lists Point instead of Edge','You clicked the middle of the edge, so SOLIDWORKS took its midpoint. Click the point again to remove it, then click the edge away from its middle.'],
+ cs_rev:['An axis points the wrong way','Click the reverse button beside its box. The Z axis turns with it, so check all three arrows.'],
+ cs_not:['Coordinate System1 is not in the list','Mass Properties lists only the coordinate systems of the open document. One you made in a part does not appear in the assembly.'],
+ cs_sgn:['The numbers match, but a sign is wrong','An axis of your coordinate system points the other way. Edit it and reverse that axis.'],
+ cs_asm:['All three values are wrong','The report still uses -- default --. Read the third line of the report, which names the coordinate system.'],
+ mo_mass:['The assembly still has the old mass','Rebuild the assembly, then check the override in the part file. The report must read (user-overridden).'],
+ mo_off:['I need the calculated mass again','Open Override Mass Properties and clear the check boxes. The values from the geometry come back.'],
+ mo_cen:['The center of mass moved the wrong way','The boxes use the origin of the part. Behind the mounting face, X is negative.']});
+Object.assign(FIXES,{co1:['cs_mid','cs_rev'],cm1:['cs_asm','cs_sgn','cs_not'],mo1:['mo_mass','mo_cen','mo_off']});
+{
+const HWZ='features__hole_wizard',CSI='reference_geometry__coordinate_system',C1='Coordinate System1',O=[0,-30,20],AX=[[1,0,0],[0,0,-1],[0,1,0]],WX=[[1,0,0],[0,1,0],[0,0,1]],
+ /* 6061 angle 60 x 50 x 6, 40 wide. Origin on the axis of the Ø18.5 sensor hole, at the outer face of the wall. Two Ø6.6 holes for M6 */
+ BRK=()=>SOL.prism([[0,-30],[60,-30],[60,-24],[6,-24],[6,20],[0,20]],-20,20,{name:'K'}).cut(SOL.prism(disc(9.25,0,0),-1,7,{name:'D',ax:'x'})).cut(SOL.prism(disc(3.3,40,10),-31,-23,{name:'E',ax:'y'})).cut(SOL.prism(disc(3.3,40,-10),-31,-23,{name:'F',ax:'y'})),
+ EX=[[0,-30,20],[60,-30,20]],EY=[[60,-30,20],[60,-30,-20]],
+ /* gearbox Ø37 x 22, motor Ø33 x 31, shaft Ø6 x 21. The mounting face is on the Right Plane, the shaft on the X axis */
+ GM=()=>SOL.prism(disc(18.5,0,0),-22,0,{name:'K',ax:'x'}).join(SOL.prism(disc(16.5,0,0),-53,-21.9,{name:'M',ax:'x'})).join(SOL.prism(disc(3,0,0),-.1,21,{name:'S',ax:'x'})),
+ ALU=n=>hex(gray(n)),FB=[[EXB,'Boss-Extrude1'],[HWZ,'Ø18.5 (18.5) Diameter Hole1'],[HWZ,'M6 Clearance Hole1']],
+ MB={dens:.0027,mass:61.92893,vol:22936.6415,area:9971.08,c:[19.2888,-17.3886,0],ax:[[.84,-.55,0],[0,0,-1],[.55,.84,0]],p:[16012.08,35672.86,37217.95]},MB1={...MB,cs:C1,c:[19.2888,20,12.6114],ax:[[.84,0,-.55],[0,1,0],[.55,0,.84]]},
+ MG={dens:.001,mass:50.7626,vol:50762.6395,area:8317.3666,c:[-24.59,0,0],ax:WX,p:[7659.8223,16448.0623,16448.0623]},MG1={...MG,ov:1,dens:205/50762.6395,mass:205,c:[-27,0,0],p:[30933.4499,66423.9057,66423.9057]},
+ PA=[[.84,-.55,0],[0,0,-1],[.55,.84,0]],LISTC=['-- default --',C1];
+X.csys={start:{ribbon:'features',view:'iso',mat:'6061 Alloy'},feats:()=>FB,nums:ang,spot:t=>({'g:v':O,'g:ex':[43,-30,20],'g:ey':[60,-30,-7]})[t],
+ model(s,n,glow){const P=pic0(n,5.400,[24,-6,0],[415,290]),on=s.panel==='csys';P.solid(once('csb',BRK),{color:ALU});
+  if(on&&s.cax)pickEdge(P,EX);if(on&&s.cay)pickEdge(P,EY);if(glow==='ex')glowEdge(P,EX);if(glow==='ey')glowEdge(P,EY);
+  if(on)csLive(P,s.cpos?O:[0,0,0],s.cay?AX:WX,!!s.cpos);if(glow==='v'){const q=P.p(O);P.out+=`<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="#FF8A1F" stroke="#E86100" stroke-width="2" filter="url(#gl)"/>`;}
+  if(s.done)csDone(P,O,AX,C1);return {svg:P.out,P};},
+ steps(){const [S,a]=step();
+  a('rb:refgeo',`${I('reference_geometry__plane')}The question measures from the bottom corner of this bracket. Click <b>Reference Geometry</b>.`,{fly:'refgeob'});
+  a('fly:csys',`${I(CSI)}Choose <b>Coordinate System</b>. Colored arrows show it at the origin of the part. Red is X, green is Y and blue is Z.`,{fly:null,panel:'csys',cact:'pos',status:'Select entities to define the coordinate system.',cam:1});
+  a('g:v','Select the <b>bottom corner</b>. The arrows move there, and the X axis box is ready for the next pick.',{cpos:'Vertex<1>',cxyz:[0,-30,20],cact:'x',cam:1},{glow:'v'});
+  a('g:ex','Select the <b>front bottom edge</b> for X. Click away from the middle of the edge, or you pick its midpoint.',{cax:'Edge<1>',cact:'y',cam:1},{glow:'ex'});
+  a('g:ey','Select the <b>right bottom edge</b> for Y. Z now points up.',{cay:'Edge<2>',cam:1},{glow:'ey'});
+  a('ok',`${T.ok}. ${C1} appears in the tree and on the corner.`,{panel:null,done:1,status:'',cam:1});return S;},
+ thumb(){const A=new Pic([45,35],1.550,[26,-5,0],[130,98]);A.solid(once('csb',BRK),{color:grayT});csDone(A,O,AX);return pic(A);}};
+const massOpen=(a,cap)=>{a('tab:evaluate',cap,{ribbon:'evaluate'});},MI=I('tools__mass_properties');
+X.csysm={start:{ribbon:'features',view:'iso',mat:'6061 Alloy'},feats:()=>[...FB,[CSI,C1]],nums:ang,spot:()=>[0,0,0],
+ model(s,n){const P=pic0(n,5.200,[24,-6,0],[215,290]);P.solid(once('csb',BRK),{color:ALU});csDone(P,O,AX,C1);if(s.over==='mass')comMark(P,[19.2888,-17.3886,0],PA);return {svg:P.out,P};},
+ steps(){const [S,a]=step();massOpen(a,'The bracket has its material and Coordinate System1. Open the <b>Evaluate</b> tab.');
+  a('rb:mass',`${MI}Click <b>Mass Properties</b>. The pink arrows mark the center of mass.`,{over:'mass',mp:MB});
+  a('mp:rel','Y is negative and Z is 0, because the report uses the origin of the part. Open the list <b>Report coordinate values relative to</b>.',{mlist:LISTC},{near:1});
+  a('li:'+C1,`Choose <b>${C1}</b>. The report updates at once.`,{mlist:null,mp:MB1,triad:AX},{near:1});
+  a('mp:com','Read the <b>center of mass</b>: X 19.29, Y 20.00, Z 12.61 millimeters. Click Next when you have found it.',{mpr:1},{near:1});
+  a('mp:close','Close the dialog. Write down all three values with their signs.',{over:null,triad:null,cam:1},{near:1});return S;},
+ thumb(){const A=new Pic([45,35],1.550,[26,-5,0],[130,98]);A.solid(once('csb',BRK),{color:grayT});csDone(A,O,AX);comMark(A,[19.2888,-17.3886,0],PA);return pic(A);}};
+const OV0={mv:'50.76grams',x:'-24.59mm',y:'0.00mm',z:'0.00mm'},OV1={...OV0,m:1},OV2={...OV1,mv:'205.00grams'},OV3={...OV2,c:1},OV4={...OV3,x:'-27.00mm'};
+X.csysg={start:{ribbon:'features',view:'iso'},feats:()=>[[EXB,'Boss-Extrude1'],[EXB,'Boss-Extrude2'],[EXB,'Boss-Extrude3']],nums:ang,spot:()=>[0,0,0],
+ model(s,n){const P=pic0(n,5,[-16,0,0],[210,290]);P.solid(once('csg',GM),{color:ALU});if(s.over)comMark(P,s.mp&&s.mp.ov?[-27,0,0]:[-24.59,0,0],WX);return {svg:P.out,P};},
+ steps(){const [S,a]=step();massOpen(a,'This gearmotor is a purchased part, modeled as a simple solid. Its datasheet gives 205 g. Open the <b>Evaluate</b> tab.');
+  a('rb:mass',`${MI}Click <b>Mass Properties</b>. The solid reports 50.76 grams, about a quarter of the real mass.`,{over:'mass',mp:MG});
+  a('mp:ovr','Click <b>Override Mass Properties</b>.',{over:'override',ovr:OV0},{near:1});
+  a('ov:m','Check <b>Override mass</b>.',{ovr:OV1},{near:1});a('ov:mv','Type the mass, <b>205</b>, and press Tab.',{ovr:OV2},{type:1,near:1});
+  a('ov:c','Check <b>Override center of mass</b>. The boxes start with the calculated values.',{ovr:OV3},{near:1});a('ov:x','The balance point is 27 mm behind the mounting face, on the shaft axis. Type <b>-27</b> for X and press Tab.',{ovr:OV4},{type:1,near:1});
+  a('ov:ok','Click <b>OK</b>.',{over:'mass',mp:MG1},{near:1});a('mp:mass','Read the <b>mass</b>, 205.00 grams. The words (user-overridden) mark the values you typed. Click Next when you have found them.',{mpr:1},{near:1});
+  a('mp:close','Close the dialog. Every assembly with this motor now uses 205 g.',{over:null,cam:1},{near:1});return S;},
+ thumb(){const A=new Pic([45,35],2,[-16,0,0],[130,98]);A.solid(once('csg',GM),{color:grayT});return pic(A);}};
 }
 /* Revolved Boss/Base and Revolved Cut. Each path builds one real part (Marty, Dec 27, 2026: "Revolve solid can be a pulley") */
 Object.assign(PATHS,{
@@ -2957,13 +3063,13 @@ X.sweept={
 /* The two lists that place a path on the start page. This file loads last, after every command is registered. */
 /* CSWA shows the basic form of each exam topic. CSWP shows every path and marks the ones CSWA leaves out.
    Sorted like the skills in skills/skills.json. A new path is CSWA unless it is listed here. */
-const PRO=new Set(['f4','w4','p4','p5','l3','l4','l5','l6','l7','l8','b1','b2','b3']);
+const PRO=new Set(['f4','w4','p4','p5','l3','l4','l5','l6','l7','l8','b1','b2','b3','co1','cm1','mo1']);
 /* The tiles of the start page, by group: command, the path it draws, shape, examples, examples at CSWP */
 const GROUPS=[['Add a solid',[['add','blind','Constant profile','Brackets, plates, clevises and heat sinks'],['revolve','rfull','Profile turned about an axis','Pulleys, bearings, guards and shafts'],['sweep','p2','Profile along a path','Handles, tubes and hooks','Handles, tubes, bottles and screw threads'],['loft','l3','Profile that changes shape','Pedestals, ducts and transitions','Ducts, crane hooks, crank arms and propellers']]],
  ['Cut material',[['cut','cthru','Constant profile','Keyways, slots and square ends'],['crevolve','gfull','Profile turned about an axis','O-ring grooves, stop slots and undercuts'],['hole','w1','Hole for a screw','Counterbored and tapped holes','Counterbores, tapped holes and bearing seats']]],
  ['Change edges and walls',[['fillet','f1','Round an edge','Grips, inside corners and smooth edges'],['chamfer','h1','Bevel an edge','Weld preparation, lead-ins and sharp edges'],['shell','s1','Hollow a solid','Enclosures, ducts and housings']]],
  ['Repeat a feature',[['linear','lin2','Rows and grids','Slots, ribs and tapped holes'],['circular','cir1','Copies around an axis','Bolt circles, spokes and vanes'],['mirror','mir1','Two matching sides','Mounting feet, arms and bosses']]],
- ['Set up and check a part',[['refgeo','rp2','New plane or axis','Angled ports, lofts and midplanes'],['mass','mass','Material and mass','Set the density, then read the mass']]],
+ ['Set up and check a part',[['refgeo','rp2','New plane or axis','Angled ports, lofts and midplanes','Angled ports, midplanes and coordinate systems'],['mass','mass','Material and mass','Set the density, then read the mass','Mass, center of mass and override']]],
  ['Work with two bodies',[['combine','b2','Join, cut or intersect bodies','Pipe tees, valve manifolds and pulls']]]];
 
 
@@ -2972,15 +3078,19 @@ let scr='home',op='add',pid=null,steps=[],PL=null;
 const main=$('#main'),BASEURL='https://me1670.martinjacobson.com/';
 $('#logo').src=ICON[EXB];
 const thumb=id=>ext(id).thumb(id);
-let LV='a';try{LV=localStorage.getItem('buddy-level')==='p'?'p':'a';}catch(e){/* some embeds block storage */}
+/* ?embed=1#loft-two-profiles shows one lesson without the title bar. ?embed=1#loft shows every option of one command, CSWP included, and the saved level stays.
+   There is no way up from the first screen, and nothing is added to the browser history of the page around it */
+const ARG=new URLSearchParams(location.search),EMB=ARG.has('embed'),ROOT=location.hash.slice(1),one=()=>EMB&&ROOT===SLUG[pid];
+document.documentElement.classList.toggle('embed',EMB);
+let LV=EMB?'p':'a';if(!EMB)try{LV=localStorage.getItem('buddy-level')==='p'?'p':'a';}catch(e){/* some embeds block storage */}
 const vis=o=>ORDER[o].filter(k=>LV==='p'||!PRO.has(k)),pro=o=>ORDER[o].every(k=>PRO.has(k)),tagP=y=>LV==='p'&&y?'<em class="lvt">CSWP</em>':'';
-function setLv(v,keep){LV=v;if(keep)try{localStorage.setItem('buddy-level',v);}catch(e){/* as above */}document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===v));}
+function setLv(v,keep){LV=v;if(keep&&!EMB)try{localStorage.setItem('buddy-level',v);}catch(e){/* as above */}document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===v));}
 /* the line under a CSWA screen that names what CSWP adds */
 const moreLv=t=>LV==='a'&&t?`<div class="morelv"><p>${t}</p><button class="btn" data-up>Show CSWP</button></div>`:'';
 /* a screen that CSWA does not have goes back to the start page */
 function level(v){setLv(v,1);scr==='home'||v==='a'&&pro(op)?nav('home'):route(location.hash.slice(1));}
 document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>level(b.dataset.lv));
-function head(t,sub,back){$('#lv').hidden=scr==='walk';$('#ttl').innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'');$('#bk').hidden=!back;$('#logo').hidden=!!back;}
+function head(t,sub,back){$('#bk').setAttribute('aria-label',EMB?'All options':'Back');if(EMB){document.title=t+', SOLIDWORKS Modeling Buddy';document.documentElement.classList.toggle('up',scr==='walk'&&!one());main.setAttribute('aria-label',t);}$('#lv').hidden=scr==='walk';$('#ttl').innerHTML=esc(t)+(sub?`<small>${esc(sub)}</small>`:'');$('#bk').hidden=!back;$('#logo').hidden=!!back;}
 function home(){head('Modeling Buddy','SOLIDWORKS steps by shape');
   main.innerHTML=`<div class="pad"><h2>What shape are you modeling?</h2><p class="lead">Find one feature of your part, then follow the clicks beside SOLIDWORKS.</p>${GROUPS.map(([g,L])=>[g,L.filter(([o])=>vis(o).length)]).filter(([,L])=>L.length).map(([g,L])=>`<h3>${g}</h3><div class="tiles">${L.map(([o,p,t,d,dp])=>`<button class="tile" data-op="${o}">${thumb(p)}${tagP(pro(o))}<b>${t}</b><span>${LV==='p'&&dp||d}</span><span class="cmd">${I(CMDS[o].ic)}${CMDS[o].t}</span></button>`).join('')}</div>`).join('')}${moreLv('CSWP adds Combine and the advanced options of Fillet, Hole Wizard, Sweep and Loft.')}
   <h3>See how the features work</h3><p class="more"><a target="_blank" rel="noopener" href="${BASEURL}basic-features/">Seven Basic Features</a> <a target="_blank" rel="noopener" href="${BASEURL}booleans/">Boolean operations</a></p>
@@ -2995,13 +3105,13 @@ function options(){const C=CMDS[op],pair=op==='add'||op==='cut'?['add','cut']:['
   main.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>nav(HASH[b.dataset.op]));main.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>nav(slug(b.dataset.p)));}
 const slug=k=>SLUG[k],and=L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0];
 function walk(){const P=PATHS[pid],C=CMDS[P.cmd||P.op];steps=stepsOf(pid);head(P.name,(P.cmdT||C.t)+', '+P.set,1);
-  PL=player(main,{steps,state:k=>stateAt(pid,steps,k),nums,draw:model,orbit:[395,300],spot:(t,s,n)=>model(s,n).P.p(ext(pid).spot(t,s)),phase:p=>p==='s'?P.sk||C.sk||'Sketch':P.ph||C.ph,skip:steps[0].ph==='s'?{label:P.skip||C.skip||'Skip the sketch',to:steps.findIndex(s=>s.ph==='x')}:null,onBack:up,onFinish:finish});}
+  PL=player(main,{steps,state:k=>stateAt(pid,steps,k),nums,draw:model,orbit:[395,300],spot:(t,s,n)=>model(s,n).P.p(ext(pid).spot(t,s)),phase:p=>p==='s'?P.sk||C.sk||'Sketch':P.ph||C.ph,skip:steps[0].ph==='s'?{label:P.skip||C.skip||'Skip the sketch',to:steps.findIndex(s=>s.ph==='x')}:null,onBack:up,onFinish:finish,onStep:(k,d)=>{if(one())$('#pv').disabled=!k&&!d;}});}
 function finish(){const P=PATHS[pid],s=stateAt(pid,steps,steps.length),f=featOf(pid),m=gfx(s,nums(s),model(s,nums(s))).replace('viewBox="0 0 943 564"','viewBox="95 70 620 460" role="img" aria-label="The finished feature"').replace(/<text x="8"[^]*?<\/text>/,'');
-  main.innerHTML=`<div class="fin"><h2>${P.end||(P.last?'The part is finished':f+' is in the tree')}</h2><p class="lead">Setting used: ${P.set}</p><div class="win-end">${m}</div><h3>${P.stores||'What the feature stores'}</h3><ul class="facts">${P.facts.map(x=>`<li>${x}</li>`).join('')}</ul><h3>If yours fails, check this</h3><div class="fixes">${FIXES[pid].map(k=>`<details><summary>${FIX[k][0]}</summary><p>${FIX[k][1]}</p></details>`).join('')}</div><div class="nav"><button class="btn" id="ag">Repeat the steps</button><button class="btn pri" id="ot">${vis(op).length>1?'Choose another option':'Choose another shape'}</button></div></div>`;
-  $('#ag').onclick=walk;$('#ot').onclick=up;main.scrollTop=0;main.focus({preventScroll:true});}
+  main.innerHTML=`<div class="fin"><h2>${P.end||(P.last?'The part is finished':f+' is in the tree')}</h2><p class="lead">Setting used: ${P.set}</p><div class="win-end">${m}</div><h3>${P.stores||'What the feature stores'}</h3><ul class="facts">${P.facts.map(x=>`<li>${x}</li>`).join('')}</ul><h3>If yours fails, check this</h3><div class="fixes">${FIXES[pid].map(k=>`<details><summary>${FIX[k][0]}</summary><p>${FIX[k][1]}</p></details>`).join('')}</div><div class="nav"><button class="btn" id="ag">Repeat the steps</button><button class="btn pri" id="ot">${one()?'Open the Modeling Buddy':vis(op).length>1?'Choose another option':'Choose another shape'}</button></div></div>`;
+  $('#ag').onclick=walk;$('#ot').onclick=()=>one()?window.open(BASEURL+'modeling-buddy/#'+HASH[op],'_blank','noopener'):up();main.scrollTop=0;main.focus({preventScroll:true});}
 /* one level up from a walkthrough */
-const up=()=>nav(vis(op).length>1?HASH[op]:'home');
-function nav(h){try{history.pushState(null,'','#'+h);}catch(e){/* some embeds block history */}route(h);}
+const up=()=>one()?0:nav(EMB?ROOT:vis(op).length>1?HASH[op]:'home');
+function nav(h){try{history[EMB?'replaceState':'pushState'](null,'','#'+h);}catch(e){/* some embeds block history */}route(h);}
 function route(h){if(PL)PL.stop();PL=null;const k=pathOf(h),sk=/^skills(?:\/(cswa|cswp))?/.exec(h);main.scrollTop=0;
   /* #skills was a page here on Dec 30, 2026. It is now the skills matrix.
      #cswa and #cswp open the start page at that level. A direct link to a CSWP path or command shows CSWP, and the student's own choice stays saved */
