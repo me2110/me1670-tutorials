@@ -204,9 +204,20 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a
 const hex=(a)=>'#'+a.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
 /* gray by horizontal position on the captured cylinder, isometric view, left edge to right edge */
 const AZ=[142,143,146,146,144,142,138,134,135,137,140,145,152,160,167,174,178];
-function gray(n){const l=Math.hypot(...n)||1,x=n[0]/l,y=n[1]/l,z=n[2]/l,t=clamp(((x-z)*.7071+1)/2,0,1)*16,i=Math.min(15,Math.floor(t));let v=lerp(AZ[i],AZ[i+1],t-i);
-  v=y>0?lerp(v,194,y*y)+28*y*(1-y*y):lerp(v,96,y*y);return [v,v+1,v+3];}
-function tint(n,k){const g=gray(n)[0],q=clamp((g-140)/54,0,1);
+/* Colors of the model (Marty, Dec 31, 2026). SW.paint('sage') colors every plain face that is drawn after it, SW.paint() goes back to the SOLIDWORKS gray. The names are lighter versions of
+   the muted palette of the Individual Project, so the edges stay readable on every face, and no color comes close to the blue of a selection, the orange of the
+   highlight or the yellow of a preview. Steel blue is left out, because it looks like a selected face. Single parts: clay, sage, plum, sand,
+   brick, white, charcoal. Assemblies and their parts: blue, red, yellow, silver, dark, cream, lilac, steel, from the old Crankadillio and coilover pictures (Marty: the muted ones are too muted there) */
+const PAINT={clay:'#C9967F',sage:'#8FB3A0',plum:'#AE9FC0',sand:'#C8AC78',brick:'#C98F88',white:'#E8EAEC',charcoal:'#949BA3',
+  blue:'#3D7FD0',red:'#E0524A',yellow:'#E8BC45',silver:'#D0D5DC',dark:'#7A828E',cream:'#EDE6D6',lilac:'#B9C1DA',steel:'#B8B0A4'};
+let skin=null;const paint=c=>{skin=c?[1,3,5].map(i=>parseInt((PAINT[c]||c).slice(i,i+2),16)):null;},skinOf=()=>skin;
+/* how much of a color a face of brightness v shows. The undersides stay lighter than on a gray part, so their edges can be read */
+const dye=v=>{const k=v/178;return k<.79?.79-(.79-k)*.5:k;};
+function gray(n){const v=level(n);return skin?skin.map(c=>c*dye(v)):[v,v+1,v+3];}
+/* the brightness of a face, 96 to 201, without the color */
+function level(n){const l=Math.hypot(...n)||1,x=n[0]/l,y=n[1]/l,z=n[2]/l,t=clamp(((x-z)*.7071+1)/2,0,1)*16,i=Math.min(15,Math.floor(t));let v=lerp(AZ[i],AZ[i+1],t-i);
+  v=y>0?lerp(v,194,y*y)+28*y*(1-y*y):lerp(v,96,y*y);return v;}
+function tint(n,k){const g=level(n),q=clamp((g-140)/54,0,1);
   if(k==='pv')return [lerp(208,227,q),lerp(210,229,q),lerp(166,179,q)];
   if(k==='pink')return [254,lerp(170,184,q),253];return gray(n);}
 function rect(w,h){return [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];}
@@ -851,7 +862,7 @@ const HB=g=>`<g transform="scale(.8333)"><path d="M2 4h20v18H2z" fill="#D9D9D9"/
 const HT=[`<path d="M7 5q5-3 10 0v4h-3v10q-2 1.500-4 0V9H7z" ${hb}/>`,`<path d="M6.500 5q5.500-2 11 0L14 9v10q-2 1.500-4 0V9z" ${hb}/>`,`<path d="M10 5h4v14l-2 2-2-2z" ${hb}/>`,`<path d="M9 4v15M15 4v15" stroke="#333" stroke-dasharray="2 1"/><path d="M10 5h4v14l-2 2-2-2z" ${hb}/>`,`<path d="M7 4h10v5l-2 2-.500 8h-5L9 11 7 9z" ${hb}/>`,`<path d="M12 6q4-2 8 0v3h-2v11q-2 1-4 0V9h-2z" ${hb}/><path d="M5 5v14M3 7l2-3 2 3M3 17l2 3 2-3" stroke="#222" fill="none"/>`,`<path d="M4 5q8-3 16 0v4h-3v12H7V9H4z" ${hb}/>`,`<path d="M5 4h14l-2 4v13H7V8z" ${hb}/>`,`<path d="M7 4h10v17H7z" ${hb}/>`].map(HB);
 const HSTD=['ANSI Inch','ANSI Metric','AS','BSI','DIN','GB','IS','ISO','JIS','KS','DME','HASCO Metric'],HCB=['Hex Bolt - ANSI B18.2.3.5M','Hex Cap Screw - ANSI B18.2.3.1M','Hex Screw - ANSI B18.6.7M','Pan Cross Head - ANSI B18.6.7M','Pan Slotted Head - ANSI B18.6.7M','Socket Button Head Cap Screw - ANSI B18.3.4M','Socket Head Cap Screw - ANSI B18.3.1M','Socket Head Shoulder Screw - ANSI B18.3.3M'],HTAP=['Bottoming Tapped Hole','Straight Pipe Tapped hole','Tapped hole'];
 /* s.plain 1: the Hole type, a plain drilled hole. Its lists come from the SOLIDWORKS documentation and use, not from a capture yet */
-const HPL=['Dowel Holes','Drill sizes','Screw Clearances','Tap Drills'],HDR=['Ø12.0','Ø12.5','Ø13.0','Ø13.5','Ø14.0','Ø14.5','Ø15.0','Ø15.5','Ø16.0'];
+const HPL=['Dowel Holes','Drill sizes','Screw Clearances','Tap Drills'],HDR=['Ø12.0','Ø12.5','Ø13.0','Ø13.5','Ø14.0','Ø14.5','Ø15.0','Ø15.5','Ø16.0'],HDR4=['Ø3.6','Ø3.7','Ø3.8','Ø3.9','Ø4.0','Ø4.1','Ø4.2','Ø4.3','Ø4.4'];
 const HSZ=['M5','M6','M8','M10','M12','M16','M20','M24','M30','M36','M42'],HTZ=['M8x1.0','M8x1.25','M10x1.0','M10x1.25','M10x1.5','M12x1.25','M12x1.5','M12x1.75','M14x1.5','M14x2.0','M16x1.5'],HTZ3=['M3x0.5','M3.5x0.6','M4x0.7','M5x0.8','M6x1.0','M8x1.0','M8x1.25','M10x1.0','M10x1.25','M10x1.5','M12x1.25'],LHOLE=['Blind','Through All','Up To Next','Up To Vertex','Up To Surface','Offset From Surface'];
 /* s: htab 'type' | 'pos', tap, hstd, htype, hsize, hend, hdep, hthr, list 'hstd' | 'htype' | 'hsize' | 'hend', hface (face already picked). cus [through hole, counterbore, depth] shows custom sizing, with cus0 the values that are not changed.
    ncsk 0 or [diameter, angle]: the rows of Options for a through tapped hole, near side countersink off or on. Targets ncsk, nc:0, nc:1 (yk_scr_212021).
@@ -866,7 +877,7 @@ function holePanel(s,hi){const w=155,pos=s.htab==='pos',tb=(x,x1,t,on,g,id)=>q(x
   h+=Q.h(236,'Favorite',{open:1,w})+[40.500,59,77,95.500,113.500].map((x,i)=>Q.btn(x,255,(i?'<path d="m10 2 2.300 5 5.500.600-4.100 3.700 1.200 5.400L10 14l-4.900 2.700 1.200-5.400L2.200 7.600 7.700 7z" fill="#3B93BE"/>'+['','<path d="M12 14h7M15.500 10.500v7" stroke="#3FA313" stroke-width="2.400"/>','<path d="m12 11 6 6M18 11l-6 6" stroke="#E1290F" stroke-width="2.200"/>','<path d="M11 10h8v8h-8z" fill="#E8E8E8" stroke="#333"/>','<path d="M15 9v8m-3-3 3 3.500 3-3.500" stroke="#E8E8E8" stroke-width="1.800"/>'][i]:'<path d="M3 5a3 3 0 1 1 5 3l4-4M9 13l3-3a3 3 0 1 1 4 4" stroke="#7FB8D2" stroke-width="2"/>'),0,'',18)).join('')+Q.cmb(30.500,149,276.500,'No Favorite Selected');
   h+=Q.h(303,'Hole Type',{open:1,w})+HT.map((g,i)=>Q.btn([25,66,107][i%3],[331.500,374,416.500][Math.floor(i/3)],g,i===(s.plain?2:s.tap?3:0),i===3?'hb:tap':i===2?'hb:hole':i===0?'hb:cbore':'',35)).join('');
   h+=Q.lab(7,445,'Standard:')+Q.cmb(6.500,147,459.500,s.hstd,'hstd',{open:s.list==='hstd'})+Q.lab(7,478.500,'Type:')+Q.cmb(6.500,147,493.500,s.htype,'htype',{open:s.list==='htype'})+Q.h(520,'Hole Specifications',{open:1,w})+Q.lab(7,535.500,'Size:')+Q.cmb(6.500,147.500,554.500,s.hsize,'hsize',{open:s.list==='hsize'});
-  if(s.list==='hstd')L=Q.list(6.500,147,466.500,HSTD,s.hstd,{sb:1});if(s.list==='htype')L=Q.list(6.500,147,501.500,s.plain?HPL:s.tap?HTAP:HCB,s.htype);if(s.list==='hsize')L=Q.list(6.500,147.500,563,s.plain?HDR:s.tap?(/^M[3-6]x/.test(s.hsize)?HTZ3:HTZ):HSZ,s.hsize,{h:16.100,sb:1});
+  if(s.list==='hstd')L=Q.list(6.500,147,466.500,HSTD,s.hstd,{sb:1});if(s.list==='htype')L=Q.list(6.500,147,501.500,s.plain?HPL:s.tap?HTAP:HCB,s.htype);if(s.list==='hsize')L=Q.list(6.500,147.500,563,s.plain?(HDR4.includes(s.hsize)?HDR4:HDR):s.tap?(/^M[3-6]x/.test(s.hsize)?HTZ3:HTZ):HSZ,s.hsize,{h:16.100,sb:1});
   if(s.plain){h+=Q.chk(12,574,0,'Show custom si<u>z</u>ing')+Q.h(600,'End Condition',{open:1,w})+Q.btn(16,619.500,GL.rev,0,'',17)+Q.cmb(29.500,147,619.500,s.hend,'hend',{open:s.list==='hend'})+Q.h(646,'Options',{open:1,w})+Q.chk(12,661,0,'Near <u>s</u>ide countersink')+Q.chk(12,679,0,'<u>F</u>ar side countersink')+Q.h(704,'Tolerance/Precision',{w});if(s.list==='hend')L=Q.list(29.500,147,627,LHOLE,s.hend);return out();}
   if(!s.tap){const u=s.cus?91.500:0;if(u)h+=[['M2 5h5v13H2zM13 5h5v13h-5z','M7 2.500h6'],['M2 9h5v9H2zM13 9h5v9h-5z','M2 3.500h16'],['M2 9h5v9H2zM13 9h5v9h-5z','M4 1.500v7']].map(([a,b],i)=>Q.gl(`<path d="${a}" fill="#8A8A8A" stroke="#222"/><path d="${b}" stroke="#EDEDED" stroke-width="1.500"/>`,16,629+22*i)+Q.num(30.500,147.500,628.500+22*i,s.cus[i].toFixed(3)+'mm','hc:'+i,{hi:hi==='hc:'+i,bg:s.cus0&&s.cus0[i]!==s.cus[i]?'#FFFF80':''})).join('')+`<div style="left:${30.500*K}px;top:${690*K}px;width:${95*K}px;height:21px;background:#FDFDFD;border-radius:3px;color:#111;text-align:center;line-height:20px">Restore Default Values</div>`;
     h+=Q.lab(7,574,'Fit:')+Q.cmb(6.500,147.500,589,'Normal')+Q.chk(12,608.500,!!s.cus,'Show custom si<u>z</u>ing',{t:'hcus'})+Q.h(634+u,'End Condition',{open:1,w})+Q.btn(16,653.500+u,GL.rev,0,'',17)+Q.cmb(29.500,147,653.500+u,s.hend,'hend',{open:s.list==='hend'});if(u){if(s.list==='hend')L=Q.list(29.500,147,661+u,LHOLE,s.hend);return out();}
@@ -1746,12 +1757,12 @@ function player(host,cfg){
   $('#zoomb').onclick=()=>{whole=!whole;place();};
   if(cfg.orbit)look=orbit();
   const ro=new ResizeObserver(()=>{if(!dead0&&$('#stage')&&!busy)place();});if(live)live.stop();
-  live={go,act,back,next,open,cards,card:()=>c,resting:()=>rested,paint,setCam,rectOf,at:now,busy:()=>busy,steps,look:()=>uv,stop(){dead0=true;tok++;busy=false;ro.disconnect();if(look)look.stop();}};
+  live={go,act,back,next,open,cards,card:()=>c,resting:()=>rested,paint,setCam,rectOf,at:now,busy:()=>busy,steps,look:()=>uv,nums:k=>cfg.nums(cfg.state(k)),stop(){dead0=true;tok++;busy=false;ro.disconnect();if(look)look.stop();}};
   window.__sw=live; /* the hook scripts/check.cjs drives */
   cfg.play?open(cfg.start||0):go(0);ro.observe($('#stage'));document.fonts&&document.fonts.ready.then(()=>{if(!dead0&&$('#walk')&&!busy)place();});
   return live;}
 
-return {csLive,csDone,comMark,NOTES,planBox,rels,crossOf,through,hermite,outline,RIBBONS,TABSETS,TREES,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf,K,Q,ESC,unit,barX,stack,callout,MBAR,ICON,EXB,EXC,N,$,RM,lerp,clamp,ease,D2R,VIEW,basis,dot,sub,cross,hex,gray,tint,rect,circ,inset,Pic,Dim,Solid:typeof Solid==='undefined'?null:Solid,GL,gl,im,PY,HD,CMB,NUM,CHK,IBX,LIST,pmHead,PANELS,OVERS,ribbon,tabs,fly,tree,chrome,gfx,gfxTop,triad,DEFS,camera,frame,player};
+return {csLive,csDone,comMark,NOTES,planBox,rels,crossOf,through,hermite,outline,RIBBONS,TABSETS,TREES,GLOW,glowEdge,glowFace,pickEdge,pickFace,origin,sketch,planeOf,K,Q,ESC,unit,barX,stack,callout,MBAR,ICON,EXB,EXC,N,$,RM,lerp,clamp,ease,D2R,VIEW,basis,dot,sub,cross,hex,gray,level,PAINT,paint,skinOf,dye,tint,rect,circ,inset,Pic,Dim,Solid:typeof Solid==='undefined'?null:Solid,GL,gl,im,PY,HD,CMB,NUM,CHK,IBX,LIST,pmHead,PANELS,OVERS,ribbon,tabs,fly,tree,chrome,gfx,gfxTop,triad,DEFS,camera,frame,player};
 })();
 
 {
