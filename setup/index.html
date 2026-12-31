@@ -1620,7 +1620,8 @@ function player(host,cfg){
   const view=n=>cfg.orbit?{vz:1,vx:0,vy:0,...n,...uv}:n,fr=s=>{if(!uv)return s;const n=cfg.nums(s);return {...s,free:Math.abs(uv.y-n.y)>.01||Math.abs(uv.p-n.p)>.01};};
   /* after the last step the window stays, with the finished state and a pop-up over it (cfg.done) */
   const now=()=>done||rested?i+1:i;
-  function endCam(){const p=$('#pop'),a=cfg.done.at,f=resCam(),c=a&&!f.fit?camTo(.95,...a):f;return small()&&!whole&&!p.hidden?{...c,y:c.y-p.offsetHeight/2}:c;}
+  /* done.at [x,y] is the point a phone or tablet shows at the end. done.top keeps the top of the window in view, for a page about the ribbon or toolbars */
+  function endCam(){const p=$('#pop'),a=cfg.done.at,f=resCam(),c=a&&!f.fit?camTo(.95,...a):f;return small()&&!whole&&!p.hidden&&!cfg.done.top?{...c,y:c.y-p.offsetHeight/2}:c;}
   function placePop(){const p=$('#pop'),st=$('#stage');if(!p||p.hidden)return;const s=small()||!cam;p.style.cssText=s?'left:8px;right:8px;bottom:8px;max-height:66%':`${cfg.done.left?`left:${cam.x+8*cam.z}px`:`right:${st.clientWidth-cam.x-1160*cam.z}px`};bottom:${st.clientHeight-cam.y-664*cam.z}px;width:280px;max-height:${520*cam.z}px`;}
   function finished(){const p=$('#pop');$('#tgt').hidden=true;$('#cur').style.opacity=0;card();p.hidden=popOff;if(!popOff){p.innerHTML=`<button id="popx" aria-label="Close this note"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button>${cfg.done.html}`;p.scrollTop=0;$('#popx').onclick=()=>{popOff=true;p.hidden=true;setCam(endCam());$('#nx').focus({preventScroll:true});};p.querySelectorAll('details').forEach(d=>d.ontoggle=()=>setCam(endCam()));}setCam(endCam());}
   /* phones: a live view of the model stays beside the panel while the window is zoomed in */
@@ -1883,7 +1884,7 @@ T.simplified={name:'1. Full interface',lead:'SOLIDWORKS can open in the Simplifi
     a('rb:ellipse',`${I('sketch__ellipse')}Find <b>Ellipse</b>. This is the tab the tutorials use, with every sketch command in the same position.`,{},'v');
     return S;},
   done:'<h2>The full interface is on</h2><p>The first tab reads <b>Features</b>, and the Sketch tab has <b>Ellipse</b>.</p><p>If your screen does not match a tutorial, check the first tab again.</p>',
-  doneCap:'The full interface is on.',
+  doneAt:[250,90],doneCap:'The full interface is on.',
   rules:[{ok:1,t:'Read the first tab when you open SOLIDWORKS on a different computer. It must read <b>Features</b>.'},{ok:1,t:'Press <b>W</b> and type a name to find any command.'},{t:'Follow a tutorial in the Simplified Interface. Commands such as Ellipse are not on its first tab.'}],
   ideas:['The Simplified Interface also hides rows of the tree and changes the Heads-Up View toolbar.','The status bar at the bottom right shows <b>Simplified Interface</b> while it is on. Click that label for the same switch.']};
 /* 2. Mass Properties and Measure on the Heads-Up View toolbar */
@@ -1899,7 +1900,7 @@ T.headsup={name:'2. Heads-Up toolbar',lead:'You check mass and distances on ever
     a('cz:ok','Click <b>OK</b>. The dialog closes and the toolbar keeps both buttons.',{cz:null,cat:null,desc:''},'v');
     return S;},
   done:'<h2>Both commands are on the toolbar</h2><p>Click <b>Mass Properties</b> to read the mass, or <b>Measure</b> and two faces to read the distance between them.</p><p>To remove a button, open <b>Customize</b> again and drag the button off the toolbar into the graphics area.</p>',
-  doneCap:'Mass Properties and Measure stay on the Heads-Up View toolbar.',
+  doneAt:[800,130],doneCap:'Mass Properties and Measure stay on the Heads-Up View toolbar.',
   rules:[{ok:1,t:'Leave the Simplified Interface first. It has its own Heads-Up View toolbar, and the buttons you add here do not show on it.'},{ok:1,t:'Assign the material before you read a mass.'},{t:'Click <b>Reset to Defaults</b> to correct one button. It removes your other changes too.'}],
   ideas:['The buttons can be dragged only while the Commands tab is open.','The same dialog adds any other command you use on every part.']};
 /* 3. Toolbars in place of the CommandManager */
@@ -1919,7 +1920,7 @@ T.toolbars={name:'3. Toolbars',lead:'This one is optional. The CommandManager ta
     a('rm:Enable CommandManager','Click <b>Enable CommandManager</b>. You can change between the two layouts at any time.',{rmenu:null,doc:'',ribbon:'sketch',tbF:0,tbS:0},'b');
     return S;},
   done:'<h2>Choose the layout you prefer</h2><p>Both layouts hold the same commands. The tutorials in this course show the CommandManager.</p><p>If a button is not on a toolbar, press <b>W</b> and type its name.</p>',
-  doneCap:'The CommandManager is back. Use either layout.',
+  doneAt:[250,90],doneCap:'The CommandManager is back. Use either layout.',
   rules:[{ok:1,t:'Use the left toolbar to add or remove material, and the right toolbar to sketch.'},{ok:1,t:'Drag a toolbar by its dotted handle if it docks at another edge.'}],
   ideas:['A small arrow beside a button opens related commands. Chamfer is in the list beside Fillet.','A gray button is not available in the current state. The Features buttons are gray while a sketch is open.']};
 /* 4. Single-key shortcuts */
@@ -1946,7 +1947,7 @@ T.keys={name:'4. Shortcut keys',lead:'Assign one key to each command you use man
     a('cz:ok','Click <b>OK</b>. All four keys work from now on.',{cz:null,kon:null},'p');
     return S;},
   done:'<h2>Your keys</h2><table class="kt"><tr><th scope="row"><kbd>N</kbd></th><td>Normal To</td></tr><tr><th scope="row"><kbd>M</kbd></th><td>Measure</td></tr><tr><th scope="row"><kbd>C</kbd></th><td>Centerline</td></tr><tr><th scope="row"><kbd>P</kbd></th><td>Show or hide planes</td></tr><tr><th scope="row"><kbd>L</kbd></th><td>Line, already set</td></tr></table>',
-  doneCap:'N, M, C and P are assigned. L is Line without any setup.',
+  doneAt:[600,90],doneCap:'N, M, C and P are assigned. L is Line without any setup.',
   rules:[{ok:1,t:'To clear a key, click its cell and press <b>Backspace</b>.'},{ok:1,t:'Keep <b>D</b>. It moves the OK and Cancel buttons of the confirmation corner to the pointer.'},{t:'Reassign <b>E</b> or <b>X</b>. They turn on the edge and face selection filters.'}],
   ideas:['SOLIDWORKS names the command that has a key before it changes the assignment, so read the message before you click Yes.','Smart Dimension has no key here, because the mouse gesture on the next tab needs no keyboard.']};
 /* 5. The marking menu: right-button swipe up for Smart Dimension. The ring follows the Sketch guide of Customize > Mouse Gestures (capture B9). The live ring is not captured. */
@@ -1987,7 +1988,7 @@ function open(k){const F=T[k],steps=F.steps(),nx=TABS[TABS.indexOf(k)+1];cur=k;i
   $('#lead').innerHTML=F.lead;
   $('#rules').innerHTML=F.rules.map(r=>`<li class="${r.ok?'':'no'}">${r.ok?'':'<b class="nv">NEVER</b>'}<span>${r.t}</span></li>`).join('');$('#ideas').innerHTML=F.ideas.map(s=>`<li>${s}</li>`).join('');
   L=SW.player($('#host'),{steps,play:true,state:i=>stateAt(F,steps,i),nums:F.nums||(()=>({y:27.6,p:30.9})),draw:F.draw||(s=>({svg:s.hasBody&&s.doc!=='plain'?blockAt(s.view,s.view==='front'?6.6:5,470,300)+(s.view==='front'?redOrigin(470,300):''):'',P:{}})),spot:F.spot||(()=>[470,280]),phase:p=>F.phases[p],
-    done:{html:F.done,cap:F.doneCap,next:nx?'Next: '+T[nx].name:'Start over',go:()=>{open(nx||TABS[0]);$('#nx').focus({preventScroll:true});}}});
+    done:{html:F.done,at:F.doneAt,top:!!F.doneAt,/* what a phone or tablet shows at the end: the toolbar, not the empty graphics area */cap:F.doneCap,next:nx?'Next: '+T[nx].name:'Start over',go:()=>{open(nx||TABS[0]);$('#nx').focus({preventScroll:true});}}});
   try{history.replaceState(null,'','#'+k);}catch(e){}}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)open(b.dataset.k);};
 $('#tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;open(TABS[(TABS.indexOf(cur)+d+TABS.length)%TABS.length]);$('#tab-'+cur).focus();e.preventDefault();e.stopPropagation();};
