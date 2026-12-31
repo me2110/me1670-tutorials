@@ -638,17 +638,18 @@ async function readStep(bytes, size=1){   // size: how many times larger than th
   const o = await occt();
   const r = o.ReadStepFile(bytes, { linearUnit:'millimeter', linearDeflectionType:'absolute_value', linearDeflection:CFG.deflectionMm*size, angularDeflection:CFG.angularDeflection });
   if(!r || !r.success || !r.meshes.length) throw new Error('This file could not be read as a STEP solid.');
-  const pos=[], idx=[]; let off=0;
+  const pos=[], idx=[], solids=[]; let off=0;
   for(const m of r.meshes){
     const p=m.attributes.position.array, ix=m.index.array;
     for(let i=0;i<p.length;i++) pos.push(p[i]);
     for(let i=0;i<ix.length;i++) idx.push(ix[i]+off);
     off+=p.length/3;
+    if(r.meshes.length>1){ const s=new THREE.BufferGeometry(); s.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); s.setIndex(Array.from(ix)); solids.push(weld(s)); }
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
   g.setIndex(idx);
-  return weld(g);
+  const out=weld(g); out.userData={solids}; return out;   // an assembly keeps its solids apart for the difference volumes
 }
 function weld(g){ // merge coincident vertices so ray parity and subdivision see one surface
   const p=g.attributes.position.array, ix=g.index.array, map=new Map(), np=[], remap=new Uint32Array(p.length/3);
@@ -832,6 +833,8 @@ async function align(refG, stuG, refInfo, stuInfo, refB, stuB){
     // (a small notch on a round part, like the spring seat keyway, needs the fine step: the fit alone treats it as noise).
     if(!CFG.fullTurn) for(const ax of ra) for(let k=1;k<36;k++) rots.push(new THREE.Matrix4().makeRotationAxis(ax,k*Math.PI/18).multiply(base));
   }
+  // frame: when the first component is in place, compare in the coordinates of the file. Then the first component that is off is the one with the wrong mate.
+  if(CFG.frame){ const M=new THREE.Matrix4(), s=inlierScore(M,S,refB,Rp,stuB,CFG.geomTolMm); if(s<-2*(CFG.frame.minShare||0.04)) return [{M,s}]; }
   const cands=[];
   for(const R of rots){ const M=toRef.clone().multiply(R).multiply(fromStu); cands.push({M, s:scoreM(M,S,refB,Rp,stuB)}); }
   cands.sort((a,b)=>a.s-b.s);
@@ -1051,36 +1054,51 @@ async function showCandidate(k){
     ? `Alignment ${k+1} of ${current.cands.length}. Drag to orbit, scroll to zoom, hover a surface to read its deviation.`
     : 'Drag to orbit, scroll to zoom, hover a surface to read its deviation.';
 }
-function li(color,text){ return `<li style="--c:${color}">${text}</li>`; }
+const NOUN=t=>CFG.noun?t.replace(/\bpart\b/g,CFG.noun):t;   // "assembly" in place of "part" in every message
+if(CFG.noun){ const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT); while(w.nextNode()) w.currentNode.nodeValue=NOUN(w.currentNode.nodeValue); }
+function li(color,text){ return `<li style="--c:${color}">${NOUN(text)}</li>`; }
+// frame: how far the farthest point of the reference moves in the alignment. Zero when the origin and the axes of the assembly are those of the reference
+function frameOff(M){ const b=new THREE.Box3().setFromBufferAttribute(REF.g.attributes.position), v=new THREE.Vector3(); let d=0;
+  for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z); d=Math.max(d,v.distanceTo(v.clone().applyMatrix4(M))); } return d; }
 function renderResults(pct,cov,mxE,mxM){
   $('resEmpty').hidden=true; $('resBody').hidden=false;
   const low=Math.min(pct, cov>=99?100:cov), p=Math.floor(low*10)/10, col=SCORE(low);   // an unshelled part matches on every outside face, so missing reference surface counts too
   $('sBig').innerHTML=(p>=99.95?'100':p.toFixed(1))+'<small>%</small>'; $('sBig').style.color=col;
   $('sMeter').style.width=low+'%'; $('sMeter').style.background=col;
   const m=[];
-  const ok=pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
+  const nY=(current.g.userData.solids||[]).length||1, nR=(REF.g.userData.solids||[]).length||1, count=!CFG.noun||nY===nR;   // a missing pin hides in the hole faces, so an assembly also compares the number of solids
+  const ok=count && pct>=99 && cov>=99 && mxE<=CFG.geomTolMm && mxM<=CFG.geomTolMm;
   if(ok) m.push(li('#1F9D55','Your geometry matches the reference within '+TOL+'. Well modeled.'));
-  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${LEN(mxE)}, shown in red. Look for a missing cut or a feature that is too large.`));
-  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${LEN(mxM)}, shown in blue. Look for a cut that is too large or too deep.`));
+  if(CFG.frame && ok) m.push(frameOff(current.cands[current.k].M)<=2*CFG.geomTolMm ? li('#1F9D55',CFG.frame.ok) : li('#D33A2C',CFG.frame.off));
+  if(!count) m.push(li(SCORE(0),`Your ${CFG.noun} has ${nY} solid bodies and the reference has ${nR}. ${CFG.massHint||''}`));
+  if(mxE>CFG.geomTolMm) m.push(li(SCORE(0),`Extra material up to ${LEN(mxE)}, shown in red.${CFG.fixHint?'':' Look for a missing cut or a feature that is too large.'}`));
+  if(mxM>CFG.geomTolMm) m.push(li(SCORE(0),`Material removed up to ${LEN(mxM)}, shown in blue.${CFG.fixHint?'':' Look for a cut that is too large or too deep.'}`));
   if(cov<99 && !ok) m.push(li(SCORE(cov),`${(100-cov).toFixed(1)}% of the reference surface has no matching face on your part.`));
-  for(const Z of ZONES) m.push(li('#9AA2AD',`${Z.label} is not compared face by face, because correct models can differ there. The mass check still covers it.`));
-  if(!ok && pct<50) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
+  if(CFG.fixHint && (mxE>CFG.geomTolMm||mxM>CFG.geomTolMm)) m.push(li('#C98A00',CFG.fixHint));
+  if(CFG.frame && !ok && frameOff(current.cands[current.k].M)>2*CFG.geomTolMm) m.push(li('#C98A00',CFG.frame.fix));
+  for(const label of new Set(ZONES.map(z=>z.label))) m.push(li('#9AA2AD',`${label} ${/s$/.test(label)?'are':'is'} not compared face by face, because correct models can differ there. The mass check still covers it.`));
+  if(!ok && pct<50 && current.cands.length>1) m.push(li('#C98A00','If most of the part is red or blue, the alignment may be wrong. Try Next alignment before changing your model.'));
   $('msgs').innerHTML=m.join('');
+}
+// Volume in terms of densityGcc. light:{count, densityGcc}: the smallest solids of the assembly, for example plastic seals, have another density
+function massVol(x){
+  const L=CFG.light&&x.g.userData.solids||[]; if(L.length<2) return x.info.V;
+  return L.map(s=>massProps(s).V).sort((a,b)=>a-b).reduce((v,q,i)=>v+q*(i<CFG.light.count?CFG.light.densityGcc/CFG.densityGcc:1),0);
 }
 function showMass(){
   $('massSec').hidden=false; $('swMsgs').innerHTML='';
-  const r=current.info.V/REF.info.V-1, tol=CFG.massTolPct/100, m=[];
+  const r=massVol(current)/massVol(REF)-1, tol=CFG.massTolPct/100, m=[];
   if(Math.abs(r)<=tol) m.push(li('#1F9D55',`Your part's mass in ${CFG.material} matches the reference within ${CFG.massTolPct}%.`));
-  else m.push(li('#D33A2C',`Your part is ${r>0?'heavier':'lighter'} than the reference by more than ${CFG.massTolPct}%. ${r>0?'Look for material that should be cut away.':'Look for material that was cut away by mistake.'}`));
+  else m.push(li('#D33A2C',`Your part is ${r>0?'heavier':'lighter'} than the reference by more than ${CFG.massTolPct}%. ${CFG.massHint||(r>0?'Look for material that should be cut away.':'Look for material that was cut away by mistake.')}`));
   $('massMsgs').innerHTML=m.join('');
 }
 function checkSwMass(){
   if(!current) return;
   const v=parseFloat($('swMass').value.replace(/,/g,'')); if(!(v>0)){ $('swMsgs').innerHTML=li('#C98A00','Enter the mass in '+MU+', for example '+(IPS?'1.234.':'1234.56.')); return; }
-  const own=current.info.V*CFG.densityGcc/1000/(IPS?453.59237:1), r=v/own-1;
+  const own=massVol(current)*CFG.densityGcc/1000/(IPS?453.59237:1), r=v/own-1;
   $('swMsgs').innerHTML = Math.abs(r)<=0.005
     ? li('#1F9D55',`That mass agrees with your geometry in ${CFG.material}. Your material is set correctly.`)
-    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. Check the material in the FeatureManager design tree and that units are ${IPS?'IPS':'MMGS'}.`);
+    : li('#D33A2C',`That mass does not agree with your geometry in ${CFG.material}. ${CFG.light?'Check the material of each part':'Check the material in the FeatureManager design tree'} and that units are ${IPS?'IPS':'MMGS'}.`);
 }
 
 // ---------- difference volumes ----------
@@ -1097,6 +1115,11 @@ function toManifold(w, g){
   m.merge(); const M=new w.Manifold(m);
   if(M.status()!=='NoError') throw new Error('not a closed solid');
   return M;
+}
+// Two solids of an assembly that touch share faces, so the welded mesh is not one closed solid. Join the closed solids instead.
+function solidOf(w, g, mat){
+  const L=(g.userData&&g.userData.solids)||[]; if(L.length<2) return toManifold(w, mat?g.clone().applyMatrix4(mat):g);
+  const a=L.map(s=>toManifold(w, mat?s.clone().applyMatrix4(mat):s)), u=w.Manifold.union(a); a.forEach(m=>m.delete()); return u;
 }
 function manifoldGeo(M){
   const m=M.getMesh(), n=m.numProp, v=m.vertProperties, pos=new Float32Array(m.numVert*3);
@@ -1133,8 +1156,8 @@ async function buildDifference(gAligned, M){
   if(current.scale) return 0;   // at the wrong scale everything is extra or missing, and solid red would hide the reference inside
   try{
     const w=await manifold();
-    if(!REF.M) REF.M=toManifold(w,REF.g);
-    const S=toManifold(w,gAligned), grp=new THREE.Group(); let n=0;
+    if(!REF.M) REF.M=solidOf(w,REF.g);
+    const S=current.g.userData.solids.length>1?solidOf(w,current.g,M):toManifold(w,gAligned), grp=new THREE.Group(); let n=0;
     const inv=M.clone().invert(), L=new THREE.Box3().setFromBufferAttribute(gAligned.attributes.position).getSize(new THREE.Vector3()).length()/110;
     for(const [M,mat] of [[S.subtract(REF.M),extraMat],[REF.M.subtract(S),missMat]]){
       for(const c of M.decompose()){
@@ -1153,9 +1176,9 @@ async function buildDifference(gAligned, M){
 }
 function overlayKeys(){
   const sw=(bg,bd,t,cls='')=>`<span><i class="sw ${cls}" style="background:${bg};border-color:${bd}"></i>${t}</span>`;
-  $('okeys').innerHTML = diffGroup
+  $('okeys').innerHTML = NOUN(diffGroup
     ? sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#D33A2C','#D33A2C','Extra material')+sw('#1F6FD6','#1F6FD6','Missing material')+sw('transparent','#111','Reference','ghost')
-    : sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#7B3FBF','#7B3FBF','Off the reference')+sw('transparent','#111','Reference','ghost');
+    : sw('rgba(185,163,217,.45)','#7B3FBF','Your part')+sw('#7B3FBF','#7B3FBF','Off the reference')+sw('transparent','#111','Reference','ghost'));
 }
 
 // ---------- opacity ----------
