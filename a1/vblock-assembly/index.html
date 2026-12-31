@@ -2219,7 +2219,7 @@ function player(host,cfg){
     for(;;){if(!await approach()||await act(true)!==true)return;if(i===cards[c][1])break;i++;}
     rest1();}
   /* Next during a card finishes it and plays the following one */
-  function next(){if(done)return cfg.done.go();if(c<cards.length-1)return open(c+1);if(!busy)return cfg.onFinish&&cfg.onFinish();tok++;uv=null;i=steps.length-1;const st=cfg.state(i+1);paint(st,view(cfg.nums(st)),null);restBig=true;rest1();if(!done)place();}
+  function next(){if(done)return cfg.done.go();if(c<cards.length-1)return open(c+1);if(!busy&&!cfg.done)return cfg.onFinish&&cfg.onFinish();/* a sequence that ends with a note or a drawing pop-up */unplan();tok++;uv=null;i=steps.length-1;const st=cfg.state(i+1);paint(st,view(cfg.nums(st)),null);restBig=true;rest1();if(!done)place();}
   /* rotate, zoom and pan as in SOLIDWORKS: middle drag, wheel (toward you zooms in), Ctrl + middle drag, Shift + middle drag, F, Z and Shift+Z.
      Left drag, one finger and Shift + arrows rotate too, two fingers zoom and pan */
   function orbit(){
@@ -2948,9 +2948,9 @@ const iso=(a,cap,vw='iso',ph='s')=>a('key',cap||'Press <b>Ctrl+7</b> for the iso
 const turn=(a,cap,v,b,o={})=>a('g:drag',cap,{view:'free',vw:{v,b}},{drag:1,...o});
 /* A turn that needs another zoom: turn at the scale of the step before, then roll the wheel (Marty, Dec 31, 2026). z the zoom from the step before to box b, the number that check.cjs reports */
 const turnz=(a,cap,v,b,z,zcap,o={})=>{const c=[0,1,2].map(i=>(b[0][i]+b[1][i])/2);turn(a,cap,v,b.map(q=>q.map((x,i)=>c[i]+(x-c[i])*z)),o);a('g:#'+c,zcap,{vw:{v,b}},{scroll:1,pill:'Roll the wheel',...o});};
-/* a sketch on a plane of the tree, or on a face at a point of the model */
-const open=(a,id,where,cap,vw)=>{const pl=PLN[where],k={ph:'s',hl:[]};if(pl)a('tree:'+where,`Select ${PLI}<b>${pl}</b> in the tree. ${cap}`,{pick:where},{glow:'plane:'+where,...k});else a('g:#'+where,cap,{hot:['F:'+where]},{glow:'F:'+where,...k});
-  a('tab:sketch',`Open the <b>Sketch</b> tab. ${SKI}Click <b>Sketch</b>. If the view does not turn to face the sketch, press Ctrl+8.`,{ribbon:'sketch'},k);a('rb:sketch','',{sketching:1,skid:id,fr:0,sk:null,vw:vw||id,view:SK[id].plane,pick:null,hot:[]},k);};
+/* a sketch on a plane of the tree, or on a face at a point of the model. keep 1: show the face still selected in the open sketch, as in SOLIDWORKS */
+const open=(a,id,where,cap,vw,keep)=>{const pl=PLN[where],k={ph:'s',hl:[]};if(pl)a('tree:'+where,`Select ${PLI}<b>${pl}</b> in the tree. ${cap}`,{pick:where},{glow:'plane:'+where,...k});else a('g:#'+where,cap,{hot:['F:'+where]},{glow:'F:'+where,...k});
+  a('tab:sketch',`Open the <b>Sketch</b> tab. ${SKI}Click <b>Sketch</b>. If the view does not turn to face the sketch, press Ctrl+8.`,{ribbon:'sketch'},k);a('rb:sketch','',{sketching:1,skid:id,fr:0,sk:null,vw:vw||id,view:SK[id].plane,pick:null,hot:keep?['F:'+where]:[]},k);};
 const done=(geo,o={})=>({panel:null,rows:null,sketching:0,inSk:0,skid:null,fr:0,sk:null,pv:null,pk:1,tpv:null,sel:[],hu:[],hot:[],items:[],feats2:[],gtree:0,act:null,axis:'',status:'',list:null,from:'Sketch Plane',off:0,pw:0,dr:0,rev:0,flip:0,merge:1,fscope:0,end:'Blind',dir2:0,xd1:'',xg:0,dl:0,scr:0,a1:360,geo,cam:1,...o});
 /* Extruded Boss/Base or Cut. o: cut, flip, end, kept (the end condition is still there from the last feature), was (another end condition is there from the last feature), d0 the depth that is there, gv a global variable for the depth, d, x (an expression), pv, geo, rev, from (From: Offset, the distance), draft (angle, pvd the solid with it), cap {open, from, off, end, rev, d, flip, ok} */
 const extr=(a,o)=>{const c=o.cap,k={hl:o.hl||[]},th=/^Through/.test(o.end||''),d0=o.d0||(IPS?.1:10),kept=o.kept?{end:o.end,...(/Both/.test(o.end)?{dir2:1,end2:'Through All'}:{})}:o.was?{end:o.was}:{};
