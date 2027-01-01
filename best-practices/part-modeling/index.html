@@ -33,7 +33,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <article>
 <p>A parametric model records which geometry should change and which should stay fixed. Every sketch, relation and dimension answers one question: <strong>when a parameter changes, which geometry should move?</strong> That is design intent. These practices build on the <strong>Parametric CAD Flowchart</strong> and the <strong>Systematic Sketch Simplification Strategy</strong>. Models that follow them rebuild without errors, accept design changes, and are clear to the next engineer who edits them.</p>
 <p><strong><img src="img/Parametric%20CAD%20Process%20Flowchart.png" alt="Parametric CAD Flowchart by Marty Jacobson, with the Systematic Sketch Simplification Strategy as a side panel." loading="lazy"></strong></p>
-<h2>Plan Before You Click</h2>
+<h2>Plan before you click</h2>
 <h3>1. Identify the base feature first</h3>
 <p>Set aside fillets, chamfers, holes, threads, drafts and shells to find the prism or cylinder at the core of the part. Model that base feature first.</p>
 <p style="margin: 6px 0 18px 0;"><img style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" src="img/pm_dont_panic_rocket.png" alt="Two views of a rocket. Left, the whole part with nose cone, band, fins and nozzle. Right, only the plain cylinder of the body is solid, labeled Feature 1, Extruded Boss, with the other features faded behind it. Identify the base feature, the prism or cylinder at the core of the part, and model it first." width="900" height="470" data-api-endpoint="https://gatech.instructure.com/api/v1/courses/593354/files/80213759" data-api-returntype="File" loading="lazy"></p>
@@ -73,7 +73,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <p>Default planes first (Front, Top, Right), then planar faces of the model, then reference planes only when required.</p>
 <h3>11. Resolve errors at the feature that causes them</h3>
 <p>Yellow or red in a sketch or the FeatureManager design tree indicates a conflict. Correct the cause instead of deleting entities until the color clears, and never build new features on top of an error.</p>
-<h2>Dimensions and Model Data</h2>
+<h2>Dimensions and model data</h2>
 <h3>12. Locate features from their functional references</h3>
 <p>Locate features from the faces and features they work with.</p>
 <p style="margin: 6px 0 18px 0;"><img style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" src="img/pm_dimension_function.png" alt="Two valid options for a 60 by 30 plate with two holes, each shown as modeled and after widening to 80. Option A locates each hole 10 from its own edge, so the spacing grows to 60. Option B dimensions the 40 spacing directly, so it stays 40. Option A is right when the holes must sit near the edges. Option B is right when the holes align with a mating part." width="900" height="571" data-api-endpoint="https://gatech.instructure.com/api/v1/courses/593354/files/80213757" data-api-returntype="File" loading="lazy"></p>
@@ -107,7 +107,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <h3>23. Flex test the model</h3>
 <p>Double and halve each key parameter, and confirm that the model rebuilds without errors and keeps your design intent.</p>
 <p style="margin: 6px 0 18px 0;"><img style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" src="img/pm_flex_test.png" alt="A plate shown at 30, 60 and 120 wide. Avoid, a hole located 30 from the left edge runs off the 30 wide plate and sits off center on the 120 wide plate. Preferred, a hole on the midpoint stays centered at every width. The avoid model rebuilds without an error at every size but is only right at 60." width="900" height="396" data-api-endpoint="https://gatech.instructure.com/api/v1/courses/593354/files/80213767" data-api-returntype="File" loading="lazy"></p>
-<h2>A Clean, Readable Tree</h2>
+<h2>A clean, readable tree</h2>
 <h3>24. Keep the default feature names</h3>
 <p>A well-built tree reads clearly as Boss-Extrude1, Cut-Extrude1, Fillet1. If a feature needs explaining, add a description and turn on <strong>Show Feature Descriptions</strong> so it appears next to the name. Folders are fine for grouping.</p>
 <h3>25. Delete unused sketches</h3>
@@ -116,7 +116,7 @@ footer{margin:40px auto 0;padding:18px 20px 40px;border-top:1px solid var(--rule
 <p style="margin: 6px 0 18px 0;"><img style="max-width: 100%; height: auto; border: 1px solid #d0d0d0;" src="img/pm_rollback_bar.png" alt="Avoid, a feature tree where Fillet2 and Chamfer2 are highlighted red, remade after Fillet1 and Chamfer1 were deleted to fit in Cut-Extrude2. Preferred, the same tree with the blue rollback bar dragged up just below the new Cut-Extrude2, a green arrow labeled Drag from the dashed end position, and Fillet1 and Chamfer1 greyed out below the bar. Drag the bar up, add the feature where it belongs, then drag the bar back to the end instead of deleting and redoing." width="900" height="403" loading="lazy"></p>
 <h3>27. Assign the material and verify the mass</h3>
 <p>An unexpected mass is the fastest indicator of a missing or incorrect feature.</p>
-<h2>Variables and Configurations</h2>
+<h2>Variables and configurations</h2>
 <h3>28. Link every use of a global variable</h3>
 <p>Global variables store the values that control a part, such as a thickness, a clearance or a hole diameter. To use one, type <strong>=</strong> in the Modify box and pick the variable.</p>
 <div style="border-left: 6px solid #b3261e; padding: 8px 14px; background-color: #FBEAE8; margin-bottom: 18px;"><p style="margin: 0;"><strong style="color: #b3261e;">A variable is only as reliable as its links.</strong> Every dimension that carries the variable's design intent must be linked to it.</p></div>
